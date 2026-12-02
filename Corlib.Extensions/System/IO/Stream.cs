@@ -1321,8 +1321,9 @@ public static partial class StreamExtensions {
     public void ReadBytes(long position, byte[] buffer, SeekOrigin seekOrigin = SeekOrigin.Begin) {
       Against.False(@this.CanRead);
 
-      _SeekToPositionAndCheck(@this, position, (int)Math.Min(buffer.Length, @this.Length - position), seekOrigin);
-      _ReadBytesToArraySeekable(@this, buffer, 0, buffer.Length);
+      var count = _GetReadableByteCount(@this, position, buffer.Length, seekOrigin);
+      _SeekToPositionAndCheck(@this, position, count, seekOrigin);
+      _ReadBytesToArraySeekable(@this, buffer, 0, count);
     }
 
     /// <summary>
@@ -1334,7 +1335,7 @@ public static partial class StreamExtensions {
     /// <returns>A awaitable Task representing the operation</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<int> ReadBytesAsync(long position, byte[] buffer, SeekOrigin seekOrigin = SeekOrigin.Begin)
-      => ReadBytesAsync(@this, position, buffer, 0, (int)Math.Min(buffer.Length, @this.Length - position), seekOrigin);
+      => ReadBytesAsync(@this, position, buffer, 0, _GetReadableByteCount(@this, position, buffer.Length, seekOrigin), seekOrigin);
 
     /// <summary>
     ///   Reads async Bytes from a given position with a given SeekOrigin in the given buffer with an offset
@@ -1361,7 +1362,7 @@ public static partial class StreamExtensions {
     /// <returns>A awaitable Task representing the operation</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<int> ReadBytesAsync(long position, byte[] buffer, CancellationToken token, SeekOrigin seekOrigin = SeekOrigin.Begin)
-      => ReadBytesAsync(@this, position, buffer, 0, buffer.Length, token, seekOrigin);
+      => ReadBytesAsync(@this, position, buffer, 0, _GetReadableByteCount(@this, position, buffer.Length, seekOrigin), token, seekOrigin);
 
     /// <summary>
     ///   Reads async Bytes from a given position with a given SeekOrigin in the given buffer with an offset
@@ -1391,7 +1392,7 @@ public static partial class StreamExtensions {
     /// <returns>A IAsyncResult representing the operation</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncResult BeginReadBytes(long position, byte[] buffer, AsyncCallback callback, object state = null, SeekOrigin seekOrigin = SeekOrigin.Begin)
-      => BeginReadBytes(@this, position, buffer, 0, buffer.Length, callback, state, seekOrigin);
+      => BeginReadBytes(@this, position, buffer, 0, _GetReadableByteCount(@this, position, buffer.Length, seekOrigin), callback, state, seekOrigin);
 
     /// <summary>
     ///   Begins reading Bytes from a given position with a given SeekOrigin in the given buffer with an offset
@@ -1423,6 +1424,30 @@ public static partial class StreamExtensions {
   }
   
   /// <summary>
+  ///   Resolves a position given relative to a <see cref="SeekOrigin" /> into an absolute stream position.
+  /// </summary>
+  /// <remarks><see cref="SeekOrigin.End" /> counts backwards: a position of 5 means 5 bytes before the end.</remarks>
+  private static long _GetAbsolutePosition(Stream stream, long position, SeekOrigin origin) => origin switch {
+    SeekOrigin.Begin => position,
+    SeekOrigin.Current => stream.Position + position,
+    SeekOrigin.End => stream.Length - position,
+    _ => throw new NotSupportedException()
+  };
+
+  /// <summary>
+  ///   Gets how many of the wanted bytes can be read from the given position before hitting the end of the stream.
+  /// </summary>
+  /// <param name="stream">The Stream to read from</param>
+  /// <param name="position">The position you want to read from</param>
+  /// <param name="wantedBytes">The maximum amount of bytes you want to read, usually the buffer size</param>
+  /// <param name="origin">The SeekOrigin the position is relative to</param>
+  /// <returns>The wanted bytes, reduced to what is left in the stream; never negative</returns>
+  private static int _GetReadableByteCount(Stream stream, long position, int wantedBytes, SeekOrigin origin) {
+    var bytesLeft = stream.Length - _GetAbsolutePosition(stream, position, origin);
+    return bytesLeft <= 0 ? 0 : (int)Math.Min(wantedBytes, bytesLeft);
+  }
+
+  /// <summary>
   ///   Seeks to the gives position and checks if the position is valid
   /// </summary>
   /// <param name="stream">The Stream to seek</param>
@@ -1433,14 +1458,14 @@ public static partial class StreamExtensions {
   private static void _SeekToPositionAndCheck(Stream stream, long position, int wantedBytes, SeekOrigin origin) {
     Against.False(stream.CanSeek);
 
-    var absolutePosition = origin switch {
-      SeekOrigin.Begin => position,
-      SeekOrigin.Current => stream.Position + position,
-      SeekOrigin.End => stream.Length - position,
-      _ => throw new NotSupportedException()
-    };
+    var absolutePosition = _GetAbsolutePosition(stream, position, origin);
+    var length = stream.Length;
+    if (absolutePosition < 0 || absolutePosition > length)
+      throw new ArgumentOutOfRangeException(nameof(position), absolutePosition, $"Position must be within 0 and {length}");
 
-    Against.CountOutOfRange(absolutePosition + wantedBytes, stream.Length);
+    if (wantedBytes < 0 || absolutePosition + wantedBytes > length)
+      throw new ArgumentOutOfRangeException(nameof(wantedBytes), wantedBytes, $"Count too high {absolutePosition} + {wantedBytes} > {length}");
+
     stream.Seek(absolutePosition, SeekOrigin.Begin);
   }
 }
