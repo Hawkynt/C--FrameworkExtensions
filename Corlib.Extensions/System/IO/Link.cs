@@ -194,6 +194,32 @@ public static partial class LinkExtensions {
         : fullPath;
     }
 
+    /// <summary>
+    ///   Prepares the target of a new symbolic link: absolute targets of <c>MAX_PATH</c> characters or more get the extended-length form,
+    ///   because Windows resolves them to NT paths on creation; everything else is stored verbatim.
+    /// </summary>
+    /// <param name="target">The link target as given by the caller.</param>
+    /// <returns>The target to hand to <c>CreateSymbolicLink</c>.</returns>
+    public static string ToSymbolicLinkTarget(string target) {
+      const int MAX_PATH = 260;
+      var isAbsolute = target.StartsWith(UncPrefix, StringComparison.Ordinal)
+                       || (target.Length >= 3 && target[1] == Path.VolumeSeparatorChar && (target[2] == Path.DirectorySeparatorChar || target[2] == Path.AltDirectorySeparatorChar));
+
+      return isAbsolute && target.Length >= MAX_PATH ? ToExtendedLengthPath(target) : target;
+    }
+
+    /// <summary>
+    ///   Converts an extended-length path back into its normal form; other paths are returned unchanged.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The path without an extended-length prefix.</returns>
+    public static string FromExtendedLengthPath(string path) {
+      if (path.StartsWith(ExtendedLengthUncPrefix, StringComparison.OrdinalIgnoreCase))
+        return UncPrefix + path.Substring(ExtendedLengthUncPrefix.Length);
+
+      return path.StartsWith(ExtendedLengthPrefix, StringComparison.Ordinal) ? path.Substring(ExtendedLengthPrefix.Length) : path;
+    }
+
     #endregion
 
     #region nested types
@@ -295,8 +321,7 @@ public static partial class LinkExtensions {
 
   #region Internal creators
 
-  // NOTE: the link target is stored verbatim in the reparse point, so only the link itself gets the extended-length form
-  private static Exception _InternalCreateSymbolicLinkFrom(FileSystemInfo This, string source) => NativeMethods.CreateSymbolicLink(NativeMethods.ToExtendedLengthPath(This.FullName), source, NativeMethods.SymbolLinkFlag.TargetIsFile) ? null : new Win32Exception();
+  private static Exception _InternalCreateSymbolicLinkFrom(FileSystemInfo This, string source) => NativeMethods.CreateSymbolicLink(NativeMethods.ToExtendedLengthPath(This.FullName), NativeMethods.ToSymbolicLinkTarget(source), NativeMethods.SymbolLinkFlag.TargetIsFile) ? null : new Win32Exception();
 
   private static Exception _InternalCreateHardLinkFrom(FileInfo This, string source) {
     if (!File.Exists(source))
@@ -457,7 +482,7 @@ public static partial class LinkExtensions {
     var subst = Encoding.Unicode.GetString(reparseDataBuffer.PathBuffer, reparseDataBuffer.SubstituteNameOffset, reparseDataBuffer.SubstituteNameLength);
     var target = Encoding.Unicode.GetString(reparseDataBuffer.PathBuffer, reparseDataBuffer.PrintNameOffset, reparseDataBuffer.PrintNameLength);
 
-    return target;
+    return NativeMethods.FromExtendedLengthPath(target);
   }
 
   /// <summary>

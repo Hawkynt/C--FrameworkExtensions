@@ -103,6 +103,24 @@ public class LinkLongPathTest {
   }
 
   [Test]
+  public void CreateSymbolicLinkFrom_GivenShortPaths_StoresTheTargetVerbatim() {
+    var source = new FileInfo(Path.Combine(this._root, "source.txt"));
+    File.WriteAllText(source.FullName, "via short symlink");
+    var link = new FileInfo(Path.Combine(this._root, "link.txt"));
+
+    try {
+      link.CreateSymbolicLinkFrom(source);
+    } catch (Win32Exception e) when (e.NativeErrorCode == 1314 /* ERROR_PRIVILEGE_NOT_HELD */) {
+      Assert.Inconclusive("Creating symbolic links needs developer mode or the SeCreateSymbolicLinkPrivilege");
+    }
+
+    link.Refresh();
+    Assert.That(link.IsSymbolicLink(), Is.True);
+    Assert.That(link.GetSymbolicLinkTarget(), Is.EqualTo(source.FullName));
+    Assert.That(File.ReadAllText(link.FullName), Is.EqualTo("via short symlink"));
+  }
+
+  [Test]
   public void CreateSymbolicLinkFrom_GivenLongLinkPath_CreatesReadableLink() {
     var source = this._CreateLongFile("source.txt", "via symlink");
     var link = new FileInfo(Path.Combine(this._longDirectory, "link.txt"));
@@ -116,6 +134,7 @@ public class LinkLongPathTest {
     link.Refresh();
     Assert.That(link.IsSymbolicLink(), Is.True);
     Assert.That(link.GetSymbolicLinkTarget(), Is.EqualTo(source.FullName));
+    Assert.That(File.ReadAllText(link.FullName), Is.EqualTo("via symlink"));
   }
 }
 #endif
