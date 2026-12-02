@@ -799,4 +799,110 @@ internal class StreamTest {
 
     Assert.That(result, Is.EquivalentTo(bytes));
   }
+
+  #region positional reads near EOF (buffer-only overloads clamp to the bytes left)
+
+  private const int _POSITIONAL_BUFFER_SIZE = 16;
+
+  // streamLength, position: empty, 1 byte, buffer-1, buffer, buffer+1, last byte, full middle block, at EOF
+  private static readonly object[] _PositionalReadCases = [
+    new object[] { 0, 0 },
+    new object[] { 1, 0 },
+    new object[] { _POSITIONAL_BUFFER_SIZE - 1, 0 },
+    new object[] { _POSITIONAL_BUFFER_SIZE, 0 },
+    new object[] { _POSITIONAL_BUFFER_SIZE + 1, 0 },
+    new object[] { _POSITIONAL_BUFFER_SIZE + 1, _POSITIONAL_BUFFER_SIZE },
+    new object[] { 3 * _POSITIONAL_BUFFER_SIZE, _POSITIONAL_BUFFER_SIZE },
+    new object[] { 10, 10 },
+  ];
+
+  private static MemoryStream _CreateCountingStream(int length) => new(Enumerable.Range(0, length).Select(i => (byte)(i + 1)).ToArray());
+
+  private static void _AssertReadMatches(int streamLength, int position, byte[] buffer, int bytesRead) {
+    var expected = Math.Min(buffer.Length, streamLength - position);
+    Assert.That(bytesRead, Is.EqualTo(expected));
+    Assert.That(buffer.Take(expected), Is.EqualTo(Enumerable.Range(position, expected).Select(i => (byte)(i + 1))));
+  }
+
+  [Test]
+  [TestCaseSource(nameof(_PositionalReadCases))]
+  public void ReadBytesAsync_BufferOnly_GivenFewerBytesLeftThanBuffer_ReadsTheRest(int streamLength, int position) {
+    using var ms = _CreateCountingStream(streamLength);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    var bytesRead = ms.ReadBytesAsync(position, buffer).GetAwaiter().GetResult();
+
+    _AssertReadMatches(streamLength, position, buffer, bytesRead);
+  }
+
+  [Test]
+  [TestCaseSource(nameof(_PositionalReadCases))]
+  public void ReadBytesAsync_WithToken_GivenFewerBytesLeftThanBuffer_ReadsTheRest(int streamLength, int position) {
+    using var ms = _CreateCountingStream(streamLength);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    var bytesRead = ms.ReadBytesAsync(position, buffer, CancellationToken.None).GetAwaiter().GetResult();
+
+    _AssertReadMatches(streamLength, position, buffer, bytesRead);
+  }
+
+  [Test]
+  [TestCaseSource(nameof(_PositionalReadCases))]
+  public void BeginReadBytes_BufferOnly_GivenFewerBytesLeftThanBuffer_ReadsTheRest(int streamLength, int position) {
+    using var ms = _CreateCountingStream(streamLength);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    var result = ms.BeginReadBytes(position, buffer, null);
+    var bytesRead = ms.EndRead(result);
+
+    _AssertReadMatches(streamLength, position, buffer, bytesRead);
+  }
+
+  [Test]
+  [TestCaseSource(nameof(_PositionalReadCases))]
+  public void ReadBytes_BufferOnly_GivenFewerBytesLeftThanBuffer_ReadsTheRest(int streamLength, int position) {
+    using var ms = _CreateCountingStream(streamLength);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    ms.ReadBytes(position, buffer);
+
+    _AssertReadMatches(streamLength, position, buffer, Math.Min(buffer.Length, streamLength - position));
+  }
+
+  [Test]
+  public void ReadBytesAsync_WithToken_GivenSeekOriginEnd_ClampsRelativeToTheResolvedPosition() {
+    using var ms = _CreateCountingStream(20);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    // 5 bytes before the end -> absolute position 15, 5 bytes left
+    var bytesRead = ms.ReadBytesAsync(5, buffer, CancellationToken.None, SeekOrigin.End).GetAwaiter().GetResult();
+
+    _AssertReadMatches(20, 15, buffer, bytesRead);
+  }
+
+  [Test]
+  public void ReadBytesAsync_ExplicitCount_GivenCountPastEof_Throws() {
+    using var ms = _CreateCountingStream(10);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    Assert.That(() => ms.ReadBytesAsync(5, buffer, 0, 6).GetAwaiter().GetResult(), Throws.InstanceOf<ArgumentException>());
+  }
+
+  [Test]
+  public void ReadBytesAsync_BufferOnly_GivenPositionPastEof_Throws() {
+    using var ms = _CreateCountingStream(10);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    Assert.That(() => ms.ReadBytesAsync(11, buffer).GetAwaiter().GetResult(), Throws.InstanceOf<ArgumentException>());
+  }
+
+  [Test]
+  public void ReadBytesAsync_BufferOnly_GivenNegativePosition_Throws() {
+    using var ms = _CreateCountingStream(10);
+    var buffer = new byte[_POSITIONAL_BUFFER_SIZE];
+
+    Assert.That(() => ms.ReadBytesAsync(-1, buffer).GetAwaiter().GetResult(), Throws.InstanceOf<ArgumentException>());
+  }
+
+  #endregion
 }

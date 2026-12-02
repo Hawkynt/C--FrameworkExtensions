@@ -131,14 +131,14 @@ public static partial class LinkExtensions {
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, [MarshalAs(UnmanagedType.U4)] SymbolLinkFlag dwFlags);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern bool GetFileInformationByHandle(SafeFileHandle hFile, out BY_HANDLE_FILE_INFORMATION lpFileInformation);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", ExactSpelling = true, SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern SafeFileHandle CreateFile(string lpFileName, GenericAccessRights dwDesiredAccess, ShareMode dwShareMode, IntPtr lpSecurityAttributes, CreationDisposition dwCreationDisposition, _FileAttributes dwFlagsAndAttributes, IntPtr hTemplateFile);
 
     [DllImport("kernel32.dll", EntryPoint = "DeviceIoControl", ExactSpelling = true, SetLastError = true, CharSet = CharSet.Auto)]
@@ -161,6 +161,64 @@ public static partial class LinkExtensions {
 
     [DllImport("kernel32.dll", EntryPoint = "FindClose", SetLastError = true)]
     public static extern bool FindClose(IntPtr hFindStream);
+
+    #endregion
+
+    #region long paths
+
+    private const string ExtendedLengthPrefix = @"\\?\";
+    private const string DevicePrefix = @"\\.\";
+    private const string ExtendedLengthUncPrefix = @"\\?\UNC\";
+    private const string UncPrefix = @"\\";
+
+    /// <summary>
+    ///   Converts a path into its extended-length form (<c>\\?\C:\...</c> or <c>\\?\UNC\server\share\...</c>) so that the Win32 API
+    ///   accepts it beyond <c>MAX_PATH</c> even when the OS-wide <c>LongPathsEnabled</c> switch is off.
+    /// </summary>
+    /// <remarks>
+    ///   P/Invoke bypasses .NET's own long-path handling, so every path handed to the native methods above passes through here.
+    ///   Paths that already carry an extended-length or device prefix are returned unchanged.
+    /// </remarks>
+    /// <param name="path">An absolute or relative path.</param>
+    /// <returns>The extended-length path.</returns>
+    public static string ToExtendedLengthPath(string path) {
+      if (path.StartsWith(ExtendedLengthPrefix, StringComparison.Ordinal) || path.StartsWith(DevicePrefix, StringComparison.Ordinal))
+        return path;
+
+      var fullPath = Path.GetFullPath(path);
+      if (fullPath.StartsWith(UncPrefix, StringComparison.Ordinal))
+        return ExtendedLengthUncPrefix + fullPath.Substring(UncPrefix.Length);
+
+      return fullPath.Length >= 3 && fullPath[1] == Path.VolumeSeparatorChar && fullPath[2] == Path.DirectorySeparatorChar
+        ? ExtendedLengthPrefix + fullPath
+        : fullPath;
+    }
+
+    /// <summary>
+    ///   Prepares the target of a new symbolic link: absolute targets of <c>MAX_PATH</c> characters or more get the extended-length form,
+    ///   because Windows resolves them to NT paths on creation; everything else is stored verbatim.
+    /// </summary>
+    /// <param name="target">The link target as given by the caller.</param>
+    /// <returns>The target to hand to <c>CreateSymbolicLink</c>.</returns>
+    public static string ToSymbolicLinkTarget(string target) {
+      const int MAX_PATH = 260;
+      var isAbsolute = target.StartsWith(UncPrefix, StringComparison.Ordinal)
+                       || (target.Length >= 3 && target[1] == Path.VolumeSeparatorChar && (target[2] == Path.DirectorySeparatorChar || target[2] == Path.AltDirectorySeparatorChar));
+
+      return isAbsolute && target.Length >= MAX_PATH ? ToExtendedLengthPath(target) : target;
+    }
+
+    /// <summary>
+    ///   Converts an extended-length path back into its normal form; other paths are returned unchanged.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The path without an extended-length prefix.</returns>
+    public static string FromExtendedLengthPath(string path) {
+      if (path.StartsWith(ExtendedLengthUncPrefix, StringComparison.OrdinalIgnoreCase))
+        return UncPrefix + path.Substring(ExtendedLengthUncPrefix.Length);
+
+      return path.StartsWith(ExtendedLengthPrefix, StringComparison.Ordinal) ? path.Substring(ExtendedLengthPrefix.Length) : path;
+    }
 
     #endregion
 
@@ -242,7 +300,7 @@ public static partial class LinkExtensions {
   private static IEnumerable<string> _InternalGetHardLinkTargets(FileInfo This) {
     var handle = NativeMethods.InvalidHandle;
     try {
-      handle = _FindFirstFileName(This.FullName, out var buffer);
+      handle = _FindFirstFileName(NativeMethods.ToExtendedLengthPath(This.FullName), out var buffer);
       if (buffer == null)
         yield break;
 
@@ -263,13 +321,13 @@ public static partial class LinkExtensions {
 
   #region Internal creators
 
-  private static Exception _InternalCreateSymbolicLinkFrom(FileSystemInfo This, string source) => NativeMethods.CreateSymbolicLink(This.FullName, source, NativeMethods.SymbolLinkFlag.TargetIsFile) ? null : new Win32Exception();
+  private static Exception _InternalCreateSymbolicLinkFrom(FileSystemInfo This, string source) => NativeMethods.CreateSymbolicLink(NativeMethods.ToExtendedLengthPath(This.FullName), NativeMethods.ToSymbolicLinkTarget(source), NativeMethods.SymbolLinkFlag.TargetIsFile) ? null : new Win32Exception();
 
   private static Exception _InternalCreateHardLinkFrom(FileInfo This, string source) {
     if (!File.Exists(source))
       throw new FileNotFoundException("HardLink source missing");
 
-    return NativeMethods.CreateHardLink(This.FullName, source, IntPtr.Zero) ? null : new Win32Exception();
+    return NativeMethods.CreateHardLink(NativeMethods.ToExtendedLengthPath(This.FullName), NativeMethods.ToExtendedLengthPath(source), IntPtr.Zero) ? null : new Win32Exception();
   }
 
   private static Exception _InternalCreateJunctionFrom(DirectoryInfo This, string source) {
@@ -277,7 +335,7 @@ public static partial class LinkExtensions {
     if (!This.Exists)
       This.Create();
 
-    var fileHandle = NativeMethods.CreateFile(This.FullName, NativeMethods.GenericAccessRights.Write, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero);
+    var fileHandle = NativeMethods.CreateFile(NativeMethods.ToExtendedLengthPath(This.FullName), NativeMethods.GenericAccessRights.Write, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero);
     if (fileHandle.IsInvalid)
       throw new Win32Exception();
 
@@ -377,7 +435,7 @@ public static partial class LinkExtensions {
   private static string _GetTargetS(string path) {
     NativeMethods.SymbolicLinkReparseBuffer reparseDataBuffer;
 
-    using (var fileHandle = NativeMethods.CreateFile(path, NativeMethods.GenericAccessRights.Read, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero)) {
+    using (var fileHandle = NativeMethods.CreateFile(NativeMethods.ToExtendedLengthPath(path), NativeMethods.GenericAccessRights.Read, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero)) {
       if (fileHandle.IsInvalid)
         throw new Win32Exception();
 
@@ -424,7 +482,7 @@ public static partial class LinkExtensions {
     var subst = Encoding.Unicode.GetString(reparseDataBuffer.PathBuffer, reparseDataBuffer.SubstituteNameOffset, reparseDataBuffer.SubstituteNameLength);
     var target = Encoding.Unicode.GetString(reparseDataBuffer.PathBuffer, reparseDataBuffer.PrintNameOffset, reparseDataBuffer.PrintNameLength);
 
-    return target;
+    return NativeMethods.FromExtendedLengthPath(target);
   }
 
   /// <summary>
@@ -436,7 +494,7 @@ public static partial class LinkExtensions {
   private static string _GetTargetJ(string path) {
     NativeMethods.MountPointReparseBuffer reparseDataBuffer;
 
-    using (var fileHandle = NativeMethods.CreateFile(path, NativeMethods.GenericAccessRights.Read, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero)) {
+    using (var fileHandle = NativeMethods.CreateFile(NativeMethods.ToExtendedLengthPath(path), NativeMethods.GenericAccessRights.Read, NativeMethods.ShareMode.All, IntPtr.Zero, NativeMethods.CreationDisposition.OpenExisting, NativeMethods._FileAttributes.BackupSemantics | NativeMethods._FileAttributes.OpenReparsePoint, IntPtr.Zero)) {
       if (fileHandle.IsInvalid)
         throw new Win32Exception();
 
