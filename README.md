@@ -16,6 +16,8 @@
 
 > The .NET base class libraries leave gaps — methods that obviously belong on a type and are not there, and whole types you end up rewriting in every project. These packages fill both, and **Backports** lets the same code use modern C# on runtimes that never had it.
 
+![C--FrameworkExtensions](docs/hero.svg)
+
 ## 🧭 Vision
 
 The .NET base class libraries are missing things in two different ways: methods that obviously belong
