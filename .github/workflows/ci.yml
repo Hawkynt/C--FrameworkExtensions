@@ -3,6 +3,8 @@ name: CI
 # Event-driven (no cron). Replaces the old NewBuild.yml + Tests.yml.
 # release.yml and nightly.yml reuse this via `workflow_call` / `workflow_run`.
 on:
+  push:
+    branches-ignore: [main, merge-train]
   pull_request:
     branches: [main]
   workflow_call: {}

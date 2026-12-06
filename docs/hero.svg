@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-label="C# Framework Extensions: The .NET base class libraries leave gaps — methods that obviously belong on a type and are not there, and whole types you end up rewriting in every project. These packages fill both, and Backports lets the same code use modern C# on runtimes that never had it.">
+<title>C# Framework Extensions</title>
+<style>
+  .bg{fill:#ffffff}.edge{stroke:#d0d7de}.title{fill:#1f2328}.pitch{fill:#59636e}.chip{fill:#f6f8fa;stroke:#d0d7de}.chiptext{fill:#1f2328}.lang{fill:#59636e}
+  @media (prefers-color-scheme: dark){.bg{fill:#0d1117}.edge{stroke:#30363d}.title{fill:#f0f6fc}.pitch{fill:#9198a1}.chip{fill:#151b23;stroke:#3d444d}.chiptext{fill:#f0f6fc}.lang{fill:#9198a1}}
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+</style>
+<clipPath id="card"><rect x="0" y="0" width="1200" height="400" rx="16"/></clipPath>
+<rect class="bg edge" x="0.5" y="0.5" width="1199" height="399" rx="16" stroke-width="1"/>
+<rect x="0" y="0" width="1200" height="8" fill="#178600" clip-path="url(#card)"/>
+<circle cx="1093" cy="78" r="8" fill="#178600"/>
+<text class="lang" x="1111" y="86" font-size="22">C#</text>
+<text class="title" x="64" y="112" font-size="64" font-weight="700">C# Framework Extensions</text>
+<text class="pitch" x="64" y="176" font-size="26">The .NET base class libraries leave gaps — methods that obviously belong</text>
+<text class="pitch" x="64" y="214" font-size="26">on a type and are not there, and whole types you end up rewriting in</text>
+<text class="pitch" x="64" y="252" font-size="26">every project. These packages fill both, and Backports lets the same…</text>
+<rect class="chip" x="64" y="292" width="216" height="44" rx="22" stroke-width="1"/>
+<text class="chiptext" x="172" y="321" font-size="20" text-anchor="middle">Extension methods</text>
+<rect class="chip" x="294" y="292" width="277" height="44" rx="22" stroke-width="1"/>
+<text class="chiptext" x="432.5" y="321" font-size="20" text-anchor="middle">The types the BCL lacks</text>
+<rect class="chip" x="585" y="292" width="133" height="44" rx="22" stroke-width="1"/>
+<text class="chiptext" x="651.5" y="321" font-size="20" text-anchor="middle">Backports</text>
+<rect class="chip" x="732" y="292" width="226" height="44" rx="22" stroke-width="1"/>
+<text class="chiptext" x="845" y="321" font-size="20" text-anchor="middle">Split per assembly</text>
+</svg>

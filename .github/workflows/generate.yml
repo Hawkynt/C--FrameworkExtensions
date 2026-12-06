@@ -1,0 +1,36 @@
+name: Generate
+
+# The derived files, regenerated on every working-branch push and committed straight back onto that
+# branch, and again on main after every merge-train landing (the train dispatches this; whatever
+# changed comes back as a `generated` pull request). See CONTRIBUTING.md, "The merge train".
+#
+# Out of the box it renders the README hero card of a repository without a UI. A GUI repository
+# replaces that job with its screenshot generation (README.md, "Screenshots").
+on:
+  push:
+    branches-ignore: [main, merge-train]
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: generate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: Hawkynt/RepositoryTemplate/repo-hero@v1
+      - uses: Hawkynt/RepositoryTemplate/commit-generated-file@v1
+        with:
+          file: docs/hero.svg
+          message: '* docs: regenerate the README hero card'
