@@ -18,6 +18,7 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 #if SUPPORTS_INTRINSICS
 using System.Runtime.Intrinsics.X86;
@@ -53,22 +54,18 @@ public readonly struct BlueNoiseDitherer : IDitherer {
 
   private const int _DEFAULT_MATRIX_SIZE = 8; // Small size for quick initialization; use Size64x64/Size128x128 for higher quality
 
-  // Lazy initialization for all matrices to avoid slow static initialization (void-and-cluster is O(n^6))
-  private static readonly Lazy<float[]> _DefaultMatrix = new(() => _GenerateBlueNoiseMatrix(_DEFAULT_MATRIX_SIZE));
-  private static readonly Lazy<float[]> _Matrix64 = new(() => _GenerateBlueNoiseMatrix(64));
-  private static readonly Lazy<float[]> _Matrix128 = new(() => _GenerateBlueNoiseMatrix(128));
 
   private readonly int _matrixSize;
   private readonly float[] _noiseMatrix;
 
   /// <summary>Pre-configured instance with 8x8 noise matrix (default size).</summary>
-  public static BlueNoiseDitherer Size8x8 => new(_DEFAULT_MATRIX_SIZE, _DefaultMatrix.Value);
+  public static BlueNoiseDitherer Size8x8 => new(_DEFAULT_MATRIX_SIZE, _MatrixFor(_DEFAULT_MATRIX_SIZE));
 
   /// <summary>Pre-configured instance with 64x64 noise matrix.</summary>
-  public static BlueNoiseDitherer Size64x64 => new(64, _Matrix64.Value);
+  public static BlueNoiseDitherer Size64x64 => new(64, _MatrixFor(64));
 
   /// <summary>Pre-configured instance with 128x128 noise matrix (higher quality).</summary>
-  public static BlueNoiseDitherer Size128x128 => new(128, _Matrix128.Value);
+  public static BlueNoiseDitherer Size128x128 => new(128, _MatrixFor(128));
 
   /// <summary>
   /// Creates a blue noise ditherer with the specified matrix size.
@@ -76,8 +73,7 @@ public readonly struct BlueNoiseDitherer : IDitherer {
   /// <param name="matrixSize">Size of the noise matrix (e.g., 64, 128).</param>
   public BlueNoiseDitherer(int matrixSize = _DEFAULT_MATRIX_SIZE) {
     this._matrixSize = matrixSize;
-    // Reuse static default matrix if matching size, otherwise generate fresh
-    this._noiseMatrix = matrixSize == _DEFAULT_MATRIX_SIZE ? _DefaultMatrix.Value : _GenerateBlueNoiseMatrix(matrixSize);
+    this._noiseMatrix = _MatrixFor(matrixSize);
   }
 
   /// <summary>
@@ -111,7 +107,7 @@ public readonly struct BlueNoiseDitherer : IDitherer {
 
     // Handle default struct initialization (matrixSize = 0, noiseMatrix = null)
     var matrixSize = this._matrixSize > 0 ? this._matrixSize : _DEFAULT_MATRIX_SIZE;
-    var noiseMatrix = this._noiseMatrix ?? _DefaultMatrix.Value;
+    var noiseMatrix = this._noiseMatrix ?? _MatrixFor(_DEFAULT_MATRIX_SIZE);
 
 #if SUPPORTS_INTRINSICS
     // float-domain SIMD across 4 pixels of B/G/R add+clamp; scalar quantize per
@@ -252,155 +248,22 @@ public readonly struct BlueNoiseDitherer : IDitherer {
     }
   }
 
-  /// <summary>
-  /// Generates a blue noise matrix using a simplified void-and-cluster approach.
-  /// </summary>
-  private static float[] _GenerateBlueNoiseMatrix(int size) {
-    var matrix = new float[size * size];
-    var binary = new bool[size * size];
-    var rank = new int[size * size];
-    var totalPixels = size * size;
-    var initialOnes = totalPixels / 2;
+  /// <summary>The thresholds made so far, by matrix size.</summary>
+  private static readonly Dictionary<int, float[]> _Matrices = new();
 
-    // Initialize with checkerboard pattern for initial blue noise characteristics
-    var count = 0;
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      var idx = y * size + x;
-      if ((x + y) % 2 == 0 && count < initialOnes) {
-        binary[idx] = true;
-        ++count;
-      }
+  /// <summary>The blue-noise thresholds (-0.5 to +0.5) of the given size, made on first use and kept.</summary>
+  private static float[] _MatrixFor(int size) {
+    lock (_Matrices) {
+      if (_Matrices.TryGetValue(size, out var matrix))
+        return matrix;
+
+      var ranks = VoidAndClusterRanking.For(size);
+      var totalPixels = ranks.Length;
+      matrix = new float[totalPixels];
+      for (var i = 0; i < totalPixels; ++i)
+        matrix[i] = (ranks[i] + 0.5f) / totalPixels - 0.5f;
+
+      return _Matrices[size] = matrix;
     }
-
-    // Phase 1: Remove tightest clusters
-    var currentRank = initialOnes - 1;
-    while (count > 0) {
-      var (cx, cy) = _FindTightestCluster(binary, size);
-      var cIdx = cy * size + cx;
-      binary[cIdx] = false;
-      rank[cIdx] = currentRank;
-      --count;
-      --currentRank;
-    }
-
-    // Restore initial pattern
-    count = 0;
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      var idx = y * size + x;
-      if ((x + y) % 2 == 0 && count < initialOnes) {
-        binary[idx] = true;
-        ++count;
-      }
-    }
-
-    // Phase 2: Fill largest voids
-    currentRank = initialOnes;
-    while (count < totalPixels) {
-      var (vx, vy) = _FindLargestVoid(binary, size);
-      var vIdx = vy * size + vx;
-      binary[vIdx] = true;
-      rank[vIdx] = currentRank;
-      ++count;
-      ++currentRank;
-    }
-
-    // Convert rank to normalized threshold (range: -0.5 to +0.5)
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      var idx = y * size + x;
-      matrix[idx] = (rank[idx] + 0.5f) / totalPixels - 0.5f;
-    }
-
-    return matrix;
-  }
-
-  private static (int x, int y) _FindTightestCluster(bool[] binary, int size) {
-    var maxEnergy = float.MinValue;
-    var bestX = 0;
-    var bestY = 0;
-
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      var idx = y * size + x;
-      if (!binary[idx])
-        continue;
-
-      var energy = _CalculateClusterEnergy(binary, size, x, y);
-      if (energy > maxEnergy) {
-        maxEnergy = energy;
-        bestX = x;
-        bestY = y;
-      }
-    }
-
-    return (bestX, bestY);
-  }
-
-  private static (int x, int y) _FindLargestVoid(bool[] binary, int size) {
-    var maxEnergy = float.MinValue;
-    var bestX = 0;
-    var bestY = 0;
-
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      var idx = y * size + x;
-      if (binary[idx])
-        continue;
-
-      var energy = _CalculateVoidEnergy(binary, size, x, y);
-      if (energy > maxEnergy) {
-        maxEnergy = energy;
-        bestX = x;
-        bestY = y;
-      }
-    }
-
-    return (bestX, bestY);
-  }
-
-  private static float _CalculateClusterEnergy(bool[] binary, int size, int px, int py) {
-    var sigma = size / 4.0f;
-    var sigmaSq2 = 2 * sigma * sigma;
-    var energy = 0f;
-
-    for (var dy = -size / 2; dy <= size / 2; ++dy)
-    for (var dx = -size / 2; dx <= size / 2; ++dx) {
-      if (dx == 0 && dy == 0)
-        continue;
-
-      var nx = (px + dx + size) % size;
-      var ny = (py + dy + size) % size;
-      var nIdx = ny * size + nx;
-
-      if (binary[nIdx]) {
-        var distSq = dx * dx + dy * dy;
-        energy += (float)Math.Exp(-distSq / sigmaSq2);
-      }
-    }
-
-    return energy;
-  }
-
-  private static float _CalculateVoidEnergy(bool[] binary, int size, int px, int py) {
-    var sigma = size / 4.0f;
-    var sigmaSq2 = 2 * sigma * sigma;
-    var energy = 0f;
-
-    for (var dy = -size / 2; dy <= size / 2; ++dy)
-    for (var dx = -size / 2; dx <= size / 2; ++dx) {
-      var nx = (px + dx + size) % size;
-      var ny = (py + dy + size) % size;
-      var nIdx = ny * size + nx;
-
-      if (!binary[nIdx]) {
-        var distSq = dx * dx + dy * dy;
-        if (distSq > 0)
-          energy += (float)Math.Exp(-distSq / sigmaSq2);
-      }
-    }
-
-    return energy;
   }
 }
