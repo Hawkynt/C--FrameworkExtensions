@@ -61,7 +61,9 @@ public class Utf8JsonTests {
     using (var writer = new Utf8JsonWriter(stream)) {
       writer.WriteStartObject();
       writer.WriteStartObject("font");
-      writer.WriteNumber("size", 9.1f);
+      // A value a float holds exactly: the official package on .NET Framework writes floats with nine
+      // significant digits ("G9"), so 9.1f would read 9.10000038 there.
+      writer.WriteNumber("size", 9.5f);
       writer.WriteEndObject();
       writer.WriteStartArray("list");
       writer.WriteNumberValue(1.25f);
@@ -69,7 +71,7 @@ public class Utf8JsonTests {
       writer.WriteEndObject();
     }
 
-    Assert.That(Encoding.UTF8.GetString(stream.ToArray()), Is.EqualTo("{\"font\":{\"size\":9.1},\"list\":[1.25]}"));
+    Assert.That(Encoding.UTF8.GetString(stream.ToArray()), Is.EqualTo("{\"font\":{\"size\":9.5},\"list\":[1.25]}"));
   }
 
 }
