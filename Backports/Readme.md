@@ -1346,6 +1346,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.RuntimeServices.CompilerServices.RuntimeHelpers
   - T[] [GetSubArray](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.getsubarray)&lt;T&gt;(T[] array, Range range)
   - int [OffsetToStringData](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.offsettostringdata)
+  - void [InitializeArray](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.initializearray)(Array array, RuntimeFieldHandle fldHandle) (compiler use, forwards to the framework)
 
 - System.Text.StringBuilder
   - void [Clear](https://learn.microsoft.com/dotnet/api/system.text.stringbuilder.clear#system-text-stringbuilder-clear)(this StringBuilder @this)
