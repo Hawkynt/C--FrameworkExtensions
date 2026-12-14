@@ -173,6 +173,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [Half](https://learn.microsoft.com/dotnet/api/system.half)
   - [HashCode](https://learn.microsoft.com/dotnet/api/system.hashcode) (polyfill for frameworks without Microsoft.Bcl.HashCode)
   - [Index](https://learn.microsoft.com/dotnet/api/system.index)
+  - [IProgress](https://learn.microsoft.com/dotnet/api/system.iprogress-1)&lt;T&gt; and [Progress](https://learn.microsoft.com/dotnet/api/system.progress-1)&lt;T&gt; (without the `ProgressChanged` event)
   - [Int128](https://learn.microsoft.com/dotnet/api/system.int128)
   - [Lazy](https://learn.microsoft.com/dotnet/api/system.lazy-1)&lt;T&gt;
   - [MathF](https://learn.microsoft.com/dotnet/api/system.mathf)
