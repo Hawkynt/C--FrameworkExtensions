@@ -29,10 +29,12 @@ namespace System.IO.Hashing;
 /// </summary>
 /// <remarks>
 /// This is a polyfill implementation for .NET versions prior to .NET 8.0.
-/// Uses the ECMA-182 polynomial (0xC96C5795D7870F42 in reflected form).
+/// The framework's variant: CRC-64/ECMA-182 with polynomial 0x42F0E1EBA9EA3693, processed most
+/// significant bit first, starting from 0 with no final XOR, and written most significant byte
+/// first. Its check value, the hash of "123456789", is 0x6C40DF5F0B497347.
 /// </remarks>
 public sealed class Crc64 {
-  private const ulong _POLYNOMIAL = 0xC96C5795D7870F42uL;
+  private const ulong _POLYNOMIAL = 0x42F0E1EBA9EA3693uL;
   private static readonly ulong[] _table = GenerateTable();
   private ulong _hash;
 
@@ -69,7 +71,14 @@ public sealed class Crc64 {
   /// </summary>
   /// <returns>The hash value as a byte array.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public byte[] GetCurrentHash() => BitConverter.GetBytes(this._hash);
+  public byte[] GetCurrentHash() => _ToBigEndianBytes(this._hash);
+
+  /// <summary>
+  /// Gets the current computed hash value.
+  /// </summary>
+  /// <returns>The hash value.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public ulong GetCurrentHashAsUInt64() => this._hash;
 
   /// <summary>
   /// Computes the CRC-64 hash for the input data.
@@ -79,7 +88,7 @@ public sealed class Crc64 {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static byte[] Hash(byte[] source) {
     ArgumentNullException.ThrowIfNull(source);
-    return BitConverter.GetBytes(AppendCore(0uL, source, 0, source.Length));
+    return _ToBigEndianBytes(AppendCore(0uL, source, 0, source.Length));
   }
 
   /// <summary>
@@ -88,14 +97,33 @@ public sealed class Crc64 {
   /// <param name="source">The data to compute the hash for.</param>
   /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static byte[] Hash(ReadOnlySpan<byte> source) => BitConverter.GetBytes(AppendCore(0uL, source));
+  public static byte[] Hash(ReadOnlySpan<byte> source) => _ToBigEndianBytes(AppendCore(0uL, source));
+
+  /// <summary>
+  /// Computes the CRC-64 hash for the input data.
+  /// </summary>
+  /// <param name="source">The data to compute the hash for.</param>
+  /// <returns>The computed hash.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static ulong HashToUInt64(ReadOnlySpan<byte> source) => AppendCore(0uL, source);
+
+  /// <summary>The hash as eight bytes, most significant first, as the framework type writes it.</summary>
+  private static byte[] _ToBigEndianBytes(ulong value) {
+    var result = new byte[8];
+    for (var i = 7; i >= 0; --i) {
+      result[i] = (byte)value;
+      value >>= 8;
+    }
+
+    return result;
+  }
 
   private static ulong[] GenerateTable() {
     var table = new ulong[256];
     for (ulong i = 0; i < 256; ++i) {
-      var crc = i;
+      var crc = i << 56;
       for (var j = 0; j < 8; ++j)
-        crc = (crc & 1) != 0 ? (crc >> 1) ^ _POLYNOMIAL : crc >> 1;
+        crc = (crc & 0x8000000000000000uL) != 0 ? (crc << 1) ^ _POLYNOMIAL : crc << 1;
 
       table[i] = crc;
     }
@@ -106,7 +134,7 @@ public sealed class Crc64 {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   private static ulong AppendCore(ulong hash, ReadOnlySpan<byte> source) {
     foreach (var b in source)
-      hash = _table[(byte)(hash ^ b)] ^ (hash >> 8);
+      hash = _table[(byte)(hash >> 56) ^ b] ^ (hash << 8);
 
     return hash;
   }
@@ -115,7 +143,7 @@ public sealed class Crc64 {
   private static ulong AppendCore(ulong hash, byte[] source, int offset, int count) {
     var end = offset + count;
     for (var i = offset; i < end; ++i)
-      hash = _table[(byte)(hash ^ source[i])] ^ (hash >> 8);
+      hash = _table[(byte)(hash >> 56) ^ source[i]] ^ (hash << 8);
 
     return hash;
   }

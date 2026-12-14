@@ -218,4 +218,30 @@ public class Crc64Tests {
 
   #endregion
 
+  #region Known values
+
+  // The framework type's results, which the polyfill must reproduce exactly: the CRC-64/ECMA-182 check value; the bytes are most significant first.
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashToUInt64_KnownInput_ReturnsKnownValue() => Assert.That(Crc64.HashToUInt64(Encoding.ASCII.GetBytes("123456789")), Is.EqualTo(0x6C40DF5F0B497347uL));
+
+  [Test]
+  [Category("HappyPath")]
+  public void Hash_KnownInput_ReturnsKnownBytes() => Assert.That(Crc64.Hash(Encoding.ASCII.GetBytes("123456789")), Is.EqualTo(new byte[] { 0x6C, 0x40, 0xDF, 0x5F, 0x0B, 0x49, 0x73, 0x47 }));
+
+  [Test]
+  [Category("HappyPath")]
+  public void GetCurrentHashAsUInt64_AfterAppendingInPieces_ReturnsKnownValue() {
+    var data = Encoding.ASCII.GetBytes("123456789");
+    var hash = new Crc64();
+    for (var i = 0; i < data.Length; i += 2)
+      hash.Append(data.AsSpan(i, Math.Min(2, data.Length - i)));
+
+    Assert.That(hash.GetCurrentHashAsUInt64(), Is.EqualTo(0x6C40DF5F0B497347uL));
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(new byte[] { 0x6C, 0x40, 0xDF, 0x5F, 0x0B, 0x49, 0x73, 0x47 }));
+  }
+
+  #endregion
+
 }

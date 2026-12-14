@@ -275,4 +275,30 @@ public class XxHash64Tests {
 
   #endregion
 
+  #region Known values
+
+  // The framework type's results, which the polyfill must reproduce exactly: XXH64 of no input; the bytes are most significant first.
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashToUInt64_KnownInput_ReturnsKnownValue() => Assert.That(XxHash64.HashToUInt64(Array.Empty<byte>()), Is.EqualTo(0xEF46DB3751D8E999uL));
+
+  [Test]
+  [Category("HappyPath")]
+  public void Hash_KnownInput_ReturnsKnownBytes() => Assert.That(XxHash64.Hash(Array.Empty<byte>()), Is.EqualTo(new byte[] { 0xEF, 0x46, 0xDB, 0x37, 0x51, 0xD8, 0xE9, 0x99 }));
+
+  [Test]
+  [Category("HappyPath")]
+  public void GetCurrentHashAsUInt64_AfterAppendingInPieces_ReturnsKnownValue() {
+    var data = Array.Empty<byte>();
+    var hash = new XxHash64();
+    for (var i = 0; i < data.Length; i += 2)
+      hash.Append(data.AsSpan(i, Math.Min(2, data.Length - i)));
+
+    Assert.That(hash.GetCurrentHashAsUInt64(), Is.EqualTo(0xEF46DB3751D8E999uL));
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(new byte[] { 0xEF, 0x46, 0xDB, 0x37, 0x51, 0xD8, 0xE9, 0x99 }));
+  }
+
+  #endregion
+
 }

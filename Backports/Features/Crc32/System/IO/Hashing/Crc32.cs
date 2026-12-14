@@ -72,6 +72,13 @@ public sealed class Crc32 {
   public byte[] GetCurrentHash() => BitConverter.GetBytes(~this._hash);
 
   /// <summary>
+  /// Gets the current computed hash value.
+  /// </summary>
+  /// <returns>The hash value.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public uint GetCurrentHashAsUInt32() => ~this._hash;
+
+  /// <summary>
   /// Computes the CRC-32 hash for the input data.
   /// </summary>
   /// <param name="source">The data to compute the hash for.</param>
@@ -89,6 +96,14 @@ public sealed class Crc32 {
   /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static byte[] Hash(ReadOnlySpan<byte> source) => BitConverter.GetBytes(~_AppendCore(0xFFFFFFFFu, source));
+
+  /// <summary>
+  /// Computes the CRC-32 hash for the input data.
+  /// </summary>
+  /// <param name="source">The data to compute the hash for.</param>
+  /// <returns>The computed hash.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static uint HashToUInt32(ReadOnlySpan<byte> source) => ~_AppendCore(0xFFFFFFFFu, source);
 
   private static uint[] GenerateTable() {
     var table = new uint[256];
