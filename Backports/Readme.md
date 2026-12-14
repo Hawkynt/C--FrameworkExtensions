@@ -1231,6 +1231,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.Reflection.MethodInfo
   - Delegate [CreateDelegate](https://learn.microsoft.com/dotnet/api/system.reflection.methodinfo.createdelegate#system-reflection-methodinfo-createdelegate%28system-type%29)(this MethodInfo @this, Type result)
 
+- System.Reflection.ParameterInfo
+  - bool [HasDefaultValue](https://learn.microsoft.com/dotnet/api/system.reflection.parameterinfo.hasdefaultvalue) { get; }
+
 - System.Reflection.PropertyInfo
   - object [GetValue](https://learn.microsoft.com/dotnet/api/system.reflection.propertyinfo.getvalue#system-reflection-propertyinfo-getvalue%28system-object%29)(this PropertyInfo @this, object obj)
   - void [SetValue](https://learn.microsoft.com/dotnet/api/system.reflection.propertyinfo.setvalue#system-reflection-propertyinfo-setvalue%28system-object-system-object%29)(this PropertyInfo @this, object obj, object value)
