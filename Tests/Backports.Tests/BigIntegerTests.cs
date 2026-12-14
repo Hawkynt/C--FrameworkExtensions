@@ -655,7 +655,7 @@ public class BigIntegerTests {
   [Test]
   [Category("EdgeCase")]
   public void BigInteger_TryParse_NullString_ReturnsFalse() {
-    var success = BigInteger.TryParse(null, out _);
+    var success = BigInteger.TryParse((string?)null, out _);
     Assert.That(success, Is.False);
   }
 

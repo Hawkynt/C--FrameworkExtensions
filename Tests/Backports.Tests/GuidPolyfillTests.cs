@@ -76,7 +76,7 @@ public class GuidPolyfillTests {
   [Test]
   [Category("Exception")]
   public void Guid_Parse_Null_ThrowsArgumentNullException() {
-    Assert.Throws<ArgumentNullException>(() => Guid.Parse(null));
+    Assert.Throws<ArgumentNullException>(() => Guid.Parse((string)null!));
   }
 
   [Test]
@@ -116,7 +116,7 @@ public class GuidPolyfillTests {
   [Test]
   [Category("HappyPath")]
   public void Guid_TryParse_Null_ReturnsFalse() {
-    var success = Guid.TryParse(null, out var result);
+    var success = Guid.TryParse((string?)null, out var result);
     Assert.That(success, Is.False);
     Assert.That(result, Is.EqualTo(Guid.Empty));
   }
