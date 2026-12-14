@@ -189,4 +189,20 @@ public class MiscPolyfillTests {
     Assert.That(Marshal.SizeOf(new Pair()), Is.EqualTo(16));
   }
 
+  private static int[] _SpanToArray(ReadOnlySpan<int> values) => values.ToArray();
+
+  private int[] _InstanceSpanToArray(ReadOnlySpan<int> values) => values.ToArray();
+
+  [Test]
+  [Category("HappyPath")]
+  public void RuntimeHelpers_InitializeArray_ConstantInitializersKeepTheirValues() {
+    // Array initializers and spans of constants wider than a byte are filled from the module's data.
+    int[] array = [1, -2, 3, int.MaxValue, int.MinValue, 6, 7, 8];
+    Assert.That(array, Is.EqualTo(new[] { 1, -2, 3, int.MaxValue, int.MinValue, 6, 7, 8 }));
+    Assert.That(_SpanToArray([10, 20, 30, 40]), Is.EqualTo(new[] { 10, 20, 30, 40 }));
+    Assert.That(this._InstanceSpanToArray([5, 6, 7]), Is.EqualTo(new[] { 5, 6, 7 }));
+    var doubles = new[] { 0.5, 1.5, 2.5, 3.5 };
+    Assert.That(doubles[3], Is.EqualTo(3.5));
+  }
+
 }

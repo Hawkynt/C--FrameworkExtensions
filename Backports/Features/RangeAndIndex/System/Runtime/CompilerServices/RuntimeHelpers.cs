@@ -21,6 +21,8 @@
 
 #pragma warning disable CS0436 // Type conflicts with imported type - intentional polyfill for compiler well-known members
 
+using System.ComponentModel;
+
 namespace System.Runtime.CompilerServices;
 
 /// <summary>
@@ -68,6 +70,26 @@ public static partial class RuntimeHelpers {
     Array.Copy(array, offset, result, 0, length);
     return result;
   }
+
+  /// <summary>
+  /// Fills an array with the constant data the compiler stored for its initializer.
+  /// </summary>
+  /// <param name="array">The array to fill.</param>
+  /// <param name="fldHandle">The handle of the field that holds the data.</param>
+  /// <remarks>
+  /// The compiler calls this for array initializers and for spans of constants wider than a byte, and
+  /// looks for it on this type because this type stands in for the framework's. Without it, the
+  /// C# compiler crashes on a span of constants passed to a method, such as <c>M([1, 2])</c> for a
+  /// <c>ReadOnlySpan&lt;int&gt;</c> parameter. The call goes to the framework's own implementation.
+  /// </remarks>
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public static void InitializeArray(Array array, RuntimeFieldHandle fldHandle) => _FrameworkInitializeArray(array, fldHandle);
+
+  // The framework's RuntimeHelpers cannot be named here (this type takes its name), so it is found once by name.
+  private static readonly Action<Array, RuntimeFieldHandle> _FrameworkInitializeArray = (Action<Array, RuntimeFieldHandle>)Delegate.CreateDelegate(
+    typeof(Action<Array, RuntimeFieldHandle>),
+    typeof(object).Assembly.GetType("System.Runtime.CompilerServices.RuntimeHelpers", true)!.GetMethod(nameof(InitializeArray), [typeof(Array), typeof(RuntimeFieldHandle)])!
+  );
 
 }
 
