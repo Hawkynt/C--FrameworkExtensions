@@ -18,6 +18,7 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 #if SUPPORTS_INTRINSICS
 using System.Runtime.Intrinsics.X86;
@@ -41,28 +42,25 @@ namespace Hawkynt.ColorProcessing.Dithering;
 [Ditherer("Void and Cluster", Description = "Blue noise dithering using void and cluster method", Type = DitheringType.Ordered, Author = "Robert Ulichney", Year = 1993)]
 public readonly struct VoidAndClusterDitherer : IDitherer {
 
-  private const int _DEFAULT_MATRIX_SIZE = 4; // Small size for quick initialization (void-and-cluster is O(n^6))
+  private const int _DEFAULT_MATRIX_SIZE = 4;
 
-  // Lazy initialization for all matrices to avoid slow static initialization
-  private static readonly Lazy<float[,]> _DefaultMatrix = new(() => _GenerateVoidAndClusterMatrix(_DEFAULT_MATRIX_SIZE));
-  private static readonly Lazy<float[,]> _Matrix8 = new(() => _GenerateVoidAndClusterMatrix(8));
-  private static readonly Lazy<float[,]> _Matrix16 = new(() => _GenerateVoidAndClusterMatrix(16));
-  private static readonly Lazy<float[,]> _Matrix32 = new(() => _GenerateVoidAndClusterMatrix(32));
+  /// <summary>The threshold matrices made so far, by size.</summary>
+  private static readonly Dictionary<int, float[,]> _Matrices = new();
 
   private readonly int _matrixSize;
   private readonly float[,] _ditherMatrix;
 
   /// <summary>Pre-configured instance with 4x4 matrix (default size).</summary>
-  public static VoidAndClusterDitherer Size4x4 => new(_DEFAULT_MATRIX_SIZE, _DefaultMatrix.Value);
+  public static VoidAndClusterDitherer Size4x4 => new(_DEFAULT_MATRIX_SIZE, _MatrixFor(_DEFAULT_MATRIX_SIZE));
 
   /// <summary>Pre-configured instance with 8x8 matrix.</summary>
-  public static VoidAndClusterDitherer Size8x8 => new(8, _Matrix8.Value);
+  public static VoidAndClusterDitherer Size8x8 => new(8, _MatrixFor(8));
 
   /// <summary>Pre-configured instance with 16x16 matrix.</summary>
-  public static VoidAndClusterDitherer Size16x16 => new(16, _Matrix16.Value);
+  public static VoidAndClusterDitherer Size16x16 => new(16, _MatrixFor(16));
 
   /// <summary>Pre-configured instance with 32x32 matrix.</summary>
-  public static VoidAndClusterDitherer Size32x32 => new(32, _Matrix32.Value);
+  public static VoidAndClusterDitherer Size32x32 => new(32, _MatrixFor(32));
 
   /// <summary>
   /// Creates a Void and Cluster ditherer with the specified matrix size.
@@ -70,8 +68,7 @@ public readonly struct VoidAndClusterDitherer : IDitherer {
   /// <param name="matrixSize">Size of the dither matrix (must be power of 2).</param>
   public VoidAndClusterDitherer(int matrixSize = _DEFAULT_MATRIX_SIZE) {
     this._matrixSize = matrixSize;
-    // Reuse static default matrix if matching size, otherwise generate fresh
-    this._ditherMatrix = matrixSize == _DEFAULT_MATRIX_SIZE ? _DefaultMatrix.Value : _GenerateVoidAndClusterMatrix(matrixSize);
+    this._ditherMatrix = _MatrixFor(matrixSize);
   }
 
   /// <summary>
@@ -105,7 +102,7 @@ public readonly struct VoidAndClusterDitherer : IDitherer {
 
     // Handle default struct initialization (matrixSize = 0, ditherMatrix = null)
     var matrixSize = this._matrixSize > 0 ? this._matrixSize : _DEFAULT_MATRIX_SIZE;
-    var ditherMatrix = this._ditherMatrix ?? _DefaultMatrix.Value;
+    var ditherMatrix = this._ditherMatrix ?? _MatrixFor(_DEFAULT_MATRIX_SIZE);
 
 #if SUPPORTS_INTRINSICS
     // float-domain SIMD across 4 pixels of B/G/R add+clamp; scalar quantize.
@@ -243,140 +240,20 @@ public readonly struct VoidAndClusterDitherer : IDitherer {
     }
   }
 
-  private static float[,] _GenerateVoidAndClusterMatrix(int size) {
-    var matrix = new float[size, size];
-    var binary = new bool[size, size];
-    var rank = new int[size, size];
-    var totalPixels = size * size;
-    var initialOnes = totalPixels / 2;
+  /// <summary>The thresholds (0 to 1) of the given size, indexed [x, y], made on first use and kept.</summary>
+  private static float[,] _MatrixFor(int size) {
+    lock (_Matrices) {
+      if (_Matrices.TryGetValue(size, out var matrix))
+        return matrix;
 
-    // Initialize with initial pattern (checkerboard-like)
-    var count = 0;
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x)
-      if ((x + y) % 2 == 0 && count < initialOnes) {
-        binary[x, y] = true;
-        ++count;
-      }
+      var ranks = VoidAndClusterRanking.For(size);
+      var totalPixels = ranks.Length;
+      matrix = new float[size, size];
+      for (var y = 0; y < size; ++y)
+      for (var x = 0; x < size; ++x)
+        matrix[x, y] = (ranks[y * size + x] + 0.5f) / totalPixels;
 
-    // Phase 1: Remove clusters (tightest clusters of 1s)
-    var currentRank = initialOnes - 1;
-    while (count > 0) {
-      var (cx, cy) = _FindTightestCluster(binary, size, true);
-      binary[cx, cy] = false;
-      rank[cx, cy] = currentRank;
-      --count;
-      --currentRank;
+      return _Matrices[size] = matrix;
     }
-
-    // Restore initial pattern
-    count = 0;
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x)
-      if ((x + y) % 2 == 0 && count < initialOnes) {
-        binary[x, y] = true;
-        ++count;
-      }
-
-    // Phase 2: Fill voids (largest voids, add 1s)
-    currentRank = initialOnes;
-    while (count < totalPixels) {
-      var (vx, vy) = _FindLargestVoid(binary, size);
-      binary[vx, vy] = true;
-      rank[vx, vy] = currentRank;
-      ++count;
-      ++currentRank;
-    }
-
-    // Convert rank to normalized threshold
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x)
-      matrix[x, y] = (rank[x, y] + 0.5f) / totalPixels;
-
-    return matrix;
-  }
-
-  private static (int x, int y) _FindTightestCluster(bool[,] binary, int size, bool findOnes) {
-    var maxEnergy = float.MinValue;
-    var bestX = 0;
-    var bestY = 0;
-
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      if (binary[x, y] != findOnes)
-        continue;
-
-      var energy = _CalculateEnergy(binary, size, x, y, findOnes);
-      if (energy > maxEnergy) {
-        maxEnergy = energy;
-        bestX = x;
-        bestY = y;
-      }
-    }
-
-    return (bestX, bestY);
-  }
-
-  private static (int x, int y) _FindLargestVoid(bool[,] binary, int size) {
-    var maxEnergy = float.MinValue;
-    var bestX = 0;
-    var bestY = 0;
-
-    for (var y = 0; y < size; ++y)
-    for (var x = 0; x < size; ++x) {
-      if (binary[x, y])
-        continue;
-
-      var energy = _CalculateVoidEnergy(binary, size, x, y);
-      if (energy > maxEnergy) {
-        maxEnergy = energy;
-        bestX = x;
-        bestY = y;
-      }
-    }
-
-    return (bestX, bestY);
-  }
-
-  private static float _CalculateEnergy(bool[,] binary, int size, int px, int py, bool findOnes) {
-    var sigma = size / 4.0f;
-    var sigmaSq2 = 2 * sigma * sigma;
-    var energy = 0f;
-
-    for (var dy = -size / 2; dy <= size / 2; ++dy)
-    for (var dx = -size / 2; dx <= size / 2; ++dx) {
-      if (dx == 0 && dy == 0)
-        continue;
-
-      var nx = (px + dx + size) % size;
-      var ny = (py + dy + size) % size;
-
-      if (binary[nx, ny] == findOnes) {
-        var distSq = dx * dx + dy * dy;
-        energy += (float)Math.Exp(-distSq / sigmaSq2);
-      }
-    }
-
-    return energy;
-  }
-
-  private static float _CalculateVoidEnergy(bool[,] binary, int size, int px, int py) {
-    var sigma = size / 4.0f;
-    var sigmaSq2 = 2 * sigma * sigma;
-    var energy = 0f;
-
-    for (var dy = -size / 2; dy <= size / 2; ++dy)
-    for (var dx = -size / 2; dx <= size / 2; ++dx) {
-      var nx = (px + dx + size) % size;
-      var ny = (py + dy + size) % size;
-
-      if (!binary[nx, ny]) {
-        var distSq = dx * dx + dy * dy;
-        if (distSq > 0)
-          energy += (float)Math.Exp(-distSq / sigmaSq2);
-      }
-    }
-
-    return energy;
   }
 }
