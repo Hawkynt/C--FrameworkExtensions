@@ -127,7 +127,14 @@ public sealed class XxHash64 {
   /// </summary>
   /// <returns>The hash value as a byte array.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public byte[] GetCurrentHash() => BitConverter.GetBytes(this._FinalizeHash());
+  public byte[] GetCurrentHash() => _ToBigEndianBytes(this._FinalizeHash());
+
+  /// <summary>
+  /// Gets the current computed hash value.
+  /// </summary>
+  /// <returns>The hash value.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public ulong GetCurrentHashAsUInt64() => this._FinalizeHash();
 
   /// <summary>
   /// Computes the XXH64 hash for the input data.
@@ -165,7 +172,27 @@ public sealed class XxHash64 {
   /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static byte[] Hash(ReadOnlySpan<byte> source, long seed)
-    => BitConverter.GetBytes(_ComputeHash(source, seed));
+    => _ToBigEndianBytes(_ComputeHash(source, seed));
+
+  /// <summary>
+  /// Computes the XXH64 hash for the input data.
+  /// </summary>
+  /// <param name="source">The data to compute the hash for.</param>
+  /// <param name="seed">The seed value.</param>
+  /// <returns>The computed hash.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static ulong HashToUInt64(ReadOnlySpan<byte> source, long seed = 0) => _ComputeHash(source, seed);
+
+  /// <summary>The hash as eight bytes, most significant first, as the framework type writes it.</summary>
+  private static byte[] _ToBigEndianBytes(ulong value) {
+    var result = new byte[8];
+    for (var i = 7; i >= 0; --i) {
+      result[i] = (byte)value;
+      value >>= 8;
+    }
+
+    return result;
+  }
 
   private static ulong _ComputeHash(ReadOnlySpan<byte> source, long seed) {
     var length = source.Length;

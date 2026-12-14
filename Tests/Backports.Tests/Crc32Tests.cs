@@ -240,4 +240,30 @@ public class Crc32Tests {
 
   #endregion
 
+  #region Known values
+
+  // The framework type's results, which the polyfill must reproduce exactly: the CRC-32 check value; the bytes are least significant first.
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashToUInt32_KnownInput_ReturnsKnownValue() => Assert.That(Crc32.HashToUInt32(Encoding.ASCII.GetBytes("123456789")), Is.EqualTo(0xCBF43926u));
+
+  [Test]
+  [Category("HappyPath")]
+  public void Hash_KnownInput_ReturnsKnownBytes() => Assert.That(Crc32.Hash(Encoding.ASCII.GetBytes("123456789")), Is.EqualTo(new byte[] { 0x26, 0x39, 0xF4, 0xCB }));
+
+  [Test]
+  [Category("HappyPath")]
+  public void GetCurrentHashAsUInt32_AfterAppendingInPieces_ReturnsKnownValue() {
+    var data = Encoding.ASCII.GetBytes("123456789");
+    var hash = new Crc32();
+    for (var i = 0; i < data.Length; i += 2)
+      hash.Append(data.AsSpan(i, Math.Min(2, data.Length - i)));
+
+    Assert.That(hash.GetCurrentHashAsUInt32(), Is.EqualTo(0xCBF43926u));
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(new byte[] { 0x26, 0x39, 0xF4, 0xCB }));
+  }
+
+  #endregion
+
 }

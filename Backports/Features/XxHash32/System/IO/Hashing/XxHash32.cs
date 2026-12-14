@@ -127,7 +127,14 @@ public sealed class XxHash32 {
   /// </summary>
   /// <returns>The hash value as a byte array.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public byte[] GetCurrentHash() => BitConverter.GetBytes(this._FinalizeHash());
+  public byte[] GetCurrentHash() => _ToBigEndianBytes(this._FinalizeHash());
+
+  /// <summary>
+  /// Gets the current computed hash value.
+  /// </summary>
+  /// <returns>The hash value.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public uint GetCurrentHashAsUInt32() => this._FinalizeHash();
 
   /// <summary>
   /// Computes the XXH32 hash for the input data.
@@ -165,7 +172,19 @@ public sealed class XxHash32 {
   /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static byte[] Hash(ReadOnlySpan<byte> source, int seed)
-    => BitConverter.GetBytes(_ComputeHash(source, seed));
+    => _ToBigEndianBytes(_ComputeHash(source, seed));
+
+  /// <summary>
+  /// Computes the XXH32 hash for the input data.
+  /// </summary>
+  /// <param name="source">The data to compute the hash for.</param>
+  /// <param name="seed">The seed value.</param>
+  /// <returns>The computed hash.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static uint HashToUInt32(ReadOnlySpan<byte> source, int seed = 0) => _ComputeHash(source, seed);
+
+  /// <summary>The hash as four bytes, most significant first, as the framework type writes it.</summary>
+  private static byte[] _ToBigEndianBytes(uint value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
 
   private static uint _ComputeHash(ReadOnlySpan<byte> source, int seed) {
     var length = source.Length;

@@ -275,4 +275,30 @@ public class XxHash32Tests {
 
   #endregion
 
+  #region Known values
+
+  // The framework type's results, which the polyfill must reproduce exactly: XXH32 of no input; the bytes are most significant first.
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashToUInt32_KnownInput_ReturnsKnownValue() => Assert.That(XxHash32.HashToUInt32(Array.Empty<byte>()), Is.EqualTo(0x02CC5D05u));
+
+  [Test]
+  [Category("HappyPath")]
+  public void Hash_KnownInput_ReturnsKnownBytes() => Assert.That(XxHash32.Hash(Array.Empty<byte>()), Is.EqualTo(new byte[] { 0x02, 0xCC, 0x5D, 0x05 }));
+
+  [Test]
+  [Category("HappyPath")]
+  public void GetCurrentHashAsUInt32_AfterAppendingInPieces_ReturnsKnownValue() {
+    var data = Array.Empty<byte>();
+    var hash = new XxHash32();
+    for (var i = 0; i < data.Length; i += 2)
+      hash.Append(data.AsSpan(i, Math.Min(2, data.Length - i)));
+
+    Assert.That(hash.GetCurrentHashAsUInt32(), Is.EqualTo(0x02CC5D05u));
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(new byte[] { 0x02, 0xCC, 0x5D, 0x05 }));
+  }
+
+  #endregion
+
 }
