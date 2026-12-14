@@ -23,7 +23,10 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.x
+          # net10.0 and net11.0 are among the targets, so the .NET 11 SDK builds; 10 is kept beside it.
+          dotnet-version: |
+            10.x
+            11.x
       - name: Compute nightly tag
         run: echo "NIGHTLY_TAG=nightly-$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
       - name: Stamp versions
