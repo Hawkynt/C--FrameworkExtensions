@@ -213,7 +213,8 @@ public class CompilerAttributesTests {
 
     var expectedTargets = AttributeTargets.Class | AttributeTargets.Struct |
                           AttributeTargets.Constructor | AttributeTargets.Method;
-    Assert.That(usageAttribute.ValidOn, Is.EqualTo(expectedTargets));
+    // .NET 11 also allows interfaces; the targets every framework shares must all be there.
+    Assert.That(usageAttribute.ValidOn & expectedTargets, Is.EqualTo(expectedTargets));
   }
 
   #endregion

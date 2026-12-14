@@ -164,6 +164,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [IValueTaskSource](https://learn.microsoft.com/dotnet/api/system.threading.tasks.sources.ivaluetasksource)
   - [IValueTaskSource](https://learn.microsoft.com/dotnet/api/system.threading.tasks.sources.ivaluetasksource-1)&lt;TResult&gt;
 
+- System.Windows.Input
+  - [ICommand](https://learn.microsoft.com/dotnet/api/system.windows.input.icommand)
+
+- System.ComponentModel
+  - [INotifyDataErrorInfo](https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifydataerrorinfo) (with [DataErrorsChangedEventArgs](https://learn.microsoft.com/dotnet/api/system.componentmodel.dataerrorschangedeventargs))
+
 ### Types
 
 - System
@@ -205,6 +211,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [ReadOnlySequenceSegment](https://learn.microsoft.com/dotnet/api/system.buffers.readonlysequencesegment-1)&lt;T&gt;
   - [SequenceReader](https://learn.microsoft.com/dotnet/api/system.buffers.sequencereader-1)&lt;T&gt;
   - [SearchValues](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues-1)&lt;T&gt;
+
+- System.Buffers.Binary
+  - [BinaryPrimitives](https://learn.microsoft.com/dotnet/api/system.buffers.binary.binaryprimitives)
 
 - System.Collections.Concurrent
   - [ConcurrentBag](https://learn.microsoft.com/dotnet/api/system.collections.concurrent.concurrentbag-1)&lt;T&gt;
@@ -328,6 +337,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [NativeMemory](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativememory)
   - [OSPlatform](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.osplatform)
   - [RuntimeInformation](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.runtimeinformation)
+  - [NativeLibrary](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativelibrary)
+  - [DllImportSearchPath](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.dllimportsearchpath)
 
 - System.Runtime.ExceptionServices
   - [ExceptionDispatchInfo](https://learn.microsoft.com/dotnet/api/system.runtime.exceptionservices.exceptiondispatchinfo)
@@ -617,6 +628,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string [ToHexString](https://learn.microsoft.com/dotnet/api/system.convert.tohexstring)(ReadOnlySpan&lt;byte&gt; bytes)
   - byte[] [FromHexString](https://learn.microsoft.com/dotnet/api/system.convert.fromhexstring)(string s)
   - byte[] [FromHexString](https://learn.microsoft.com/dotnet/api/system.convert.fromhexstring)(ReadOnlySpan&lt;char&gt; chars)
+  - string [ToBase64String](https://learn.microsoft.com/dotnet/api/system.convert.tobase64string#system-convert-tobase64string%28system-readonlyspan%28%28system-byte%29%29-system-base64formattingoptions%29)(ReadOnlySpan&lt;byte&gt; bytes, Base64FormattingOptions options = Base64FormattingOptions.None)
 
 - System.Guid
   - Guid [CreateVersion7](https://learn.microsoft.com/dotnet/api/system.guid.createversion7#system-guid-createversion7)()
@@ -637,6 +649,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - Task [WriteAllTextAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealltextasync)(string path, string? contents, Encoding encoding, CancellationToken cancellationToken = default)
   - Task [WriteAllLinesAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealllinesasync)(string path, IEnumerable&lt;string&gt; contents, CancellationToken cancellationToken = default)
   - Task [WriteAllLinesAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealllinesasync)(string path, IEnumerable&lt;string&gt; contents, Encoding encoding, CancellationToken cancellationToken = default)
+  - void [Move](https://learn.microsoft.com/dotnet/api/system.io.file.move#system-io-file-move%28system-string-system-string-system-boolean%29)(string sourceFileName, string destFileName, bool overwrite)
 
 - System.IO.Path
   - string [Join](https://learn.microsoft.com/dotnet/api/system.io.path.join#system-io-path-join%28system-string-system-string%29)(string path1, string path2)
@@ -717,6 +730,25 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - int [GetInt32](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getint32#system-security-cryptography-randomnumbergenerator-getint32%28system-int32-system-int32%29)(int fromInclusive, int toExclusive)
   - void [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-byte%5B%5D%29)(byte[] data)
   - void [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-byte%5B%5D-system-int32-system-int32%29)(byte[] data, int offset, int count)
+  - byte[] [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-int32%29)(int count)
+
+- System.Runtime.InteropServices.Marshal
+  - string? [PtrToStringUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.ptrtostringutf8)(IntPtr ptr)
+  - string [PtrToStringUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.ptrtostringutf8)(IntPtr ptr, int byteLen)
+  - IntPtr [StringToCoTaskMemUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.stringtocotaskmemutf8)(string? s)
+  - int [SizeOf](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.sizeof)&lt;T&gt;() and SizeOf&lt;T&gt;(T structure)
+
+- System.Runtime.InteropServices.NativeMemory
+  - void* [Alloc](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativememory.alloc#system-runtime-interopservices-nativememory-alloc%28system-uintptr-system-uintptr%29)(nuint elementCount, nuint elementSize) and AllocZeroed(nuint elementCount, nuint elementSize)
+
+- System.Text.Encoding
+  - Encoding [Latin1](https://learn.microsoft.com/dotnet/api/system.text.encoding.latin1)
+
+- System.Threading.Tasks.ValueTask
+  - ValueTask [FromException](https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask.fromexception)(Exception exception), FromException&lt;TResult&gt;, FromCanceled, FromResult&lt;TResult&gt; and CompletedTask
+
+- System.Globalization.StringInfo
+  - int [GetNextTextElementLength](https://learn.microsoft.com/dotnet/api/system.globalization.stringinfo.getnexttextelementlength)(string str, int index = 0)
 
 - System.Security.Cryptography.SHA256
   - byte[] [HashData](https://learn.microsoft.com/dotnet/api/system.security.cryptography.sha256.hashdata#system-security-cryptography-sha256-hashdata%28system-byte%5B%5D%29)(byte[] source)
@@ -968,6 +1000,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - TValue? [GetValueOrDefault](https://learn.microsoft.com/dotnet/api/system.collections.generic.collectionextensions.getvalueordefault)&lt;TKey, TValue&gt;(this IReadOnlyDictionary&lt;TKey, TValue&gt; @this, TKey key)
   - TValue [GetValueOrDefault](https://learn.microsoft.com/dotnet/api/system.collections.generic.collectionextensions.getvalueordefault)&lt;TKey, TValue&gt;(this IReadOnlyDictionary&lt;TKey, TValue&gt; @this, TKey key, TValue defaultValue)
   - bool [TryAdd](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.tryadd)&lt;TKey, TValue&gt;(this Dictionary&lt;TKey, TValue&gt; @this, TKey key, TValue value)
+  - bool [Remove](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.remove#system-collections-generic-dictionary-2-remove%28-0-1@%29)&lt;TKey, TValue&gt;(this Dictionary&lt;TKey, TValue&gt; @this, TKey key, out TValue value)
 
 - System.Collections.Generic.HashSet
   - int [EnsureCapacity](https://learn.microsoft.com/dotnet/api/system.collections.generic.hashset-1.ensurecapacity)&lt;T&gt;(this HashSet&lt;T&gt; @this, int capacity)
@@ -1025,6 +1058,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string[] [GetNames](https://learn.microsoft.com/dotnet/api/system.enum.getnames)&lt;T&gt;()
   - string? [GetName](https://learn.microsoft.com/dotnet/api/system.enum.getname)&lt;T&gt;(T value)
   - bool [IsDefined](https://learn.microsoft.com/dotnet/api/system.enum.isdefined)&lt;T&gt;(T value)
+  - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string%29)&lt;TEnum&gt;(string value)
+  - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string-system-boolean%29)&lt;TEnum&gt;(string value, bool ignoreCase)
 
 - System.IO.DirectoryInfo
   - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos)(this DirectoryInfo @this)
@@ -1327,6 +1362,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - void [CancelAfter](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancelafter#system-threading-cancellationtokensource-cancelafter%28system-int32%29)(this CancellationTokenSource @this, int millisecondsDelay)
   - void [CancelAfter](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancelafter#system-threading-cancellationtokensource-cancelafter%28system-timespan%29)(this CancellationTokenSource @this, TimeSpan delay)
 
+- System.Threading.CancellationToken
+  - CancellationTokenRegistration [Register](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.register#system-threading-cancellationtoken-register%28system-action%28%28system-object-system-threading-cancellationtoken%29%29-system-object%29)(this CancellationToken @this, Action&lt;object?, CancellationToken&gt; callback, object? state)
+
+- System.Runtime.CompilerServices.ConditionalWeakTable
+  - void [AddOrUpdate](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.conditionalweaktable-2.addorupdate)&lt;TKey, TValue&gt;(this ConditionalWeakTable&lt;TKey, TValue&gt; @this, TKey key, TValue value)
+
 - System.Threading.WaitHandle
   - void [Dispose](https://learn.microsoft.com/dotnet/api/system.threading.waithandle.dispose#system-threading-waithandle-dispose)(this WaitHandle @this)
 
@@ -1337,6 +1378,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-timespan%29)(this Task @this, TimeSpan timeout)
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-threading-cancellationtoken%29)(this Task @this, CancellationToken cancellationToken)
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-timespan-system-threading-cancellationtoken%29)(this Task @this, TimeSpan timeout, CancellationToken cancellationToken)
+  - bool [IsCompletedSuccessfully](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.iscompletedsuccessfully) (property)
 
 - System.Threading.Tasks.TaskCompletionSource
   - bool [TrySetCanceled](https://learn.microsoft.com/dotnet/api/system.threading.tasks.taskcompletionsource-1.trysetcanceled#system-threading-tasks-taskcompletionsource-1-trysetcanceled%28system-threading-cancellationtoken%29)&lt;TResult&gt;(this TaskCompletionSource&lt;TResult&gt; @this, CancellationToken cancellationToken)

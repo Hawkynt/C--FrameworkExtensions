@@ -26,10 +26,14 @@ namespace System.Collections.Generic;
 /// </summary>
 /// <typeparam name="T">The type of the elements.</typeparam>
 /// <remarks>
-/// Note: This polyfill does not use covariance (out T) because .NET 2.0/3.5
-/// do not support generic variance. On .NET 4.0+, use the BCL version.
+/// Note: Covariant (out T) from .NET 4.0, where <see cref="IEnumerable{T}"/> itself is;
+/// on .NET 2.0/3.5 the base interface is invariant, so this one has to be too. On .NET 4.0+, use the BCL version.
 /// </remarks>
+#if NET40_OR_GREATER
+public interface IReadOnlyCollection<out T> : IEnumerable<T> {
+#else
 public interface IReadOnlyCollection<T> : IEnumerable<T> {
+#endif
   /// <summary>
   /// Gets the number of elements in the collection.
   /// </summary>

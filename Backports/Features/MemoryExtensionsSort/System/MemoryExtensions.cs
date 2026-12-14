@@ -147,4 +147,35 @@ public static partial class MemoryExtensionsPolyfills {
 
 }
 
+public static partial class SpanSortPolyfills {
+
+  // MemoryExtensions.Sort is an extension method of the span, so callers write span.Sort(); these
+  // forward that shape to the static members of MemoryExtensionsPolyfills.
+  extension<T>(Span<T> span) {
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the <see cref="IComparable{T}"/> implementation of each element.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort() => MemoryExtensions.Sort(span);
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified <see cref="Comparison{T}"/>.
+    /// </summary>
+    /// <param name="comparison">The method to use when comparing elements.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort(Comparison<T> comparison) => MemoryExtensions.Sort(span, comparison);
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified comparer.
+    /// </summary>
+    /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+    /// <param name="comparer">The comparer to use when comparing elements.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T> => MemoryExtensions.Sort(span, comparer);
+
+  }
+
+}
+
 #endif
