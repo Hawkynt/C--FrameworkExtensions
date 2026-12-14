@@ -457,7 +457,22 @@ internal static class AlwaysThrow {
     throw new ArgumentException(
       $"{(caller == null ? string.Empty : caller + ":")}The value {value} provided is not part of the enum {typeof(TEnum).Name}",
       parameterName
-    ) { Data = { { parameterName, value }, { "AllowedKeys", Enum.GetNames(typeof(TEnum)) }, { "AllowedValues", Enum.GetValues(typeof(TEnum)) } } };
+    ) { Data = { { parameterName, value }, { "AllowedKeys", Enum.GetNames(typeof(TEnum)) }, { "AllowedValues", _EnumValues<TEnum>() } } };
+
+  // Enum.GetValues(Type) builds an array of the enum type at run time, which Native AOT cannot promise.
+  // From .NET 7 the same TEnum[] is filled from the underlying values instead.
+  private static TEnum[] _EnumValues<TEnum>() where TEnum : Enum {
+#if NET7_0_OR_GREATER
+    var underlying = Enum.GetValuesAsUnderlyingType(typeof(TEnum));
+    var result = new TEnum[underlying.Length];
+    for (var i = 0; i < result.Length; ++i)
+      result[i] = (TEnum)Enum.ToObject(typeof(TEnum), underlying.GetValue(i)!);
+
+    return result;
+#else
+    return (TEnum[])Enum.GetValues(typeof(TEnum));
+#endif
+  }
 
   [DebuggerHidden]
   [MethodImpl(MethodImplOptions.NoInlining)]

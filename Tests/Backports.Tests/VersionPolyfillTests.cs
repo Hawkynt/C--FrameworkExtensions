@@ -89,7 +89,7 @@ public class VersionPolyfillTests {
   [Test]
   [Category("Exception")]
   public void Version_Parse_Null_ThrowsArgumentNullException() {
-    Assert.Throws<ArgumentNullException>(() => Version.Parse(null));
+    Assert.Throws<ArgumentNullException>(() => Version.Parse((string)null!));
   }
 
   [Test]
@@ -161,7 +161,7 @@ public class VersionPolyfillTests {
   [Test]
   [Category("HappyPath")]
   public void Version_TryParse_Null_ReturnsFalse() {
-    var success = Version.TryParse(null, out var result);
+    var success = Version.TryParse((string?)null, out var result);
     Assert.That(success, Is.False);
     Assert.That(result, Is.Null);
   }

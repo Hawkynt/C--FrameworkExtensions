@@ -35,7 +35,10 @@ jobs:
           fetch-depth: 0                       # version.pl counts commits for the build number
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.x
+          # net10.0 and net11.0 are among the targets, so the .NET 11 SDK builds; 10 is kept beside it.
+          dotnet-version: |
+            10.x
+            11.x
       - run: dotnet --info
       - name: Stamp versions
         run: perl ".github/workflows/scripts/version.pl" --stamp
@@ -77,6 +80,7 @@ jobs:
           dotnet-version: |
             8.x
             10.x
+            11.x
 
       - name: Build the documented packages
         shell: bash
@@ -113,6 +117,9 @@ jobs:
   test:
     name: test (windows)
     runs-on: windows-latest
+    env:
+      # AnyCPU is the default; the .NET 11 SDK rejects it as an --arch value (NETSDK1083: win-AnyCPU).
+      ARCH_ARG: ${{ matrix.architecture != 'AnyCPU' && format('--arch {0}', matrix.architecture) || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +131,10 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
+          # The SDK that builds net11.0, plus every runtime a test target framework runs on.
           dotnet-version: |
+            11.x
+            10.x
             9.x
             8.x
             6.x
@@ -133,13 +143,27 @@ jobs:
       # Required tier — the core suite. Excludes the Performance category so a
       # slow shared runner can't fail the build on a wall-clock assertion.
       - name: Test (required — excludes Performance)
-        run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} --arch ${{ matrix.architecture }} --filter "TestCategory!=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
+        run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} ${{ env.ARCH_ARG }} --filter "TestCategory!=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
+
+      # The polyfills behind the .NET 10/11 targets and the wide library range (NativeForms,
+      # CloudStorage): run where they are compiled in (.NET Framework, .NET Core 3.1) and where the
+      # framework's own members take over (.NET 11), so both sides hold the same contract.
+      - name: Test (polyfills, oldest to newest framework)
+        # x86 is left out: the runner installs only the x64 .NET 10 and 11 runtimes.
+        if: matrix.architecture != 'x86'
+        shell: pwsh
+        run: |
+          $filter = 'FullyQualifiedName~BinaryPrimitivesTests|FullyQualifiedName~MarshalUtf8Tests|FullyQualifiedName~RandomNumberGeneratorTests|FullyQualifiedName~Utf8JsonTests|FullyQualifiedName~MiscPolyfillTests|FullyQualifiedName~BinaryReaderTests|FullyQualifiedName~NumericsPolyfillTests|FullyQualifiedName~CompilerAttributesTests'
+          foreach ($tfm in 'net45', 'net48', 'netcoreapp3.1', 'net10.0', 'net11.0') {
+            dotnet test "Tests/Backports.Tests/Backports.Tests.csproj" --framework $tfm --configuration ${{ matrix.configuration }} ${{ env.ARCH_ARG }} --filter $filter /p:TreatWarningsAsErrors=false
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       # Advisory tier — wall-clock performance tests. They run and report, but
       # continue-on-error means a timing blip never blocks a merge.
       - name: Test (advisory — Performance, never blocks)
         continue-on-error: true
-        run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} --arch ${{ matrix.architecture }} --filter "TestCategory=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
+        run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} ${{ env.ARCH_ARG }} --filter "TestCategory=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
 
   # A text lint over README.md against the house convention — no build, no toolchain — so it
   # runs beside the rest rather than inside it and cannot mask them.

@@ -30,6 +30,7 @@ namespace System.Text.Json;
 public struct Utf8JsonReader {
 
   private readonly string _json;
+  private readonly JsonCommentHandling _commentHandling;
   private int _position;
 
   /// <summary>
@@ -67,6 +68,7 @@ public struct Utf8JsonReader {
   /// <param name="options">The options for reading.</param>
   public Utf8JsonReader(byte[] jsonData, JsonReaderOptions options = default) {
     this._json = Encoding.UTF8.GetString(jsonData);
+    this._commentHandling = options.CommentHandling;
     this._position = 0;
     this.TokenType = JsonTokenType.None;
     this.CurrentDepth = 0;
@@ -75,8 +77,16 @@ public struct Utf8JsonReader {
     this._tokenLength = 0;
   }
 
+  /// <summary>
+  /// Initializes a new instance of the <see cref="Utf8JsonReader"/> struct.
+  /// </summary>
+  /// <param name="jsonData">The UTF-8 encoded JSON text.</param>
+  /// <param name="options">The options for reading.</param>
+  public Utf8JsonReader(ReadOnlySpan<byte> jsonData, JsonReaderOptions options = default) : this(jsonData.ToArray(), options) { }
+
   internal Utf8JsonReader(string json) {
     this._json = json;
+    this._commentHandling = JsonCommentHandling.Disallow;
     this._position = 0;
     this.TokenType = JsonTokenType.None;
     this.CurrentDepth = 0;
@@ -152,8 +162,31 @@ public struct Utf8JsonReader {
   }
 
   private void _SkipWhitespace() {
-    while (this._position < this._json.Length && char.IsWhiteSpace(this._json[this._position]))
-      ++this._position;
+    for (;;) {
+      while (this._position < this._json.Length && char.IsWhiteSpace(this._json[this._position]))
+        ++this._position;
+
+      // Comments are read past only when asked to; otherwise the '/' stays and is reported as unexpected.
+      if (this._commentHandling != JsonCommentHandling.Skip || this._position + 1 >= this._json.Length || this._json[this._position] != '/')
+        return;
+
+      switch (this._json[this._position + 1]) {
+        case '/': {
+          var end = this._json.IndexOf('\n', this._position + 2);
+          this._position = end < 0 ? this._json.Length : end + 1;
+          break;
+        }
+        case '*': {
+          var end = this._json.IndexOf("*/", this._position + 2, StringComparison.Ordinal);
+          if (end < 0)
+            throw new JsonException($"Unterminated comment at position {this._position}.");
+          this._position = end + 2;
+          break;
+        }
+        default:
+          return;
+      }
+    }
   }
 
   private bool _ReadString() {
@@ -169,7 +202,12 @@ public struct Utf8JsonReader {
       if (c == '"') {
         this._tokenLength = this._position - this._tokenStart;
         ++this._position;
-        this.TokenType = JsonTokenType.String;
+
+        // A string followed by a colon is an object's property name, not a value.
+        var after = this._position;
+        this._SkipWhitespace();
+        this.TokenType = this._position < this._json.Length && this._json[this._position] == ':' ? JsonTokenType.PropertyName : JsonTokenType.String;
+        this._position = after;
         return true;
       }
       ++this._position;
@@ -301,6 +339,29 @@ public struct Utf8JsonReader {
     if (this.TokenType != JsonTokenType.Number)
       throw new InvalidOperationException("Token is not a number.");
     return double.Parse(this._json.Substring(this._tokenStart, this._tokenLength), CultureInfo.InvariantCulture);
+  }
+
+  /// <summary>
+  /// Gets the single-precision value of the current token.
+  /// </summary>
+  /// <returns>The single-precision value.</returns>
+  public float GetSingle() {
+    if (this.TokenType != JsonTokenType.Number)
+      throw new InvalidOperationException("Token is not a number.");
+    return float.Parse(this._json.Substring(this._tokenStart, this._tokenLength), NumberStyles.Float, CultureInfo.InvariantCulture);
+  }
+
+  /// <summary>
+  /// Tries to get the single-precision value of the current token.
+  /// </summary>
+  /// <param name="value">The single-precision value.</param>
+  /// <returns><see langword="true"/> if successful; otherwise, <see langword="false"/>.</returns>
+  public bool TryGetSingle(out float value) {
+    if (this.TokenType != JsonTokenType.Number) {
+      value = 0;
+      return false;
+    }
+    return float.TryParse(this._json.Substring(this._tokenStart, this._tokenLength), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
   }
 
   /// <summary>
