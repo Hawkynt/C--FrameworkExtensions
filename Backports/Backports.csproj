@@ -248,8 +248,13 @@
     <DefineConstants>$(DefineConstants);OFFICIAL_CRC32;OFFICIAL_CRC64;OFFICIAL_XXHASH32;OFFICIAL_XXHASH64;OFFICIAL_XXHASH128</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="$(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('8.0')))) &gt;= 0">
-    <PackageReference Include="System.IO.Hashing" Version="*" />
+    <!-- Fixed, never floating: libraries built against Backports 1.0.1 reference 11.0, so it is the floor; a newer
+         one would raise it for every library built from then on. -->
+    <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
+  <PropertyGroup Condition="$(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('8.0')))) &gt;= 0 AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('10.0')))) &lt; 0">
+    <DefineConstants>$(DefineConstants);OFFICIAL_XXHASH128_WITHOUT_UINT128</DefineConstants>
+  </PropertyGroup>
 
   <!-- System.Numerics.Tensors - Provides TensorPrimitives, Tensor<T>, TensorSpan<T> -->
   <!-- Only use official package for net8.0+ (to avoid dependency conflicts with older packages) -->
