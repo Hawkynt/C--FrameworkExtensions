@@ -23,7 +23,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
-namespace System;
+namespace System.Buffers;
 
 /// <summary>
 /// Provides a memory handle for a block of memory.

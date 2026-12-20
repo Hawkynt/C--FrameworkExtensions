@@ -19,6 +19,7 @@
 
 #if !SUPPORTS_SPAN && !OFFICIAL_SPAN
 
+using System.Buffers;
 namespace System;
 
 unsafe partial class SpanHelper {
