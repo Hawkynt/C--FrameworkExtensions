@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Backports keeps these packages at the versions its earlier releases handed to libraries: a library
+    built against one of them references that assembly version, and lower would fail to load it.
+    Their owners no longer test them on some target frameworks Backports supports and runs its full
+    test suite on, and say so in an initial target of each package. These empty targets take their
+    place, so a consumer is not warned about what Backports itself chose; NuGet imports a package's
+    targets after its dependencies', so these definitions are the ones that count. Only the versions
+    Backports pins are covered: a consumer referencing a newer one keeps its warning.
+  -->
+
+  <!-- .NET Framework 4.6.1: Immutable and AsyncInterfaces 9.0 support 4.6.2 and later. -->
+  <Target Name="NETStandardCompatError_System_Collections_Immutable_net462" />
+  <Target Name="NETStandardCompatError_Microsoft_Bcl_AsyncInterfaces_net462" />
+
+  <!-- .NET Core 3.1 to 7: System.Text.Json (and the Pipelines and Encodings.Web it brings), Immutable and
+       AsyncInterfaces 9.0 support .NET 8 and later. -->
+  <Target Name="NETStandardCompatError_System_Text_Json_net8_0" />
+  <Target Name="NETStandardCompatError_System_IO_Pipelines_net8_0" />
+  <Target Name="NETStandardCompatError_System_Text_Encodings_Web_net8_0" />
+  <Target Name="NETStandardCompatError_System_Collections_Immutable_net8_0" />
+  <Target Name="NETStandardCompatError_Microsoft_Bcl_AsyncInterfaces_net8_0" />
+
+  <!-- .NET 8 and 9: System.IO.Hashing 11.0 supports .NET 10 and later. -->
+  <Target Name="NETStandardCompatError_System_IO_Hashing_net10_0" />
+</Project>

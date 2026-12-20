@@ -45,22 +45,19 @@ public readonly struct ValueTaskAwaiter : ICriticalNotifyCompletion {
   /// <summary>
   /// Ends the await on the completed operation.
   /// </summary>
-  public void GetResult() => this._value.AsTask().GetAwaiter().GetResult();
+  public void GetResult() => this._value._GetResult();
 
   /// <summary>
   /// Schedules the continuation action for the <see cref="ValueTask"/>.
   /// </summary>
   /// <param name="continuation">The action to invoke when the operation completes.</param>
-  public void OnCompleted(Action continuation) {
-    ArgumentNullException.ThrowIfNull(continuation);
-    this._value.AsTask().ContinueWith(_ => continuation(), TaskScheduler.Current);
-  }
+  public void OnCompleted(Action continuation) => this._value._OnCompleted(continuation, true, true);
 
   /// <summary>
   /// Schedules the continuation action for the <see cref="ValueTask"/>.
   /// </summary>
   /// <param name="continuation">The action to invoke when the operation completes.</param>
-  public void UnsafeOnCompleted(Action continuation) => this.OnCompleted(continuation);
+  public void UnsafeOnCompleted(Action continuation) => this._value._OnCompleted(continuation, true, false);
 }
 
 /// <summary>
@@ -86,22 +83,19 @@ public readonly struct ValueTaskAwaiter<TResult> : ICriticalNotifyCompletion {
   /// Ends the await on the completed operation.
   /// </summary>
   /// <returns>The result of the operation.</returns>
-  public TResult GetResult() => this._value.AsTask().GetAwaiter().GetResult();
+  public TResult GetResult() => this._value._GetResult();
 
   /// <summary>
   /// Schedules the continuation action for the <see cref="ValueTask{TResult}"/>.
   /// </summary>
   /// <param name="continuation">The action to invoke when the operation completes.</param>
-  public void OnCompleted(Action continuation) {
-    ArgumentNullException.ThrowIfNull(continuation);
-    this._value.AsTask().ContinueWith(_ => continuation(), TaskScheduler.Current);
-  }
+  public void OnCompleted(Action continuation) => this._value._OnCompleted(continuation, true, true);
 
   /// <summary>
   /// Schedules the continuation action for the <see cref="ValueTask{TResult}"/>.
   /// </summary>
   /// <param name="continuation">The action to invoke when the operation completes.</param>
-  public void UnsafeOnCompleted(Action continuation) => this.OnCompleted(continuation);
+  public void UnsafeOnCompleted(Action continuation) => this._value._OnCompleted(continuation, true, false);
 }
 
 #endif
