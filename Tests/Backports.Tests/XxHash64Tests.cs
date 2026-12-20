@@ -301,4 +301,98 @@ public class XxHash64Tests {
 
   #endregion
 
+  #region Length classes
+
+  // System.IO.Hashing 10.0's results for inputs below, at and above one 32-byte stripe, with and without a seed.
+
+  /// <summary>The bytes (i * 31 + 7) for i below <paramref name="length"/>.</summary>
+  private static byte[] _Pattern(int length) {
+    var result = new byte[length];
+    for (var i = 0; i < length; ++i)
+      result[i] = (byte)(i * 31 + 7);
+
+    return result;
+  }
+
+  private static byte[] _BigEndian(params ulong[] words) {
+    var result = new byte[words.Length * 8];
+    for (var w = 0; w < words.Length; ++w)
+      for (var i = 0; i < 8; ++i)
+        result[w * 8 + i] = (byte)(words[w] >> (56 - 8 * i));
+
+    return result;
+  }
+
+  /// <summary>Appends <paramref name="data"/> in pieces of 1, 2, 3, ... bytes so every buffer boundary is crossed.</summary>
+  private static void _AppendInGrowingPieces(Action<byte[], int, int> append, byte[] data) {
+    for (int offset = 0, piece = 1; offset < data.Length; offset += piece, ++piece)
+      append(data, offset, Math.Min(piece, data.Length - offset));
+  }
+
+  [TestCase(0, 0L, 0xEF46DB3751D8E999uL)]
+  [TestCase(3, 0L, 0x56E6957632A487F9uL)]
+  [TestCase(8, 0L, 0x3DA5C7AA269683E0uL)]
+  [TestCase(16, 0L, 0xA19AD429B02BC413uL)]
+  [TestCase(100, 0L, 0xEFA0AD2D3E70C151uL)]
+  [TestCase(200, 0L, 0x95D9A0C977B4B6FBuL)]
+  [TestCase(1000, 0L, 0x99594F4828043D35uL)]
+  [TestCase(2049, 0L, 0x26201EAEFF1B4B61uL)]
+  [TestCase(0, 555L, 0xD9BBADDE01FD2392uL)]
+  [TestCase(3, 555L, 0xF86675C14129F301uL)]
+  [TestCase(8, 555L, 0x669001B2A2EE7BCAuL)]
+  [TestCase(16, 555L, 0x8D63DEE6F6649367uL)]
+  [TestCase(100, 555L, 0x1691E8F5CBADECF5uL)]
+  [TestCase(200, 555L, 0x3CE1CE1A4213DDE1uL)]
+  [TestCase(1000, 555L, 0xC80D41D66C35B79EuL)]
+  [TestCase(2049, 555L, 0xD0E3F3264DA00684uL)]
+  [Category("HappyPath")]
+  public void Hash_EveryLengthClass_MatchesTheFramework(int length, long seed, ulong expected)
+    => Assert.That(XxHash64.Hash(_Pattern(length), seed), Is.EqualTo(_BigEndian(expected)));
+
+  [TestCase(0, 0L, 0xEF46DB3751D8E999uL)]
+  [TestCase(3, 0L, 0x56E6957632A487F9uL)]
+  [TestCase(8, 0L, 0x3DA5C7AA269683E0uL)]
+  [TestCase(16, 0L, 0xA19AD429B02BC413uL)]
+  [TestCase(100, 0L, 0xEFA0AD2D3E70C151uL)]
+  [TestCase(200, 0L, 0x95D9A0C977B4B6FBuL)]
+  [TestCase(1000, 0L, 0x99594F4828043D35uL)]
+  [TestCase(2049, 0L, 0x26201EAEFF1B4B61uL)]
+  [TestCase(0, 555L, 0xD9BBADDE01FD2392uL)]
+  [TestCase(3, 555L, 0xF86675C14129F301uL)]
+  [TestCase(8, 555L, 0x669001B2A2EE7BCAuL)]
+  [TestCase(16, 555L, 0x8D63DEE6F6649367uL)]
+  [TestCase(100, 555L, 0x1691E8F5CBADECF5uL)]
+  [TestCase(200, 555L, 0x3CE1CE1A4213DDE1uL)]
+  [TestCase(1000, 555L, 0xC80D41D66C35B79EuL)]
+  [TestCase(2049, 555L, 0xD0E3F3264DA00684uL)]
+  [Category("HappyPath")]
+  public void HashToUInt64_EveryLengthClass_MatchesTheFramework(int length, long seed, ulong expected)
+    => Assert.That(XxHash64.HashToUInt64(_Pattern(length), seed), Is.EqualTo(expected));
+
+  [TestCase(0, 0L, 0xEF46DB3751D8E999uL)]
+  [TestCase(3, 0L, 0x56E6957632A487F9uL)]
+  [TestCase(8, 0L, 0x3DA5C7AA269683E0uL)]
+  [TestCase(16, 0L, 0xA19AD429B02BC413uL)]
+  [TestCase(100, 0L, 0xEFA0AD2D3E70C151uL)]
+  [TestCase(200, 0L, 0x95D9A0C977B4B6FBuL)]
+  [TestCase(1000, 0L, 0x99594F4828043D35uL)]
+  [TestCase(2049, 0L, 0x26201EAEFF1B4B61uL)]
+  [TestCase(0, 555L, 0xD9BBADDE01FD2392uL)]
+  [TestCase(3, 555L, 0xF86675C14129F301uL)]
+  [TestCase(8, 555L, 0x669001B2A2EE7BCAuL)]
+  [TestCase(16, 555L, 0x8D63DEE6F6649367uL)]
+  [TestCase(100, 555L, 0x1691E8F5CBADECF5uL)]
+  [TestCase(200, 555L, 0x3CE1CE1A4213DDE1uL)]
+  [TestCase(1000, 555L, 0xC80D41D66C35B79EuL)]
+  [TestCase(2049, 555L, 0xD0E3F3264DA00684uL)]
+  [Category("HappyPath")]
+  public void Append_InGrowingPieces_MatchesTheFramework(int length, long seed, ulong expected) {
+    var hash = new XxHash64(seed);
+    _AppendInGrowingPieces((data, offset, count) => hash.Append(data.AsSpan(offset, count)), _Pattern(length));
+
+    Assert.That(hash.GetCurrentHashAsUInt64(), Is.EqualTo(expected));
+  }
+
+  #endregion
+
 }

@@ -291,4 +291,112 @@ public class XxHash128Tests {
 
   #endregion
 
+  #region Length classes
+
+  // System.IO.Hashing 10.0's results for every XXH3-128 length class (0, 1-3, 4-8, 9-16, 17-128,
+  // 129-240 and long inputs with one and two blocks), with and without a seed.
+
+  /// <summary>The bytes (i * 31 + 7) for i below <paramref name="length"/>.</summary>
+  private static byte[] _Pattern(int length) {
+    var result = new byte[length];
+    for (var i = 0; i < length; ++i)
+      result[i] = (byte)(i * 31 + 7);
+
+    return result;
+  }
+
+  private static byte[] _BigEndian(params ulong[] words) {
+    var result = new byte[words.Length * 8];
+    for (var w = 0; w < words.Length; ++w)
+      for (var i = 0; i < 8; ++i)
+        result[w * 8 + i] = (byte)(words[w] >> (56 - 8 * i));
+
+    return result;
+  }
+
+  /// <summary>Appends <paramref name="data"/> in pieces of 1, 2, 3, ... bytes so every buffer boundary is crossed.</summary>
+  private static void _AppendInGrowingPieces(Action<byte[], int, int> append, byte[] data) {
+    for (int offset = 0, piece = 1; offset < data.Length; offset += piece, ++piece)
+      append(data, offset, Math.Min(piece, data.Length - offset));
+  }
+
+  [TestCase(0, 0L, 0x99AA06D3014798D8uL, 0x6001C324468D497FuL)]
+  [TestCase(3, 0L, 0x46F66CB935381565uL, 0x15F7093B173D005CuL)]
+  [TestCase(8, 0L, 0x803C675A846CC6C2uL, 0x56BB836CEB6D4BAAuL)]
+  [TestCase(16, 0L, 0x650FE308C566747DuL, 0xF853DD94614DFA07uL)]
+  [TestCase(100, 0L, 0x7F5A1F03462E52B4uL, 0xD61D8DBFF22D515FuL)]
+  [TestCase(200, 0L, 0x8D8629A1AEF9EF90uL, 0x60EA018811F9A437uL)]
+  [TestCase(1000, 0L, 0xF534F51E82A81D29uL, 0x989765D0EA7A5ECDuL)]
+  [TestCase(2049, 0L, 0x11999F258BAADB53uL, 0x5045460F5D85C275uL)]
+  [TestCase(0, 555L, 0x14CB2BEAE8C3C785uL, 0xFD423BA6DB939144uL)]
+  [TestCase(3, 555L, 0x6D19BCEEE4446E95uL, 0x20382C0A3AEB56DCuL)]
+  [TestCase(8, 555L, 0xC63495970502F92DuL, 0x0DE0EB9F0B7451BFuL)]
+  [TestCase(16, 555L, 0xB31E6EA693F25ED0uL, 0xB808C98D11E8D542uL)]
+  [TestCase(100, 555L, 0xE689EAFAB57BD3ABuL, 0x2F13852388B09B39uL)]
+  [TestCase(200, 555L, 0x1509B8FEB7686AD7uL, 0x3D9D7EFE0562FAD5uL)]
+  [TestCase(1000, 555L, 0x39005AF53F42726DuL, 0xFD31037895E19196uL)]
+  [TestCase(2049, 555L, 0x77F833A2F5A3DF6DuL, 0x4619154F77FBE278uL)]
+  [Category("HappyPath")]
+  public void Hash_EveryLengthClass_MatchesTheFramework(int length, long seed, ulong high, ulong low)
+    => Assert.That(XxHash128.Hash(_Pattern(length), seed), Is.EqualTo(_BigEndian(high, low)));
+
+  [TestCase(0, 0L, 0x99AA06D3014798D8uL, 0x6001C324468D497FuL)]
+  [TestCase(3, 0L, 0x46F66CB935381565uL, 0x15F7093B173D005CuL)]
+  [TestCase(8, 0L, 0x803C675A846CC6C2uL, 0x56BB836CEB6D4BAAuL)]
+  [TestCase(16, 0L, 0x650FE308C566747DuL, 0xF853DD94614DFA07uL)]
+  [TestCase(100, 0L, 0x7F5A1F03462E52B4uL, 0xD61D8DBFF22D515FuL)]
+  [TestCase(200, 0L, 0x8D8629A1AEF9EF90uL, 0x60EA018811F9A437uL)]
+  [TestCase(1000, 0L, 0xF534F51E82A81D29uL, 0x989765D0EA7A5ECDuL)]
+  [TestCase(2049, 0L, 0x11999F258BAADB53uL, 0x5045460F5D85C275uL)]
+  [TestCase(0, 555L, 0x14CB2BEAE8C3C785uL, 0xFD423BA6DB939144uL)]
+  [TestCase(3, 555L, 0x6D19BCEEE4446E95uL, 0x20382C0A3AEB56DCuL)]
+  [TestCase(8, 555L, 0xC63495970502F92DuL, 0x0DE0EB9F0B7451BFuL)]
+  [TestCase(16, 555L, 0xB31E6EA693F25ED0uL, 0xB808C98D11E8D542uL)]
+  [TestCase(100, 555L, 0xE689EAFAB57BD3ABuL, 0x2F13852388B09B39uL)]
+  [TestCase(200, 555L, 0x1509B8FEB7686AD7uL, 0x3D9D7EFE0562FAD5uL)]
+  [TestCase(1000, 555L, 0x39005AF53F42726DuL, 0xFD31037895E19196uL)]
+  [TestCase(2049, 555L, 0x77F833A2F5A3DF6DuL, 0x4619154F77FBE278uL)]
+  [Category("HappyPath")]
+  public void HashToUInt128_EveryLengthClass_MatchesTheFramework(int length, long seed, ulong high, ulong low)
+    => Assert.That(XxHash128.HashToUInt128(_Pattern(length), seed), Is.EqualTo(new UInt128(high, low)));
+
+  [TestCase(0, 0L, 0x99AA06D3014798D8uL, 0x6001C324468D497FuL)]
+  [TestCase(3, 0L, 0x46F66CB935381565uL, 0x15F7093B173D005CuL)]
+  [TestCase(8, 0L, 0x803C675A846CC6C2uL, 0x56BB836CEB6D4BAAuL)]
+  [TestCase(16, 0L, 0x650FE308C566747DuL, 0xF853DD94614DFA07uL)]
+  [TestCase(100, 0L, 0x7F5A1F03462E52B4uL, 0xD61D8DBFF22D515FuL)]
+  [TestCase(200, 0L, 0x8D8629A1AEF9EF90uL, 0x60EA018811F9A437uL)]
+  [TestCase(1000, 0L, 0xF534F51E82A81D29uL, 0x989765D0EA7A5ECDuL)]
+  [TestCase(2049, 0L, 0x11999F258BAADB53uL, 0x5045460F5D85C275uL)]
+  [TestCase(0, 555L, 0x14CB2BEAE8C3C785uL, 0xFD423BA6DB939144uL)]
+  [TestCase(3, 555L, 0x6D19BCEEE4446E95uL, 0x20382C0A3AEB56DCuL)]
+  [TestCase(8, 555L, 0xC63495970502F92DuL, 0x0DE0EB9F0B7451BFuL)]
+  [TestCase(16, 555L, 0xB31E6EA693F25ED0uL, 0xB808C98D11E8D542uL)]
+  [TestCase(100, 555L, 0xE689EAFAB57BD3ABuL, 0x2F13852388B09B39uL)]
+  [TestCase(200, 555L, 0x1509B8FEB7686AD7uL, 0x3D9D7EFE0562FAD5uL)]
+  [TestCase(1000, 555L, 0x39005AF53F42726DuL, 0xFD31037895E19196uL)]
+  [TestCase(2049, 555L, 0x77F833A2F5A3DF6DuL, 0x4619154F77FBE278uL)]
+  [Category("HappyPath")]
+  public void Append_InGrowingPieces_MatchesTheFramework(int length, long seed, ulong high, ulong low) {
+    var hash = new XxHash128(seed);
+    _AppendInGrowingPieces((data, offset, count) => hash.Append(data.AsSpan(offset, count)), _Pattern(length));
+
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(_BigEndian(high, low)));
+    Assert.That(hash.GetCurrentHashAsUInt128(), Is.EqualTo(new UInt128(high, low)));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void GetCurrentHash_ThenAppendingMore_HashesTheWholeInput() {
+    var data = _Pattern(2049);
+    var hash = new XxHash128(555);
+    hash.Append(data.AsSpan(0, 1000));
+    hash.GetCurrentHash();
+    hash.Append(data.AsSpan(1000));
+
+    Assert.That(hash.GetCurrentHash(), Is.EqualTo(_BigEndian(0x77F833A2F5A3DF6DuL, 0x4619154F77FBE278uL)));
+  }
+
+  #endregion
+
 }

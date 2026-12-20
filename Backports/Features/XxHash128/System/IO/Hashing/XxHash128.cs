@@ -28,57 +28,38 @@ namespace System.IO.Hashing;
 /// Provides an implementation of the XXH128 (XXH3 128-bit) hash algorithm.
 /// </summary>
 /// <remarks>
-/// This is a polyfill implementation for .NET versions prior to .NET 10.0.
-/// XXH128 is an extremely fast non-cryptographic 128-bit hash algorithm from the XXH3 family.
-/// Note: This class uses unchecked arithmetic for performance and correctness (hash algorithms rely on overflow behavior).
+/// This is a polyfill for runtimes without <c>System.IO.Hashing</c>. It follows the reference XXH3
+/// implementation (https://github.com/Cyan4973/xxHash, BSD-2-Clause) and writes the hash as the
+/// framework type does: the high 64 bits first, each half most significant byte first.
 /// </remarks>
-#pragma warning disable CS0675 // Bitwise-or operator used on a sign-extended operand
 public sealed class XxHash128 {
-
-  private readonly struct Hash128(ulong low, ulong high) : IEquatable<Hash128> {
-    public ulong Low { get; } = low;
-    public ulong High { get; } = high;
-
-    public bool Equals(Hash128 other) => this.Low == other.Low && this.High == other.High;
-    public override bool Equals(object? obj) => obj is Hash128 other && this.Equals(other);
-    public override int GetHashCode() => this.Low.GetHashCode() ^ this.High.GetHashCode();
-    public static bool operator ==(Hash128 left, Hash128 right) => left.Equals(right);
-    public static bool operator !=(Hash128 left, Hash128 right) => !left.Equals(right);
-
-    public byte[] ToByteArray() {
-      var result = new byte[16];
-      _WriteUInt64(result, 0, this.Low);
-      _WriteUInt64(result, 8, this.High);
-      return result;
-    }
-
-    private static void _WriteUInt64(byte[] dest, int offset, ulong value) {
-      dest[offset] = (byte)value;
-      dest[offset + 1] = (byte)(value >> 8);
-      dest[offset + 2] = (byte)(value >> 16);
-      dest[offset + 3] = (byte)(value >> 24);
-      dest[offset + 4] = (byte)(value >> 32);
-      dest[offset + 5] = (byte)(value >> 40);
-      dest[offset + 6] = (byte)(value >> 48);
-      dest[offset + 7] = (byte)(value >> 56);
-    }
-  }
+  private const uint _PRIME32_1 = 0x9E3779B1U;
+  private const uint _PRIME32_2 = 0x85EBCA77U;
+  private const uint _PRIME32_3 = 0xC2B2AE3DU;
   private const ulong _PRIME64_1 = 0x9E3779B185EBCA87UL;
   private const ulong _PRIME64_2 = 0xC2B2AE3D27D4EB4FUL;
-  // Precomputed sum to avoid compile-time overflow in checked context
-  private static readonly ulong _PRIME64_1_PLUS_2 = unchecked(_PRIME64_1 + _PRIME64_2);
   private const ulong _PRIME64_3 = 0x165667B19E3779F9UL;
   private const ulong _PRIME64_4 = 0x85EBCA77C2B2AE63UL;
   private const ulong _PRIME64_5 = 0x27D4EB2F165667C5UL;
-
   private const ulong _PRIME_MX1 = 0x165667919E3779F9UL;
   private const ulong _PRIME_MX2 = 0x9FB21C651E98DF25UL;
 
   private const int _STRIPE_LEN = 64;
   private const int _SECRET_CONSUME_RATE = 8;
   private const int _ACC_NB = 8;
+  private const int _SECRET_SIZE = 192;
+  private const int _SECRET_LASTACC_START = 7;
+  private const int _SECRET_MERGEACCS_START = 11;
+  private const int _MIDSIZE_MAX = 240;
+  private const int _MIDSIZE_STARTOFFSET = 3;
+  private const int _MIDSIZE_LASTOFFSET = 17;
+  private const int _SECRET_SIZE_MIN = 136;
+  private const int _STRIPES_PER_BLOCK = (_SECRET_SIZE - _STRIPE_LEN) / _SECRET_CONSUME_RATE;
+  private const int _BLOCK_LEN = _STRIPE_LEN * _STRIPES_PER_BLOCK;
+  private const int _BUFFER_SIZE = 256;
+  private const int _STRIPES_PER_BUFFER = _BUFFER_SIZE / _STRIPE_LEN;
 
-  // Default secret (first 192 bytes)
+  /// <summary>The reference implementation's default secret (kSecret).</summary>
   private static readonly byte[] _defaultSecret = {
     0xb8, 0xfe, 0x6c, 0x39, 0x23, 0xa4, 0x4b, 0xbe, 0x7c, 0x01, 0x81, 0x2c, 0xf7, 0x21, 0xad, 0x1c,
     0xde, 0xd4, 0x6d, 0xe9, 0x83, 0x90, 0x97, 0xdb, 0x72, 0x40, 0xa4, 0xa4, 0xb7, 0xb3, 0x67, 0x1f,
@@ -89,17 +70,18 @@ public sealed class XxHash128 {
     0xa8, 0xfa, 0x76, 0x3f, 0xe3, 0x9c, 0x34, 0x3f, 0xf9, 0xdc, 0xbb, 0xc7, 0xc7, 0x0b, 0x4f, 0x1d,
     0x8a, 0x51, 0xe0, 0x4b, 0xcd, 0xb4, 0x59, 0x31, 0xc8, 0x9f, 0x7e, 0xc9, 0xd9, 0x78, 0x73, 0x64,
     0xea, 0xc5, 0xac, 0x83, 0x34, 0xd3, 0xeb, 0xc3, 0xc5, 0x81, 0xa0, 0xff, 0xfa, 0x13, 0x63, 0xeb,
-    0x17, 0x0d, 0xdd, 0x51, 0xb7, 0xf0, 0xda, 0x49, 0xd3, 0x16, 0xca, 0xbb, 0x3c, 0x52, 0xd3, 0x74,
-    0x23, 0x97, 0x98, 0x28, 0x4e, 0x3d, 0xe9, 0xc0, 0xfe, 0x6e, 0xde, 0x4b, 0x00, 0x60, 0xbe, 0x63,
-    0x3c, 0x7a, 0x7b, 0x60, 0x0c, 0x16, 0x82, 0xd0, 0xc3, 0xad, 0x24, 0xff, 0xa6, 0x60, 0x38, 0xc0
+    0x17, 0x0d, 0xdd, 0x51, 0xb7, 0xf0, 0xda, 0x49, 0xd3, 0x16, 0x55, 0x26, 0x29, 0xd4, 0x68, 0x9e,
+    0x2b, 0x16, 0xbe, 0x58, 0x7d, 0x47, 0xa1, 0xfc, 0x8f, 0xf8, 0xb8, 0xd1, 0x7a, 0xd0, 0x31, 0xce,
+    0x45, 0xcb, 0x3a, 0x8f, 0x95, 0x16, 0x04, 0x28, 0xaf, 0xd7, 0xfb, 0xca, 0xbb, 0x4b, 0x40, 0x7e,
   };
 
   private readonly long _seed;
+  private readonly byte[] _secret;
   private readonly ulong[] _acc = new ulong[_ACC_NB];
-  private readonly byte[] _buffer = new byte[256];
+  private readonly byte[] _buffer = new byte[_BUFFER_SIZE];
   private int _bufferLength;
   private ulong _totalLength;
-  private int _nbStripesSoFar;
+  private int _stripesSoFar;
 
   /// <summary>
   /// Initializes a new instance of the <see cref="XxHash128"/> class with seed 0.
@@ -112,6 +94,7 @@ public sealed class XxHash128 {
   /// <param name="seed">The seed value for the hash computation.</param>
   public XxHash128(long seed) {
     this._seed = seed;
+    this._secret = _DeriveSecret((ulong)seed);
     this.Reset();
   }
 
@@ -129,63 +112,42 @@ public sealed class XxHash128 {
   /// Appends the contents of the source to the data already processed.
   /// </summary>
   /// <param name="source">The data to process.</param>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public void Append(ReadOnlySpan<byte> source) {
-    if (source.Length == 0)
-      return;
-
     this._totalLength += (ulong)source.Length;
 
-    if (this._bufferLength + source.Length <= 256) {
-      source.CopyTo(this._buffer.AsSpan(this._bufferLength));
-      this._bufferLength += source.Length;
-      return;
-    }
+    // A stripe is only consumed once more input follows it: the last stripe of the whole input is
+    // handled by the digest, exactly as the one-shot hash does.
+    while (source.Length > 0) {
+      if (this._bufferLength == _BUFFER_SIZE) {
+        _ConsumeStripes(this._acc, ref this._stripesSoFar, this._buffer, 0, _STRIPES_PER_BUFFER, this._secret);
+        this._bufferLength = 0;
+      }
 
-    var offset = 0;
+      if (this._bufferLength == 0 && source.Length > _BUFFER_SIZE) {
+        var bufferRuns = (source.Length - 1) / _BUFFER_SIZE;
+        var consumed = bufferRuns * _BUFFER_SIZE;
+        _ConsumeStripes(this._acc, ref this._stripesSoFar, source, 0, bufferRuns * _STRIPES_PER_BUFFER, this._secret);
 
-    // Fill buffer if partially filled
-    if (this._bufferLength > 0) {
-      var fillLen = 256 - this._bufferLength;
-      source.Slice(0, fillLen).CopyTo(this._buffer.AsSpan(this._bufferLength));
-      this._ConsumeStripes(this._buffer.AsSpan(), 4, ref this._nbStripesSoFar);
-      this._bufferLength = 0;
-      offset = fillLen;
-    }
+        // Keep the last consumed stripe where the digest looks for it when fewer than 64 bytes follow.
+        source.Slice(consumed - _STRIPE_LEN, _STRIPE_LEN).CopyTo(this._buffer.AsSpan(_BUFFER_SIZE - _STRIPE_LEN));
+        source = source.Slice(consumed);
+      }
 
-    // Process full 64-byte stripes
-    var remaining = source.Length - offset;
-    while (remaining >= _STRIPE_LEN) {
-      var stripesToProcess = Math.Min(remaining / _STRIPE_LEN, 4);
-      this._ConsumeStripes(source.Slice(offset), stripesToProcess, ref this._nbStripesSoFar);
-      offset += stripesToProcess * _STRIPE_LEN;
-      remaining = source.Length - offset;
-    }
-
-    // Buffer remaining
-    if (remaining > 0) {
-      source.Slice(offset).CopyTo(this._buffer.AsSpan());
-      this._bufferLength = remaining;
+      var count = Math.Min(_BUFFER_SIZE - this._bufferLength, source.Length);
+      source.Slice(0, count).CopyTo(this._buffer.AsSpan(this._bufferLength));
+      this._bufferLength += count;
+      source = source.Slice(count);
     }
   }
 
   /// <summary>
   /// Resets the hash computation to its initial state.
   /// </summary>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public void Reset() {
-    var seed = (ulong)this._seed;
-    this._acc[0] = _PRIME64_1_PLUS_2;
-    this._acc[1] = _PRIME64_2;
-    this._acc[2] = 0;
-    this._acc[3] = seed;
-    this._acc[4] = _PRIME64_1;
-    this._acc[5] = unchecked(seed ^ _PRIME64_1_PLUS_2);
-    this._acc[6] = 0;
-    this._acc[7] = seed;
+    _InitAccumulators(this._acc);
     this._bufferLength = 0;
     this._totalLength = 0;
-    this._nbStripesSoFar = 0;
+    this._stripesSoFar = 0;
   }
 
   /// <summary>
@@ -193,7 +155,20 @@ public sealed class XxHash128 {
   /// </summary>
   /// <returns>The hash value as a 16-byte array.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public byte[] GetCurrentHash() => this._FinalizeHash().ToByteArray();
+  public byte[] GetCurrentHash() {
+    this._Digest(out var high, out var low);
+    return _ToBigEndianBytes(high, low);
+  }
+
+  /// <summary>
+  /// Gets the current computed hash value.
+  /// </summary>
+  /// <returns>The hash value.</returns>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public UInt128 GetCurrentHashAsUInt128() {
+    this._Digest(out var high, out var low);
+    return new(high, low);
+  }
 
   /// <summary>
   /// Computes the XXH128 hash for the input data.
@@ -230,368 +205,298 @@ public sealed class XxHash128 {
   /// <param name="seed">The seed value.</param>
   /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static byte[] Hash(ReadOnlySpan<byte> source, long seed)
-    => _ComputeHash(source, seed).ToByteArray();
-
-  private static Hash128 _ComputeHash(ReadOnlySpan<byte> source, long seed) {
-    var length = source.Length;
-    var useed = (ulong)seed;
-
-    if (length <= 16)
-      return _Len0To16(source, useed);
-
-    if (length <= 128)
-      return _Len17To128(source, useed);
-
-    if (length <= 240)
-      return _Len129To240(source, useed);
-
-    return _HashLong(source, useed);
+  public static byte[] Hash(ReadOnlySpan<byte> source, long seed) {
+    _ComputeHash(source, (ulong)seed, out var high, out var low);
+    return _ToBigEndianBytes(high, low);
   }
 
-  private void _ConsumeStripes(ReadOnlySpan<byte> data, int nbStripes, ref int nbStripesSoFar) {
-    for (var i = 0; i < nbStripes; ++i) {
-      var stripeOffset = i * _STRIPE_LEN;
-      var secretOffset = nbStripesSoFar * _SECRET_CONSUME_RATE;
-      this._Accumulate(data.Slice(stripeOffset, _STRIPE_LEN), secretOffset);
-      ++nbStripesSoFar;
-      if (nbStripesSoFar == 16) {
-        this._ScrambleAcc();
-        nbStripesSoFar = 0;
-      }
-    }
-  }
-
-  private void _Accumulate(ReadOnlySpan<byte> stripe, int secretOffset) {
-    for (var i = 0; i < _ACC_NB; ++i) {
-      var dataVal = _ReadUInt64(stripe, i * 8);
-      var dataKey = dataVal ^ _ReadUInt64(_defaultSecret.AsSpan(), secretOffset + i * 8);
-      this._acc[i ^ 1] += dataVal;
-      this._acc[i] += _Mult32To64((uint)dataKey, (uint)(dataKey >> 32));
-    }
-  }
-
-  private void _ScrambleAcc() {
-    for (var i = 0; i < _ACC_NB; ++i) {
-      var key = _ReadUInt64(_defaultSecret.AsSpan(), 128 + i * 8);
-      this._acc[i] = (this._acc[i] ^ (this._acc[i] >> 47) ^ key) * _PRIME64_1;
-    }
-  }
-
-  private Hash128 _FinalizeHash() {
-    if (this._totalLength <= 240)
-      return this._FinalizeShort();
-
-    return this._FinalizeLong();
-  }
-
-  private Hash128 _FinalizeShort() {
-    // For short inputs, compute directly from buffer
-    if (this._totalLength <= 16)
-      return _Len0To16(this._buffer.AsSpan(0, this._bufferLength), (ulong)this._seed);
-
-    if (this._totalLength <= 128)
-      return _Len17To128(this._buffer.AsSpan(0, this._bufferLength), (ulong)this._seed);
-
-    return _Len129To240(this._buffer.AsSpan(0, this._bufferLength), (ulong)this._seed);
-  }
-
-  private Hash128 _FinalizeLong() {
-    // Process remaining stripes in buffer
-    var nbStripes = this._bufferLength / _STRIPE_LEN;
-    var nbStripesSoFar = this._nbStripesSoFar;
-
-    for (var i = 0; i < nbStripes; ++i) {
-      var secretOffset = nbStripesSoFar * _SECRET_CONSUME_RATE;
-      this._Accumulate(this._buffer.AsSpan(i * _STRIPE_LEN, _STRIPE_LEN), secretOffset);
-      ++nbStripesSoFar;
-      if (nbStripesSoFar == 16) {
-        this._ScrambleAcc();
-        nbStripesSoFar = 0;
-      }
-    }
-
-    // Process last stripe (may overlap)
-    if (this._bufferLength > 0) {
-      var lastStripeOffset = this._bufferLength >= _STRIPE_LEN ? this._bufferLength - _STRIPE_LEN : 0;
-      this._Accumulate(this._buffer.AsSpan(lastStripeOffset, _STRIPE_LEN), 121);
-    }
-
-    // Final merge
-    var low = _MergeAccs(this._acc, 11) + _MixTwo(this._totalLength * _PRIME64_1, this._totalLength * _PRIME64_4);
-    var high = _MergeAccs(this._acc, 103) + _MixTwo(this._totalLength * _PRIME64_2, this._totalLength * _PRIME64_3);
-
-    low = _Xxh3Avalanche(low);
-    high = _Xxh3Avalanche(high);
-
-    return new(low, high);
-  }
-
+  /// <summary>
+  /// Computes the XXH128 hash for the input data.
+  /// </summary>
+  /// <param name="source">The data to compute the hash for.</param>
+  /// <param name="seed">The seed value.</param>
+  /// <returns>The computed hash.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private static ulong _MergeAccs(ulong[] acc, int secretOffset) {
-    var result = (ulong)acc.Length * _PRIME64_1;
-    for (var i = 0; i < acc.Length; i += 2) {
-      result += _MixTwo(
-        acc[i] ^ _ReadUInt64(_defaultSecret.AsSpan(), secretOffset + i * 8),
-        acc[i + 1] ^ _ReadUInt64(_defaultSecret.AsSpan(), secretOffset + i * 8 + 8)
-      );
+  public static UInt128 HashToUInt128(ReadOnlySpan<byte> source, long seed = 0) {
+    _ComputeHash(source, (ulong)seed, out var high, out var low);
+    return new(high, low);
+  }
+
+  private void _Digest(out ulong high, out ulong low) {
+    var length = this._totalLength;
+    if (length <= _MIDSIZE_MAX) {
+      _ComputeHash(this._buffer.AsSpan(0, (int)length), (ulong)this._seed, out high, out low);
+      return;
     }
 
-    return _Xxh3Avalanche(result);
+    // Finish on copies so the instance can keep appending afterwards.
+    var acc = new ulong[_ACC_NB];
+    Array.Copy(this._acc, acc, _ACC_NB);
+    var stripesSoFar = this._stripesSoFar;
+    var secret = this._secret;
+    var buffered = this._bufferLength;
+    var lastAccSecret = _SECRET_SIZE - _STRIPE_LEN - _SECRET_LASTACC_START;
+
+    if (buffered >= _STRIPE_LEN) {
+      _ConsumeStripes(acc, ref stripesSoFar, this._buffer, 0, (buffered - 1) / _STRIPE_LEN, secret);
+      _Accumulate512(acc, this._buffer, buffered - _STRIPE_LEN, secret, lastAccSecret);
+    } else {
+      var lastStripe = new byte[_STRIPE_LEN];
+      var catchUp = _STRIPE_LEN - buffered;
+      Array.Copy(this._buffer, _BUFFER_SIZE - catchUp, lastStripe, 0, catchUp);
+      Array.Copy(this._buffer, 0, lastStripe, catchUp, buffered);
+      _Accumulate512(acc, lastStripe, 0, secret, lastAccSecret);
+    }
+
+    _MergeLong(acc, secret, length, out high, out low);
   }
 
-  private static Hash128 _Len0To16(ReadOnlySpan<byte> input, ulong seed) {
-    if (input.Length > 8)
-      return _Len9To16(input, seed);
-
-    if (input.Length >= 4)
-      return _Len4To8(input, seed);
-
-    if (input.Length > 0)
-      return _Len1To3(input, seed);
-
-    return new(seed ^ _ReadUInt64(_defaultSecret.AsSpan(), 64) ^ _ReadUInt64(_defaultSecret.AsSpan(), 72),
-               seed ^ _ReadUInt64(_defaultSecret.AsSpan(), 80) ^ _ReadUInt64(_defaultSecret.AsSpan(), 88));
+  private static void _ComputeHash(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    if (length <= 16)
+      _Len0To16(input, seed, out high, out low);
+    else if (length <= 128)
+      _Len17To128(input, seed, out high, out low);
+    else if (length <= _MIDSIZE_MAX)
+      _Len129To240(input, seed, out high, out low);
+    else
+      _HashLong(input, seed, out high, out low);
   }
 
-  private static Hash128 _Len1To3(ReadOnlySpan<byte> input, ulong seed) {
-    var c1 = input[0];
-    var c2 = input[input.Length >> 1];
-    var c3 = input[^1];
-    var combined = ((uint)c1 << 16) | ((uint)c2 << 24) | c3 | ((uint)input.Length << 8);
+  private static void _Len0To16(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    if (length > 8) {
+      _Len9To16(input, seed, out high, out low);
+      return;
+    }
 
-    var bitflipLow = (_ReadUInt32(_defaultSecret.AsSpan(), 0) ^ _ReadUInt32(_defaultSecret.AsSpan(), 4)) + seed;
-    var bitflipHigh = (_ReadUInt32(_defaultSecret.AsSpan(), 8) ^ _ReadUInt32(_defaultSecret.AsSpan(), 12)) - seed;
+    if (length >= 4) {
+      _Len4To8(input, seed, out high, out low);
+      return;
+    }
 
-    var keyedLo = combined ^ bitflipLow;
-    var keyedHi = combined ^ bitflipHigh;
+    if (length > 0) {
+      _Len1To3(input, seed, out high, out low);
+      return;
+    }
 
-    var low = _Xxh64Avalanche(keyedLo);
-    var high = _Xxh64Avalanche(keyedHi);
-
-    return new(low, high);
+    var secret = _defaultSecret;
+    low = _Xxh64Avalanche(seed ^ _ReadUInt64(secret, 64) ^ _ReadUInt64(secret, 72));
+    high = _Xxh64Avalanche(seed ^ _ReadUInt64(secret, 80) ^ _ReadUInt64(secret, 88));
   }
 
-  private static Hash128 _Len4To8(ReadOnlySpan<byte> input, ulong seed) {
+  private static void _Len1To3(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _defaultSecret;
+    uint c1 = input[0];
+    uint c2 = input[length >> 1];
+    uint c3 = input[length - 1];
+    var combinedLow = (c1 << 16) | (c2 << 24) | c3 | ((uint)length << 8);
+    var combinedHigh = _RotateLeft32(_Swap32(combinedLow), 13);
+    var bitflipLow = (ulong)(_ReadUInt32(secret, 0) ^ _ReadUInt32(secret, 4)) + seed;
+    var bitflipHigh = (ulong)(_ReadUInt32(secret, 8) ^ _ReadUInt32(secret, 12)) - seed;
+    low = _Xxh64Avalanche(combinedLow ^ bitflipLow);
+    high = _Xxh64Avalanche(combinedHigh ^ bitflipHigh);
+  }
+
+  private static void _Len4To8(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _defaultSecret;
     seed ^= (ulong)_Swap32((uint)seed) << 32;
-    var inputLo = _ReadUInt32(input, 0);
-    var inputHi = _ReadUInt32(input, input.Length - 4);
-    var input64 = inputLo + ((ulong)inputHi << 32);
-
-    var bitflip = (_ReadUInt64(_defaultSecret.AsSpan(), 16) ^ _ReadUInt64(_defaultSecret.AsSpan(), 24)) + seed;
+    var inputLow = _ReadUInt32(input, 0);
+    var inputHigh = _ReadUInt32(input, length - 4);
+    var input64 = inputLow + ((ulong)inputHigh << 32);
+    var bitflip = (_ReadUInt64(secret, 16) ^ _ReadUInt64(secret, 24)) + seed;
     var keyed = input64 ^ bitflip;
 
-    var m128 = _Mult64To128(keyed, _PRIME64_1 + ((ulong)input.Length << 2));
-    var low = m128.Low + (m128.High << 1);
-    var high = m128.High + (m128.Low << 1);
-
-    low = _Xxh3Avalanche(low);
-    high = _Xxh3Avalanche(high);
-
-    return new(low, high);
+    var mLow = _Multiply64To128(keyed, _PRIME64_1 + ((ulong)length << 2), out var mHigh);
+    mHigh += mLow << 1;
+    mLow ^= mHigh >> 3;
+    mLow = _XorShift64(mLow, 35);
+    mLow *= _PRIME_MX2;
+    mLow = _XorShift64(mLow, 28);
+    low = mLow;
+    high = _Xxh3Avalanche(mHigh);
   }
 
-  private static Hash128 _Len9To16(ReadOnlySpan<byte> input, ulong seed) {
-    var bitflipLow = (_ReadUInt64(_defaultSecret.AsSpan(), 32) ^ _ReadUInt64(_defaultSecret.AsSpan(), 40)) - seed;
-    var bitflipHigh = (_ReadUInt64(_defaultSecret.AsSpan(), 48) ^ _ReadUInt64(_defaultSecret.AsSpan(), 56)) + seed;
-    var inputLo = _ReadUInt64(input, 0);
-    var inputHi = _ReadUInt64(input, input.Length - 8);
+  private static void _Len9To16(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _defaultSecret;
+    var bitflipLow = (_ReadUInt64(secret, 32) ^ _ReadUInt64(secret, 40)) - seed;
+    var bitflipHigh = (_ReadUInt64(secret, 48) ^ _ReadUInt64(secret, 56)) + seed;
+    var inputLow = _ReadUInt64(input, 0);
+    var inputHigh = _ReadUInt64(input, length - 8);
 
-    var m128 = _Mult64To128(inputLo ^ inputHi ^ bitflipLow, _PRIME64_1);
-    var low = m128.Low + (ulong)(input.Length - 1) * _PRIME64_2;
-    var high = m128.High + ((ulong)input.Length - 1) * _PRIME64_3;
+    var mLow = _Multiply64To128(inputLow ^ inputHigh ^ bitflipLow, _PRIME64_1, out var mHigh);
+    mLow += (ulong)(length - 1) << 54;
+    inputHigh ^= bitflipHigh;
+    mHigh += inputHigh + (ulong)(uint)inputHigh * (_PRIME32_2 - 1);
+    mLow ^= _Swap64(mHigh);
 
-    low += inputHi ^ bitflipHigh;
-    high += inputLo ^ bitflipLow;
-
-    low = _Xxh3Avalanche(low);
-    high = _Xxh3Avalanche(high);
-
-    return new(low, high);
+    var hLow = _Multiply64To128(mLow, _PRIME64_2, out var hHigh);
+    hHigh += mHigh * _PRIME64_2;
+    low = _Xxh3Avalanche(hLow);
+    high = _Xxh3Avalanche(hHigh);
   }
 
-  private static Hash128 _Len17To128(ReadOnlySpan<byte> input, ulong seed) {
-    var accLow = (ulong)input.Length * _PRIME64_1;
-    var accHigh = 0uL;
+  private static void _Len17To128(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _defaultSecret;
+    var accLow = (ulong)length * _PRIME64_1;
+    var accHigh = 0UL;
 
-    if (input.Length > 32) {
-      if (input.Length > 64) {
-        if (input.Length > 96) {
-          var low = _ReadUInt64(input, 48);
-          var high = _ReadUInt64(input, 56);
-          var lowEnd = _ReadUInt64(input, input.Length - 64);
-          var highEnd = _ReadUInt64(input, input.Length - 56);
-          accLow += _MixTwo(low ^ (_ReadUInt64(_defaultSecret.AsSpan(), 96) + seed), high ^ (_ReadUInt64(_defaultSecret.AsSpan(), 104) - seed));
-          accLow ^= lowEnd + highEnd;
-          accHigh += _MixTwo(lowEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 112) + seed), highEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 120) - seed));
-          accHigh ^= low + high;
-        }
+    if (length > 32) {
+      if (length > 64) {
+        if (length > 96)
+          _Mix32B(ref accLow, ref accHigh, input, 48, length - 64, secret, 96, seed);
 
-        {
-          var low = _ReadUInt64(input, 32);
-          var high = _ReadUInt64(input, 40);
-          var lowEnd = _ReadUInt64(input, input.Length - 48);
-          var highEnd = _ReadUInt64(input, input.Length - 40);
-          accLow += _MixTwo(low ^ (_ReadUInt64(_defaultSecret.AsSpan(), 64) + seed), high ^ (_ReadUInt64(_defaultSecret.AsSpan(), 72) - seed));
-          accLow ^= lowEnd + highEnd;
-          accHigh += _MixTwo(lowEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 80) + seed), highEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 88) - seed));
-          accHigh ^= low + high;
-        }
+        _Mix32B(ref accLow, ref accHigh, input, 32, length - 48, secret, 64, seed);
       }
 
-      {
-        var low = _ReadUInt64(input, 16);
-        var high = _ReadUInt64(input, 24);
-        var lowEnd = _ReadUInt64(input, input.Length - 32);
-        var highEnd = _ReadUInt64(input, input.Length - 24);
-        accLow += _MixTwo(low ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32) + seed), high ^ (_ReadUInt64(_defaultSecret.AsSpan(), 40) - seed));
-        accLow ^= lowEnd + highEnd;
-        accHigh += _MixTwo(lowEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 48) + seed), highEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 56) - seed));
-        accHigh ^= low + high;
-      }
+      _Mix32B(ref accLow, ref accHigh, input, 16, length - 32, secret, 32, seed);
     }
 
-    {
-      var low = _ReadUInt64(input, 0);
-      var high = _ReadUInt64(input, 8);
-      var lowEnd = _ReadUInt64(input, input.Length - 16);
-      var highEnd = _ReadUInt64(input, input.Length - 8);
-      accLow += _MixTwo(low ^ (_ReadUInt64(_defaultSecret.AsSpan(), 0) + seed), high ^ (_ReadUInt64(_defaultSecret.AsSpan(), 8) - seed));
-      accLow ^= lowEnd + highEnd;
-      accHigh += _MixTwo(lowEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 16) + seed), highEnd ^ (_ReadUInt64(_defaultSecret.AsSpan(), 24) - seed));
-      accHigh ^= low + high;
-    }
-
-    var low128 = accLow + accHigh;
-    var high128 = accLow * _PRIME64_1 + accHigh * _PRIME64_4 + unchecked((ulong)input.Length - seed) * _PRIME64_2;
-
-    low128 = _Xxh3Avalanche(low128);
-    high128 = 0 - _Xxh3Avalanche(high128);
-
-    return new(low128, high128);
+    _Mix32B(ref accLow, ref accHigh, input, 0, length - 16, secret, 0, seed);
+    _FinishMidsize(accLow, accHigh, (ulong)length, seed, out high, out low);
   }
 
-  private static Hash128 _Len129To240(ReadOnlySpan<byte> input, ulong seed) {
-    var accLow = (ulong)input.Length * _PRIME64_1;
-    var accHigh = 0uL;
-    var nbRounds = input.Length / 32;
+  private static void _Len129To240(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _defaultSecret;
+    var accLow = (ulong)length * _PRIME64_1;
+    var accHigh = 0UL;
 
-    for (var i = 0; i < 4; ++i) {
-      accLow += _MixTwo(
-        _ReadUInt64(input, 32 * i) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * i) + seed),
-        _ReadUInt64(input, 32 * i + 8) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * i + 8) - seed));
-      accLow ^= _ReadUInt64(input, 32 * i + 16) + _ReadUInt64(input, 32 * i + 24);
-      accHigh += _MixTwo(
-        _ReadUInt64(input, 32 * i + 16) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * i + 16) + seed),
-        _ReadUInt64(input, 32 * i + 24) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * i + 24) - seed));
-      accHigh ^= _ReadUInt64(input, 32 * i) + _ReadUInt64(input, 32 * i + 8);
-    }
+    for (var i = 32; i < 160; i += 32)
+      _Mix32B(ref accLow, ref accHigh, input, i - 32, i - 16, secret, i - 32, seed);
 
     accLow = _Xxh3Avalanche(accLow);
     accHigh = _Xxh3Avalanche(accHigh);
 
-    for (var i = 4; i < nbRounds; ++i) {
-      accLow += _MixTwo(
-        _ReadUInt64(input, 32 * i) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * (i - 4) + 3) + seed),
-        _ReadUInt64(input, 32 * i + 8) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * (i - 4) + 11) - seed));
-      accLow ^= _ReadUInt64(input, 32 * i + 16) + _ReadUInt64(input, 32 * i + 24);
-      accHigh += _MixTwo(
-        _ReadUInt64(input, 32 * i + 16) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * (i - 4) + 19) + seed),
-        _ReadUInt64(input, 32 * i + 24) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 32 * (i - 4) + 27) - seed));
-      accHigh ^= _ReadUInt64(input, 32 * i) + _ReadUInt64(input, 32 * i + 8);
-    }
+    for (var i = 160; i <= length; i += 32)
+      _Mix32B(ref accLow, ref accHigh, input, i - 32, i - 16, secret, _MIDSIZE_STARTOFFSET + i - 160, seed);
 
-    // last 32 bytes
-    accLow += _MixTwo(
-      _ReadUInt64(input, input.Length - 16) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 103) + seed),
-      _ReadUInt64(input, input.Length - 8) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 111) - seed));
-    accLow ^= _ReadUInt64(input, input.Length - 32) + _ReadUInt64(input, input.Length - 24);
-    accHigh += _MixTwo(
-      _ReadUInt64(input, input.Length - 32) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 119) + seed),
-      _ReadUInt64(input, input.Length - 24) ^ (_ReadUInt64(_defaultSecret.AsSpan(), 127) - seed));
-    accHigh ^= _ReadUInt64(input, input.Length - 16) + _ReadUInt64(input, input.Length - 8);
-
-    var low = accLow + accHigh;
-    var high = accLow * _PRIME64_1 + accHigh * _PRIME64_4 + unchecked((ulong)input.Length - seed) * _PRIME64_2;
-
-    low = _Xxh3Avalanche(low);
-    high = 0 - _Xxh3Avalanche(high);
-
-    return new(low, high);
+    _Mix32B(ref accLow, ref accHigh, input, length - 16, length - 32, secret, _SECRET_SIZE_MIN - _MIDSIZE_LASTOFFSET - 16, 0UL - seed);
+    _FinishMidsize(accLow, accHigh, (ulong)length, seed, out high, out low);
   }
 
-  private static Hash128 _HashLong(ReadOnlySpan<byte> input, ulong seed) {
-    const int stripesPerBlock = 16;
-    const int blockLen = stripesPerBlock * _STRIPE_LEN; // 1024 bytes
+  private static void _FinishMidsize(ulong accLow, ulong accHigh, ulong length, ulong seed, out ulong high, out ulong low) {
+    low = _Xxh3Avalanche(accLow + accHigh);
+    high = 0UL - _Xxh3Avalanche(accLow * _PRIME64_1 + accHigh * _PRIME64_4 + (length - seed) * _PRIME64_2);
+  }
 
+  private static void _Mix32B(ref ulong accLow, ref ulong accHigh, ReadOnlySpan<byte> input, int first, int second, byte[] secret, int secretOffset, ulong seed) {
+    accLow += _Mix16B(input, first, secret, secretOffset, seed);
+    accLow ^= _ReadUInt64(input, second) + _ReadUInt64(input, second + 8);
+    accHigh += _Mix16B(input, second, secret, secretOffset + 16, seed);
+    accHigh ^= _ReadUInt64(input, first) + _ReadUInt64(input, first + 8);
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static ulong _Mix16B(ReadOnlySpan<byte> input, int offset, byte[] secret, int secretOffset, ulong seed)
+    => _Multiply128Fold64(
+      _ReadUInt64(input, offset) ^ (_ReadUInt64(secret, secretOffset) + seed),
+      _ReadUInt64(input, offset + 8) ^ (_ReadUInt64(secret, secretOffset + 8) - seed)
+    );
+
+  private static void _HashLong(ReadOnlySpan<byte> input, ulong seed, out ulong high, out ulong low) {
+    var length = input.Length;
+    var secret = _DeriveSecret(seed);
     var acc = new ulong[_ACC_NB];
-    acc[0] = _PRIME64_1_PLUS_2;
-    acc[1] = _PRIME64_2;
-    acc[2] = 0;
-    acc[3] = seed;
-    acc[4] = _PRIME64_1;
-    acc[5] = seed ^ (_PRIME64_1_PLUS_2);
-    acc[6] = 0;
-    acc[7] = seed;
+    _InitAccumulators(acc);
 
-    var nbBlocks = (input.Length - 1) / blockLen;
+    var blocks = (length - 1) / _BLOCK_LEN;
+    for (var n = 0; n < blocks; ++n) {
+      for (var s = 0; s < _STRIPES_PER_BLOCK; ++s)
+        _Accumulate512(acc, input, n * _BLOCK_LEN + s * _STRIPE_LEN, secret, s * _SECRET_CONSUME_RATE);
 
-    for (var b = 0; b < nbBlocks; ++b) {
-      for (var s = 0; s < stripesPerBlock; ++s) {
-        var stripeOffset = b * blockLen + s * _STRIPE_LEN;
-        var secretOffset = s * _SECRET_CONSUME_RATE;
-        for (var i = 0; i < _ACC_NB; ++i) {
-          var dataVal = _ReadUInt64(input, stripeOffset + i * 8);
-          var dataKey = dataVal ^ _ReadUInt64(_defaultSecret.AsSpan(), secretOffset + i * 8);
-          acc[i ^ 1] += dataVal;
-          acc[i] += _Mult32To64((uint)dataKey, (uint)(dataKey >> 32));
-        }
-      }
-
-      // Scramble
-      for (var i = 0; i < _ACC_NB; ++i) {
-        var key = _ReadUInt64(_defaultSecret.AsSpan(), 128 + i * 8);
-        acc[i] = (acc[i] ^ (acc[i] >> 47) ^ key) * _PRIME64_1;
-      }
+      _ScrambleAccumulators(acc, secret, _SECRET_SIZE - _STRIPE_LEN);
     }
 
-    // Last partial block
-    var nbStripes = ((input.Length - 1) - (nbBlocks * blockLen)) / _STRIPE_LEN;
-    var nbStripesSoFar = 0;
+    var stripes = (length - 1 - _BLOCK_LEN * blocks) / _STRIPE_LEN;
+    for (var s = 0; s < stripes; ++s)
+      _Accumulate512(acc, input, blocks * _BLOCK_LEN + s * _STRIPE_LEN, secret, s * _SECRET_CONSUME_RATE);
 
-    for (var s = 0; s < nbStripes; ++s) {
-      var stripeOffset = nbBlocks * blockLen + s * _STRIPE_LEN;
-      var secretOffset = nbStripesSoFar * _SECRET_CONSUME_RATE;
-      for (var i = 0; i < _ACC_NB; ++i) {
-        var dataVal = _ReadUInt64(input, stripeOffset + i * 8);
-        var dataKey = dataVal ^ _ReadUInt64(_defaultSecret.AsSpan(), secretOffset + i * 8);
-        acc[i ^ 1] += dataVal;
-        acc[i] += _Mult32To64((uint)dataKey, (uint)(dataKey >> 32));
-      }
-
-      ++nbStripesSoFar;
-    }
-
-    // Last stripe
-    var lastStripeOffset = input.Length - _STRIPE_LEN;
-    for (var i = 0; i < _ACC_NB; ++i) {
-      var dataVal = _ReadUInt64(input, lastStripeOffset + i * 8);
-      var dataKey = dataVal ^ _ReadUInt64(_defaultSecret.AsSpan(), 121 + i * 8);
-      acc[i ^ 1] += dataVal;
-      acc[i] += _Mult32To64((uint)dataKey, (uint)(dataKey >> 32));
-    }
-
-    // Final merge
-    var low = _MergeAccs(acc, 11) + _MixTwo((ulong)input.Length * _PRIME64_1, (ulong)input.Length * _PRIME64_4);
-    var high = _MergeAccs(acc, 103) + _MixTwo((ulong)input.Length * _PRIME64_2, (ulong)input.Length * _PRIME64_3);
-
-    low = _Xxh3Avalanche(low);
-    high = _Xxh3Avalanche(high);
-
-    return new(low, high);
+    _Accumulate512(acc, input, length - _STRIPE_LEN, secret, _SECRET_SIZE - _STRIPE_LEN - _SECRET_LASTACC_START);
+    _MergeLong(acc, secret, (ulong)length, out high, out low);
   }
 
-  // Utility functions
+  private static void _MergeLong(ulong[] acc, byte[] secret, ulong length, out ulong high, out ulong low) {
+    low = _MergeAccumulators(acc, secret, _SECRET_MERGEACCS_START, length * _PRIME64_1);
+    high = _MergeAccumulators(acc, secret, _SECRET_SIZE - _STRIPE_LEN - _SECRET_MERGEACCS_START, ~(length * _PRIME64_2));
+  }
+
+  private static void _ConsumeStripes(ulong[] acc, ref int stripesSoFar, ReadOnlySpan<byte> data, int offset, int stripes, byte[] secret) {
+    for (var s = 0; s < stripes; ++s) {
+      _Accumulate512(acc, data, offset + s * _STRIPE_LEN, secret, stripesSoFar * _SECRET_CONSUME_RATE);
+      if (++stripesSoFar < _STRIPES_PER_BLOCK)
+        continue;
+
+      _ScrambleAccumulators(acc, secret, _SECRET_SIZE - _STRIPE_LEN);
+      stripesSoFar = 0;
+    }
+  }
+
+  private static void _Accumulate512(ulong[] acc, ReadOnlySpan<byte> input, int offset, byte[] secret, int secretOffset) {
+    for (var i = 0; i < _ACC_NB; ++i) {
+      var value = _ReadUInt64(input, offset + 8 * i);
+      var key = value ^ _ReadUInt64(secret, secretOffset + 8 * i);
+      acc[i ^ 1] += value;
+      acc[i] += (ulong)(uint)key * (key >> 32);
+    }
+  }
+
+  private static void _ScrambleAccumulators(ulong[] acc, byte[] secret, int secretOffset) {
+    for (var i = 0; i < _ACC_NB; ++i) {
+      var value = _XorShift64(acc[i], 47) ^ _ReadUInt64(secret, secretOffset + 8 * i);
+      acc[i] = value * _PRIME32_1;
+    }
+  }
+
+  private static ulong _MergeAccumulators(ulong[] acc, byte[] secret, int secretOffset, ulong start) {
+    var result = start;
+    for (var i = 0; i < 4; ++i)
+      result += _Multiply128Fold64(
+        acc[2 * i] ^ _ReadUInt64(secret, secretOffset + 16 * i),
+        acc[2 * i + 1] ^ _ReadUInt64(secret, secretOffset + 16 * i + 8)
+      );
+
+    return _Xxh3Avalanche(result);
+  }
+
+  private static void _InitAccumulators(ulong[] acc) {
+    acc[0] = _PRIME32_3;
+    acc[1] = _PRIME64_1;
+    acc[2] = _PRIME64_2;
+    acc[3] = _PRIME64_3;
+    acc[4] = _PRIME64_4;
+    acc[5] = _PRIME32_2;
+    acc[6] = _PRIME64_5;
+    acc[7] = _PRIME32_1;
+  }
+
+  /// <summary>The secret a seeded long input uses: the default secret with the seed added to and taken from alternate words.</summary>
+  private static byte[] _DeriveSecret(ulong seed) {
+    var secret = new byte[_SECRET_SIZE];
+    for (var i = 0; i < _SECRET_SIZE / 16; ++i) {
+      _WriteUInt64(secret, 16 * i, _ReadUInt64(_defaultSecret, 16 * i) + seed);
+      _WriteUInt64(secret, 16 * i + 8, _ReadUInt64(_defaultSecret, 16 * i + 8) - seed);
+    }
+
+    return secret;
+  }
+
+  private static byte[] _ToBigEndianBytes(ulong high, ulong low) {
+    var result = new byte[16];
+    for (var i = 7; i >= 0; --i) {
+      result[i] = (byte)high;
+      result[i + 8] = (byte)low;
+      high >>= 8;
+      low >>= 8;
+    }
+
+    return result;
+  }
+
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   private static ulong _Xxh64Avalanche(ulong hash) {
     hash ^= hash >> 33;
@@ -604,66 +509,57 @@ public sealed class XxHash128 {
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   private static ulong _Xxh3Avalanche(ulong hash) {
-    hash ^= hash >> 37;
+    hash = _XorShift64(hash, 37);
     hash *= _PRIME_MX1;
-    hash ^= hash >> 32;
-    return hash;
+    return _XorShift64(hash, 32);
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private static ulong _MixTwo(ulong lhs, ulong rhs) {
-    var result = _Mult64To128(lhs, rhs);
-    return result.Low ^ result.High;
+  private static ulong _XorShift64(ulong value, int shift) => value ^ (value >> shift);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static ulong _Multiply128Fold64(ulong left, ulong right) {
+    var lowPart = _Multiply64To128(left, right, out var highPart);
+    return lowPart ^ highPart;
+  }
+
+  /// <summary>The full 128-bit product of two 64-bit values, built from 32-bit halves so every runtime gets the same result.</summary>
+  private static ulong _Multiply64To128(ulong left, ulong right, out ulong high) {
+    var lowLow = (left & 0xFFFFFFFFUL) * (right & 0xFFFFFFFFUL);
+    var highLow = (left >> 32) * (right & 0xFFFFFFFFUL);
+    var lowHigh = (left & 0xFFFFFFFFUL) * (right >> 32);
+    var highHigh = (left >> 32) * (right >> 32);
+    var cross = (lowLow >> 32) + (highLow & 0xFFFFFFFFUL) + lowHigh;
+    high = (highLow >> 32) + (cross >> 32) + highHigh;
+    return (cross << 32) | (lowLow & 0xFFFFFFFFUL);
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private static Hash128 _Mult64To128(ulong lhs, ulong rhs) {
-    var lhsHigh = lhs >> 32;
-    var lhsLow = (uint)lhs;
-    var rhsHigh = rhs >> 32;
-    var rhsLow = (uint)rhs;
-
-    var high = lhsHigh * rhsHigh;
-    var mid1 = lhsHigh * rhsLow;
-    var mid2 = lhsLow * rhsHigh;
-    var low = (ulong)lhsLow * rhsLow;
-
-    var mid = mid1 + mid2;
-    if (mid < mid1)
-      high += 1UL << 32;
-
-    high += mid >> 32;
-    var midLow = mid << 32;
-    low += midLow;
-    if (low < midLow)
-      ++high;
-
-    return new(low, high);
-  }
+  private static uint _RotateLeft32(uint value, int offset) => (value << offset) | (value >> (32 - offset));
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private static ulong _Mult32To64(uint lhs, uint rhs) => (ulong)lhs * rhs;
+  private static uint _Swap32(uint x) => (x << 24) | ((x << 8) & 0x00FF0000U) | ((x >> 8) & 0x0000FF00U) | (x >> 24);
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private static uint _Swap32(uint x) => ((x << 24) & 0xff000000) | ((x << 8) & 0x00ff0000) | ((x >> 8) & 0x0000ff00) | ((x >> 24) & 0x000000ff);
+  private static ulong _Swap64(ulong x) => ((ulong)_Swap32((uint)x) << 32) | _Swap32((uint)(x >> 32));
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   private static ulong _ReadUInt64(ReadOnlySpan<byte> source, int offset)
-    => (ulong)source[offset]
-       | ((ulong)source[offset + 1] << 8)
-       | ((ulong)source[offset + 2] << 16)
-       | ((ulong)source[offset + 3] << 24)
-       | ((ulong)source[offset + 4] << 32)
-       | ((ulong)source[offset + 5] << 40)
-       | ((ulong)source[offset + 6] << 48)
-       | ((ulong)source[offset + 7] << 56);
+    => _ReadUInt32(source, offset) | ((ulong)_ReadUInt32(source, offset + 4) << 32);
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   private static uint _ReadUInt32(ReadOnlySpan<byte> source, int offset)
-    => (uint)source[offset]
+    => source[offset]
        | ((uint)source[offset + 1] << 8)
        | ((uint)source[offset + 2] << 16)
        | ((uint)source[offset + 3] << 24);
+
+  private static void _WriteUInt64(byte[] destination, int offset, ulong value) {
+    for (var i = 0; i < 8; ++i) {
+      destination[offset + i] = (byte)value;
+      value >>= 8;
+    }
+  }
 }
 
 #endif
