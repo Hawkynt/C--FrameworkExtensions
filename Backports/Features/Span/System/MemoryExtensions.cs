@@ -85,6 +85,23 @@ public static partial class MemoryExtensions {
   }
 
   /// <summary>
+  /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified comparer.
+  /// </summary>
+  /// <typeparam name="T">The type of elements in the span.</typeparam>
+  /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+  /// <param name="span">The span to sort.</param>
+  /// <param name="comparer">The comparer to use when comparing elements.</param>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static void Sort<T, TComparer>(Span<T> span, TComparer comparer) where TComparer : IComparer<T> {
+    if (span.Length <= 1)
+      return;
+
+    var array = span.ToArray();
+    Array.Sort(array, comparer);
+    array.AsSpan().CopyTo(span);
+  }
+
+  /// <summary>
   /// Sorts a pair of spans based on the keys in the first span.
   /// </summary>
   /// <typeparam name="TKey">The type of elements in the keys span.</typeparam>
