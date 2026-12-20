@@ -23,6 +23,7 @@
 #if !SUPPORTS_FROZEN_COLLECTIONS && !OFFICIAL_FROZEN_COLLECTIONS
 
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -47,6 +48,9 @@ public class FrozenSet<T> :
   public static FrozenSet<T> Empty { get; } = new(new(), EqualityComparer<T>.Default);
 
   internal FrozenSet(HashSet<T> set, IEqualityComparer<T> comparer) {
+    var items = new T[set.Count];
+    set.CopyTo(items);
+    this.Items = ImmutableArray.Create(items);
     this._set = set;
     this.Comparer = comparer;
   }
@@ -70,7 +74,7 @@ public class FrozenSet<T> :
   /// <summary>
   /// Gets an enumerable that iterates through the set.
   /// </summary>
-  public IEnumerable<T> Items => this._set;
+  public ImmutableArray<T> Items { get; }
 
   /// <summary>
   /// Determines whether the set contains the specified element.

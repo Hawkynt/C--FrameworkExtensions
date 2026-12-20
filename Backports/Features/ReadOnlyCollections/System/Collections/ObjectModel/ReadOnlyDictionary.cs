@@ -45,11 +45,15 @@ public class ReadOnlyDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue
   /// <inheritdoc />
   public int Count => this._dictionary.Count;
 
-  /// <inheritdoc />
-  public IEnumerable<TKey> Keys => this._dictionary.Keys;
+  /// <summary>Gets the keys of the wrapped dictionary.</summary>
+  public KeyCollection Keys => field ??= new(this._dictionary.Keys);
 
-  /// <inheritdoc />
-  public IEnumerable<TValue> Values => this._dictionary.Values;
+  /// <summary>Gets the values of the wrapped dictionary.</summary>
+  public ValueCollection Values => field ??= new(this._dictionary.Values);
+
+  IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys => this.Keys;
+
+  IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values => this.Values;
 
   /// <inheritdoc />
   public bool ContainsKey(TKey key) => this._dictionary.ContainsKey(key);
@@ -70,9 +74,9 @@ public class ReadOnlyDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue
     set => throw new NotSupportedException("Collection is read-only.");
   }
 
-  ICollection<TKey> IDictionary<TKey, TValue>.Keys => this._dictionary.Keys;
+  ICollection<TKey> IDictionary<TKey, TValue>.Keys => this.Keys;
 
-  ICollection<TValue> IDictionary<TKey, TValue>.Values => this._dictionary.Values;
+  ICollection<TValue> IDictionary<TKey, TValue>.Values => this.Values;
 
   bool ICollection<KeyValuePair<TKey, TValue>>.IsReadOnly => true;
 
@@ -91,6 +95,80 @@ public class ReadOnlyDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue
   bool ICollection<KeyValuePair<TKey, TValue>>.Remove(KeyValuePair<TKey, TValue> item) => throw new NotSupportedException("Collection is read-only.");
 
   #endregion
+
+  /// <summary>A read-only view of the keys, as the framework's own <c>ReadOnlyDictionary</c> hands it out.</summary>
+  public sealed class KeyCollection : ICollection<TKey>, IReadOnlyCollection<TKey>, ICollection {
+    private readonly ICollection<TKey> _items;
+
+    internal KeyCollection(ICollection<TKey> items) => this._items = items;
+
+    /// <inheritdoc />
+    public int Count => this._items.Count;
+
+    /// <inheritdoc />
+    public void CopyTo(TKey[] array, int arrayIndex) => this._items.CopyTo(array, arrayIndex);
+
+    /// <inheritdoc />
+    public IEnumerator<TKey> GetEnumerator() => this._items.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+    bool ICollection<TKey>.Contains(TKey item) => this._items.Contains(item);
+
+    bool ICollection<TKey>.IsReadOnly => true;
+
+    void ICollection<TKey>.Add(TKey item) => throw new NotSupportedException("Collection is read-only.");
+
+    bool ICollection<TKey>.Remove(TKey item) => throw new NotSupportedException("Collection is read-only.");
+
+    void ICollection<TKey>.Clear() => throw new NotSupportedException("Collection is read-only.");
+
+    bool ICollection.IsSynchronized => false;
+
+    object ICollection.SyncRoot => this;
+
+    void ICollection.CopyTo(Array array, int index) {
+      foreach (var item in this._items)
+        array.SetValue(item, index++);
+    }
+  }
+
+  /// <summary>A read-only view of the values, as the framework's own <c>ReadOnlyDictionary</c> hands it out.</summary>
+  public sealed class ValueCollection : ICollection<TValue>, IReadOnlyCollection<TValue>, ICollection {
+    private readonly ICollection<TValue> _items;
+
+    internal ValueCollection(ICollection<TValue> items) => this._items = items;
+
+    /// <inheritdoc />
+    public int Count => this._items.Count;
+
+    /// <inheritdoc />
+    public void CopyTo(TValue[] array, int arrayIndex) => this._items.CopyTo(array, arrayIndex);
+
+    /// <inheritdoc />
+    public IEnumerator<TValue> GetEnumerator() => this._items.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+    bool ICollection<TValue>.Contains(TValue item) => this._items.Contains(item);
+
+    bool ICollection<TValue>.IsReadOnly => true;
+
+    void ICollection<TValue>.Add(TValue item) => throw new NotSupportedException("Collection is read-only.");
+
+    bool ICollection<TValue>.Remove(TValue item) => throw new NotSupportedException("Collection is read-only.");
+
+    void ICollection<TValue>.Clear() => throw new NotSupportedException("Collection is read-only.");
+
+    bool ICollection.IsSynchronized => false;
+
+    object ICollection.SyncRoot => this;
+
+    void ICollection.CopyTo(Array array, int index) {
+      foreach (var item in this._items)
+        array.SetValue(item, index++);
+    }
+  }
 }
 
 #endif

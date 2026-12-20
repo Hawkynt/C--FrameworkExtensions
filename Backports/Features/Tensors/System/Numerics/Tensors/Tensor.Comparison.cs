@@ -66,13 +66,14 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise less-than comparison into destination.</summary>
-  public static void LessThan<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
+  public static ref readonly TensorSpan<bool> LessThan<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
 
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = Scalar<T>.LessThan(xFlat[i], yFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Returns true if all elements of x are less than corresponding elements of y.</summary>
@@ -114,13 +115,14 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise less-than-or-equal comparison into destination.</summary>
-  public static void LessThanOrEqual<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
+  public static ref readonly TensorSpan<bool> LessThanOrEqual<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
 
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = Scalar<T>.LessThanOrEqual(xFlat[i], yFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Returns true if all elements of x are less than or equal to corresponding elements of y.</summary>
@@ -162,13 +164,14 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise greater-than comparison into destination.</summary>
-  public static void GreaterThan<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
+  public static ref readonly TensorSpan<bool> GreaterThan<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
 
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = Scalar<T>.GreaterThan(xFlat[i], yFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Returns true if all elements of x are greater than corresponding elements of y.</summary>
@@ -210,13 +213,14 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise greater-than-or-equal comparison into destination.</summary>
-  public static void GreaterThanOrEqual<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
+  public static ref readonly TensorSpan<bool> GreaterThanOrEqual<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<bool> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
 
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = Scalar<T>.GreaterThanOrEqual(xFlat[i], yFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Returns true if all elements of x are greater than or equal to corresponding elements of y.</summary>

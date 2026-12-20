@@ -23,7 +23,7 @@ namespace System.Runtime.CompilerServices;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Event | AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue | AttributeTargets.Struct)]
 public class TupleElementNamesAttribute(string[] transformNames) : Attribute {
-  public string[] TransformNames { get; } = transformNames;
+  public System.Collections.Generic.IList<string?> TransformNames { get; } = transformNames;
 }
 
 #endif

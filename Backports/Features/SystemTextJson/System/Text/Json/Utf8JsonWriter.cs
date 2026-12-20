@@ -45,7 +45,7 @@ public sealed class Utf8JsonWriter : IDisposable {
   /// <summary>
   /// Gets the total number of bytes written and buffered by the <see cref="Utf8JsonWriter"/> so far.
   /// </summary>
-  public long BytesPending => this._buffer.Length;
+  public int BytesPending => (int)this._buffer.Length;
 
   /// <summary>
   /// Gets the current depth of the writer.
