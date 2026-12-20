@@ -193,6 +193,44 @@ jobs:
         continue-on-error: true
         run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} ${{ env.ARCH_ARG }} --filter "TestCategory=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
 
+  # net20 has no NUnit on NuGet. Its tests build against Hawkynt/fork_nunit, which the test project
+  # expects beside the repository, and run through Hawkynt/nUnit-Runner on the .NET Framework 2.0
+  # CLR. The runner image only has that CLR once the .NET 3.5 feature is switched on; without it the
+  # net20 runner would not start, and a net20 assembly run on CLR 4 binds to the framework's own
+  # types instead of the polyfills.
+  test-net20:
+    name: test net20 (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+      - name: Enable .NET Framework 3.5 (CLR 2.0)
+        shell: pwsh
+        run: |
+          if ((Get-WindowsOptionalFeature -Online -FeatureName NetFx3).State -ne 'Enabled') {
+            Enable-WindowsOptionalFeature -Online -FeatureName NetFx3 -All -NoRestart | Out-Null
+          }
+          Get-WindowsOptionalFeature -Online -FeatureName NetFx3 | Select-Object FeatureName, State
+      - name: Fetch the forked NUnit and the runner
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/Hawkynt/fork_nunit.git ../nunit
+          git clone --depth 1 https://github.com/Hawkynt/nUnit-Runner.git ../nUnit-Runner
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build Tests/Backports.Tests/Backports.Tests.csproj --framework net20 --configuration Release /p:TreatWarningsAsErrors=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build ../nUnit-Runner/UniversalRunner/UniversalRunner.csproj --framework net20 --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test (Backports on the .NET Framework 2.0 CLR)
+        shell: pwsh
+        run: |
+          ../nUnit-Runner/UniversalRunner/bin/Release/net20/TestRunner.exe Tests/Backports.Tests/bin/Release/net20/Backports.Tests.dll --where "cat != Performance"
+          exit $LASTEXITCODE
+
   # A text lint over README.md against the house convention — no build, no toolchain — so it
   # runs beside the rest rather than inside it and cannot mask them.
   repo-readme:
