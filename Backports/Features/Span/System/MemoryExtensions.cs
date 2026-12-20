@@ -212,7 +212,7 @@ public static partial class MemoryPolyfills {
     public bool SequenceEqual(
       ReadOnlySpan<T> other,
       IEqualityComparer<T> comparer)
-      => ((ReadOnlySpan<T>)span).SequenceEqual(other, comparer);
+      => MemoryPolyfills.SequenceEqual((ReadOnlySpan<T>)span, other, comparer);
   }
 
   /// <param name="span">The first sequence to compare.</param>

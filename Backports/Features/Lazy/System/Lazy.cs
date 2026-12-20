@@ -160,7 +160,7 @@ public class Lazy {
   /// </value>
   public bool IsCompleted {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    get => this._lazy.HasValue;
+    get => this._lazy.IsValueCreated;
   }
 
   /// <summary>
