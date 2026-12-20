@@ -111,6 +111,34 @@ jobs:
             Microsoft.Win32.Extensions/Microsoft.Win32.Extensions.csproj
             Microsoft.Office.Extensions/Microsoft.Office.Extensions.csproj
 
+  # An application gets the Backports asset of its own framework, while the libraries it references
+  # were compiled against older ones. This builds such libraries from a packed Backports, runs them in
+  # .NET and .NET Framework applications, and passes polyfilled types from one library to another.
+  mix-and-match:
+    name: mix and match (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.x
+            10.x
+            11.x
+
+      # The net35 host runs on CLR 2.0, which the runner image only has once .NET 3.5 is switched on.
+      - name: Enable .NET Framework 3.5 (CLR 2.0)
+        shell: pwsh
+        run: |
+          if ((Get-WindowsOptionalFeature -Online -FeatureName NetFx3).State -ne 'Enabled') {
+            Enable-WindowsOptionalFeature -Online -FeatureName NetFx3 -All -NoRestart | Out-Null
+          }
+
+      - name: Libraries of older frameworks in applications of newer ones
+        shell: bash
+        run: Tests/Backports.MixAndMatch/run.sh all
+
   # NB: tests run on WINDOWS ONLY — the test runner misbehaves on ubuntu (not
   # our code). Preserved verbatim from the original Tests.yml, including the
   # multi-SDK install and the Debug/Release x AnyCPU/x86/x64 matrix.

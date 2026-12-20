@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A third-party library as an application meets it: compiled once, against the Backports asset of
+    its own target framework, and shipped as a DLL. run.sh builds it twice per framework, as side A
+    and side B, so one host can hold two such libraries from different frameworks at once.
+  -->
+  <PropertyGroup>
+    <Tfm Condition="'$(Tfm)' == ''">netstandard2.0</Tfm>
+    <TargetFramework>$(Tfm)</TargetFramework>
+    <Side>A</Side>
+    <AssemblyName>MixLib.$(Side)</AssemblyName>
+    <DefineConstants>$(DefineConstants);SIDE_$(Side)</DefineConstants>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);MSB3270;NU1702</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FrameworkExtensions.Backports" Version="$(BackportsVersion)" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+
+</Project>
