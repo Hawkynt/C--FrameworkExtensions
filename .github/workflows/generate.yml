@@ -4,8 +4,8 @@ name: Generate
 # branch, and again on main after every merge-train landing (the train dispatches this; whatever
 # changed comes back as a `generated` pull request). See CONTRIBUTING.md, "The merge train".
 #
-# Out of the box it renders the README hero card of a repository without a UI. A GUI repository
-# replaces that job with its screenshot generation (README.md, "Screenshots").
+# Here: the README hero card, and the API reference of every documented package, so the package
+# README check in ci.yml never has to fail for a reference nobody regenerated.
 on:
   push:
     branches-ignore: [main, merge-train]
@@ -34,3 +34,71 @@ jobs:
         with:
           file: docs/hero.svg
           message: '* docs: regenerate the README hero card'
+
+  # The API reference of every documented package (its README and REFERENCE.md), from the built
+  # assemblies — the same packages and build as ci.yml's check, which then always finds them current.
+  api-reference:
+    # After the hero card: both commit onto the same branch, and two writers at once can collide.
+    needs: hero
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.x
+            10.x
+            11.x
+      - name: Build the documented packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in Backports/Backports.csproj \
+                   Corlib.Extensions/Corlib.Extensions.csproj \
+                   PresentationCore.Extensions/PresentationCore.Extensions.csproj \
+                   System.Drawing.Extensions/System.Drawing.Extensions.csproj \
+                   System.Windows.Forms.Extensions/System.Windows.Forms.Extensions.csproj \
+                   Microsoft.Win32.Extensions/Microsoft.Win32.Extensions.csproj \
+                   Microsoft.Office.Extensions/Microsoft.Office.Extensions.csproj; do
+            tfm=$(sed -n 's/.*<TargetFrameworks*>\([^<]*\).*/\1/p' "$p" | head -1 | tr ';' '\n' | tail -1)
+            echo "::group::build $p ($tfm)"
+            dotnet build "$p" --configuration Release -p:TargetFramework="$tfm"
+            echo "::endgroup::"
+          done
+      - name: Regenerate the API reference
+        uses: Hawkynt/RepositoryTemplate/package-readme@v1
+        with:
+          mode: write
+          project: |
+            Backports/Backports.csproj
+            Corlib.Extensions/Corlib.Extensions.csproj
+            PresentationCore.Extensions/PresentationCore.Extensions.csproj
+            System.Drawing.Extensions/System.Drawing.Extensions.csproj
+            System.Windows.Forms.Extensions/System.Windows.Forms.Extensions.csproj
+            Microsoft.Win32.Extensions/Microsoft.Win32.Extensions.csproj
+            Microsoft.Office.Extensions/Microsoft.Office.Extensions.csproj
+      # The files are committed as they are on disk, and the runner writes CRLF; the repository keeps LF.
+      - name: Keep LF line endings
+        shell: bash
+        run: |
+          for d in Backports Corlib.Extensions PresentationCore.Extensions System.Drawing.Extensions \
+                   System.Windows.Forms.Extensions Microsoft.Win32.Extensions Microsoft.Office.Extensions; do
+            for f in "$d/Readme.md" "$d/REFERENCE.md"; do
+              [ -f "$f" ] && sed -i 's/\r$//' "$f"
+            done
+          done
+      - uses: Hawkynt/RepositoryTemplate/commit-generated-file@v1
+        with:
+          file: >-
+            Backports/Readme.md Backports/REFERENCE.md
+            Corlib.Extensions/Readme.md Corlib.Extensions/REFERENCE.md
+            PresentationCore.Extensions/Readme.md PresentationCore.Extensions/REFERENCE.md
+            System.Drawing.Extensions/Readme.md System.Drawing.Extensions/REFERENCE.md
+            System.Windows.Forms.Extensions/Readme.md System.Windows.Forms.Extensions/REFERENCE.md
+            Microsoft.Win32.Extensions/Readme.md Microsoft.Win32.Extensions/REFERENCE.md
+            Microsoft.Office.Extensions/Readme.md Microsoft.Office.Extensions/REFERENCE.md
+          message: '* docs: regenerate the package API reference'
