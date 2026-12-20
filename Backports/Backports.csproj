@@ -170,7 +170,8 @@
   <PropertyGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <DefineConstants>$(DefineConstants);OFFICIAL_UNSAFE;OFFICIAL_UNSAFE_NULLREF</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
+  <!-- netcoreapp3.1 and net5.0 ship an Unsafe older than the 6.0 the netstandard assets hand to libraries. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1' OR '$(TargetFramework)' == 'netcoreapp3.1' OR '$(TargetFramework)' == 'net5.0'">
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.0.0" />
   </ItemGroup>
 
@@ -198,6 +199,14 @@
     <DefineConstants>$(DefineConstants);OFFICIAL_HASHCODE</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
+  </ItemGroup>
+  <!--
+    A library built against the netstandard2.0 asset binds HashCode in Microsoft.Bcl.HashCode.dll. Where the
+    framework has HashCode itself, the package is only a facade forwarding to it, but it must still be
+    deployed, or that library cannot find the assembly.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1' OR $(IsNetCore)">
     <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
   </ItemGroup>
   <!-- Native HashCode support in .NET Standard 2.1+ and .NET Core 2.1+ -->
@@ -253,6 +262,15 @@
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="9.0.1" />
   </ItemGroup>
 
+  <!--
+    Libraries built against the netstandard assets bind IAsyncEnumerable and IAsyncDisposable in
+    Microsoft.Bcl.AsyncInterfaces.dll; on .NET Core the package resolves to a facade forwarding to the
+    framework's types, which keeps those libraries compiling and running, and their types the host's.
+  -->
+  <ItemGroup Condition="$(IsNetCore)">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="9.0.1" />
+  </ItemGroup>
+
   <!-- System.Text.Json - Provides JsonSerializer for JSON serialization/deserialization -->
   <!-- Official package available for net462+, netstandard2.0+ -->
   <!-- Polyfill provides JsonSerializer for net20-net461 -->
@@ -273,6 +291,20 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <PackageReference Include="System.Collections.Immutable" Version="9.0.1" />
   </ItemGroup>
+  <!--
+    A library built against the netstandard assets references System.Text.Json and
+    System.Collections.Immutable 9.0; .NET Core before 9 ships older copies of both, which neither
+    compile against such a library (CS1705) nor load for it. These assets take the very same package,
+    and with it FrozenDictionary/FrozenSet, so they are one type with the netstandard assets'.
+  -->
+  <PropertyGroup Condition="($(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('9.0')))) &lt; 0)">
+    <DefineConstants>$(DefineConstants);OFFICIAL_SYSTEM_TEXT_JSON;OFFICIAL_IMMUTABLE_COLLECTIONS;OFFICIAL_FROZEN_COLLECTIONS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="($(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('9.0')))) &lt; 0)">
+    <PackageReference Include="System.Text.Json" Version="9.0.1" />
+    <PackageReference Include="System.Collections.Immutable" Version="9.0.1" />
+  </ItemGroup>
+
   <!-- Native immutable collections support in .NET Core 2.0+ -->
   <PropertyGroup Condition="$(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('2.0')))) &gt;= 0">
     <DefineConstants>$(DefineConstants);OFFICIAL_IMMUTABLE_COLLECTIONS</DefineConstants>
