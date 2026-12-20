@@ -361,14 +361,13 @@ public class ParallelTests {
   [Test]
   [Category("HappyPath")]
   public void Parallel_ForEach_WithPartitionerAndLocal_Stop_StopsExecution() {
-    var items = new List<int>();
-    for (var i = 0; i < 1000; ++i)
-      items.Add(i);
-
+    // Stop only promises to end the loop soon: over a small list the stopping item may well run last.
+    // A lazily enumerated source is pulled item by item, so after Stop most of it is never taken.
+    const int total = 100000;
     var count = 0;
 
     var result = Parallel.ForEach(
-      Partitioner.Create(items),
+      Partitioner.Create(_Numbers(total)),
       () => 0,
       (item, state, local) => {
         if (item == 50)
@@ -380,7 +379,12 @@ public class ParallelTests {
     );
 
     Assert.That(result.IsCompleted, Is.False);
-    Assert.That(count, Is.LessThan(1000));
+    Assert.That(count, Is.LessThan(total));
+
+    static IEnumerable<int> _Numbers(int count) {
+      for (var i = 0; i < count; ++i)
+        yield return i;
+    }
   }
 
   [Test]
