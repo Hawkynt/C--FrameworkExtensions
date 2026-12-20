@@ -43,7 +43,7 @@ A source generator (`Backports.SourceGenerators`) produces the forwards and hidd
 
 One limit stays: a member the framework's own type lacks altogether cannot be added to it. A library built against an older asset that calls such a member — say `HashSet<T>(int capacity)`, polyfilled on .NET Framework 2.0, missing from the .NET Framework 3.5 `HashSet<T>` — fails on that newer framework. The build lists every such member in `obj/<Configuration>/BinaryCompatibility.Unreachable.txt`.
 
-`Tests/Backports.MixAndMatch` checks all of this end to end: it compiles libraries against the assets of older frameworks, runs them in applications on newer ones, hands `Index`, `Range`, `ValueTuple`, `ReadOnlySpan<T>`, `ValueTask<T>`, `ImmutableArray<T>`, `IAsyncEnumerable<T>` and `HashCode` from one library to another and checks every side sees the same runtime type.
+`Tests/Backports.MixAndMatch` checks all of this end to end: it compiles libraries against the assets of older frameworks, runs them in applications on newer ones — on every .NET Framework from 3.5 and every .NET (Core) runtime from 3.1, each on its own runtime — hands `Index`, `Range`, `ValueTuple`, `ReadOnlySpan<T>`, `ValueTask<T>`, `ImmutableArray<T>`, `IAsyncEnumerable<T>` (from an async iterator, even one compiled for .NET Framework 2.0) and `HashCode` from one library to another, checks every side sees the same runtime type, and fails on any build that warns a dependency does not support its framework. The whole test suite runs on each target framework too, on that framework's own runtime.
 
 ## Supported Target Frameworks
 

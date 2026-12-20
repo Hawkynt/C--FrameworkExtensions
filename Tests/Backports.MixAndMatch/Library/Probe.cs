@@ -110,25 +110,28 @@ public static class Probe {
 
   public static int Total(ImmutableArray<int> numbers) => numbers.Sum();
 
-  public static IAsyncEnumerable<int> Count(int below) => new Counter(below);
+  public static async IAsyncEnumerable<int> Count(int below) {
+    for (var i = 0; i < below; ++i) {
+      if (i % 2 == 1)
+        await Later();
 
-  // By hand rather than as an async iterator, which net20-net40 cannot compile.
-  private sealed class Counter(int below) : IAsyncEnumerable<int>, IAsyncEnumerator<int> {
-    public int Current { get; private set; } = -1;
-    public IAsyncEnumerator<int> GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken = default) => this;
-    public ValueTask<bool> MoveNextAsync() => new(++this.Current < below);
-    public ValueTask DisposeAsync() => default;
+      yield return i;
+    }
   }
 
-  public static int Sum(IAsyncEnumerable<int> source) {
+  // Completes on another thread, so the iterator really suspends and resumes through its value task source.
+  private static Task Later() {
+    var completion = new TaskCompletionSource<bool>();
+    System.Threading.ThreadPool.QueueUserWorkItem(_ => completion.SetResult(true));
+    return completion.Task;
+  }
+
+  public static int Sum(IAsyncEnumerable<int> source) => SumAsync(source).Result;
+
+  private static async Task<int> SumAsync(IAsyncEnumerable<int> source) {
     var sum = 0;
-    var e = source.GetAsyncEnumerator();
-    try {
-      while (e.MoveNextAsync().AsTask().Result)
-        sum += e.Current;
-    } finally {
-      e.DisposeAsync().AsTask().Wait();
-    }
+    await foreach (var value in source)
+      sum += value;
 
     return sum;
   }

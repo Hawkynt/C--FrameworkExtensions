@@ -122,10 +122,16 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
+          # The SDK, and the runtime of every host framework below: each host runs on its own.
           dotnet-version: |
-            8.x
-            10.x
             11.x
+            10.x
+            9.x
+            8.x
+            7.x
+            6.x
+            5.x
+            3.1
 
       # The net35 host runs on CLR 2.0, which the runner image only has once .NET 3.5 is switched on.
       - name: Enable .NET Framework 3.5 (CLR 2.0)

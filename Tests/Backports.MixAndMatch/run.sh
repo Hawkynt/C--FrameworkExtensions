@@ -19,6 +19,14 @@ version=0.0.0-mixandmatch
 
 # host  library-A  library-B
 core_matrix="
+netcoreapp3.1 netstandard2.0 netstandard2.1
+netcoreapp3.1 netcoreapp3.1  netstandard2.0
+net5.0  netstandard2.0 netcoreapp3.1
+net5.0  net5.0         netstandard2.1
+net6.0  netstandard2.0 netcoreapp3.1
+net6.0  net6.0         net5.0
+net7.0  netstandard2.1 net6.0
+net7.0  net7.0         netstandard2.0
 net8.0  netstandard2.0 netstandard2.0
 net8.0  netstandard2.1 netstandard2.0
 net8.0  netcoreapp3.1  netstandard2.0
@@ -34,6 +42,8 @@ net10.0 net7.0         netstandard2.1
 net10.0 net8.0         netcoreapp3.1
 net10.0 net9.0         netstandard2.0
 net10.0 net10.0        netstandard2.0
+net9.0  netstandard2.0 net8.0
+net9.0  net9.0         netcoreapp3.1
 net11.0 net10.0        netstandard2.0
 net11.0 net8.0         netcoreapp3.1
 "
@@ -72,14 +82,28 @@ echo "::group::pack Backports $version"
 dotnet pack "$root/Backports/Backports.csproj" --configuration Release --output "$work/feed" -p:Version=$version --nologo
 echo "::endgroup::"
 
-common=(--configuration Release --nologo -v:q -p:BackportsVersion=$version
+# No node reuse: a reused MSBuild node keeps the build files of the previous run's package, which has
+# the very same version.
+common=(--configuration Release --nologo -v:q -nodeReuse:false -p:BackportsVersion=$version
         -p:RestorePackagesPath="$work/packages" -p:RestoreAdditionalProjectSources="$work/feed")
+
+# Builds, and fails on a dependency's "doesn't support <framework>" warning: what Backports pins must
+# build cleanly on every framework it targets.
+checked_build() { # log project args...
+  local log=$1; shift
+  dotnet build "$@" 2>&1 | tee "$log" >&2
+  [ "${PIPESTATUS[0]}" -eq 0 ] || return 1
+  if grep "doesn't support" "$log" >&2; then
+    echo "a dependency warns that it does not support this framework" >&2
+    return 1
+  fi
+}
 
 library() { # side framework -> path of the built DLL
   local out="$work/lib-$1-$2"
   if [ ! -f "$out/MixLib.$1.dll" ]; then
-    dotnet build "$here/Library/Library.csproj" "${common[@]}" -p:Side=$1 -p:Tfm=$2 \
-      -p:BaseIntermediateOutputPath="$work/obj/lib-$1-$2/" --output "$out" >&2
+    checked_build "$out.log" "$here/Library/Library.csproj" "${common[@]}" -p:Side=$1 -p:Tfm=$2 \
+      -p:BaseIntermediateOutputPath="$work/obj/lib-$1-$2/" --output "$out" || return 1
   fi
   echo "$out/MixLib.$1.dll"
 }
@@ -91,9 +115,9 @@ while read -r host a b; do
   echo "::group::$name"
   out="$work/host-$host-$a-$b"
   if libA=$(library A "$a") && libB=$(library B "$b") &&
-     dotnet build "$here/Host/Host.csproj" "${common[@]}" -p:Tfm=$host -p:LibA="$libA" -p:LibB="$libB" \
+     checked_build "$out.log" "$here/Host/Host.csproj" "${common[@]}" -p:Tfm=$host -p:LibA="$libA" -p:LibB="$libB" \
        -p:BaseIntermediateOutputPath="$work/obj/host-$host-$a-$b/" --output "$out"; then
-    if [ -f "$out/Host.exe" ] && [[ "$host" != net[5-9].* && "$host" != net1[0-9].* ]]; then
+    if [[ "$host" == net[2-4]* ]]; then
       run=(${NETFX_RUNNER:-} "$out/Host.exe")
     else
       run=(dotnet "$out/Host.dll")
