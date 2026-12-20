@@ -85,11 +85,20 @@
     </ItemGroup>
   </Target>
 
+  <!-- A forwarded type is only as compatible as the type it now names: the check reads the forward's target from these. -->
+  <Target Name="_BackportsReportReferences" AfterTargets="FindReferenceAssembliesForReferences" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BackportsReferences.txt" Lines="@(ReferencePathWithRefAssemblies->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)BackportsReferences.txt" />
+    </ItemGroup>
+  </Target>
+
   <!-- After all frameworks are built: no asset may lose what an older asset it can stand in for has. -->
   <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
     <PropertyGroup>
       <_BackportsCheckProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'Backports.CompatibilityCheck', 'Backports.CompatibilityCheck.csproj'))</_BackportsCheckProject>
       <_BackportsOutputRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(Configuration)'))</_BackportsOutputRoot>
+      <_BackportsIntermediateRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)'))</_BackportsIntermediateRoot>
       <_BackportsExceptions>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'BinaryCompatibility.Exceptions.txt'))</_BackportsExceptions>
       <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">"$(DOTNET_HOST_PATH)"</_BackportsDotnet>
       <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_BackportsDotnet>
@@ -98,7 +107,7 @@
     <MSBuild Projects="$(_BackportsCheckProject)" Targets="Build" Properties="Configuration=Release">
       <Output TaskParameter="TargetOutputs" PropertyName="_BackportsCheckAssembly" />
     </MSBuild>
-    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot;" />
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot; &quot;$(_BackportsIntermediateRoot)&quot;" />
   </Target>
 
   <Import Project="..\VersionSpecificSymbols.Common.prop" />
