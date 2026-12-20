@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The application: the Backports asset of its own framework, and two precompiled libraries (LibA, LibB) built for older ones. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Tfm Condition="'$(Tfm)' == ''">net10.0</Tfm>
+    <TargetFramework>$(Tfm)</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);MSB3270;NU1702</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FrameworkExtensions.Backports" Version="$(BackportsVersion)" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <Reference Include="MixLib.A" HintPath="$(LibA)" />
+    <Reference Include="MixLib.B" HintPath="$(LibB)" />
+  </ItemGroup>
+
+</Project>

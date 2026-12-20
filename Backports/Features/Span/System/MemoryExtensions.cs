@@ -15,6 +15,7 @@
 
 #if !SUPPORTS_SPAN && !OFFICIAL_SPAN
 
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -81,6 +82,23 @@ public static partial class MemoryExtensions {
 
     var array = span.ToArray();
     Array.Sort(array, comparison);
+    array.AsSpan().CopyTo(span);
+  }
+
+  /// <summary>
+  /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified comparer.
+  /// </summary>
+  /// <typeparam name="T">The type of elements in the span.</typeparam>
+  /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+  /// <param name="span">The span to sort.</param>
+  /// <param name="comparer">The comparer to use when comparing elements.</param>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static void Sort<T, TComparer>(Span<T> span, TComparer comparer) where TComparer : IComparer<T> {
+    if (span.Length <= 1)
+      return;
+
+    var array = span.ToArray();
+    Array.Sort(array, comparer);
     array.AsSpan().CopyTo(span);
   }
 
@@ -194,7 +212,7 @@ public static partial class MemoryPolyfills {
     public bool SequenceEqual(
       ReadOnlySpan<T> other,
       IEqualityComparer<T> comparer)
-      => ((ReadOnlySpan<T>)span).SequenceEqual(other, comparer);
+      => MemoryPolyfills.SequenceEqual((ReadOnlySpan<T>)span, other, comparer);
   }
 
   /// <param name="span">The first sequence to compare.</param>

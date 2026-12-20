@@ -111,7 +111,31 @@ public class SortedSet<T>(IComparer<T>? comparer) : ICollection<T>, IEnumerable<
   #region IEnumerable implementation
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public IEnumerator<T> GetEnumerator() => this._items.Keys.GetEnumerator();
+  public Enumerator GetEnumerator() => new(this._items.Keys.GetEnumerator());
+
+  IEnumerator<T> IEnumerable<T>.GetEnumerator() => this._items.Keys.GetEnumerator();
+
+  /// <summary>
+  /// Enumerates the elements of a <see cref="SortedSet{T}"/> in sort order.
+  /// </summary>
+  public struct Enumerator : IEnumerator<T> {
+    private readonly IEnumerator<T> _enumerator;
+
+    internal Enumerator(IEnumerator<T> enumerator) => this._enumerator = enumerator;
+
+    /// <inheritdoc/>
+    public readonly T Current => this._enumerator.Current;
+    readonly object? IEnumerator.Current => this.Current;
+
+    /// <inheritdoc/>
+    public readonly bool MoveNext() => this._enumerator.MoveNext();
+
+    /// <inheritdoc/>
+    readonly void IEnumerator.Reset() => this._enumerator.Reset();
+
+    /// <inheritdoc/>
+    public readonly void Dispose() => this._enumerator.Dispose();
+  }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();

@@ -19,7 +19,7 @@
 
 #if !SUPPORTS_ENUMERABLE_INDEX
 
-#if SUPPORTS_LINQ && (SUPPORTS_VALUE_TUPLE || OFFICIAL_VALUETUPLE)
+#if SUPPORTS_LINQ && (SUPPORTS_VALUE_TUPLE || OFFICIAL_VALUE_TUPLE)
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;

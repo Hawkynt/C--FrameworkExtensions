@@ -20,6 +20,7 @@
 #if !SUPPORTS_RUNTIME_REFLECTION_EXTENSIONS
 
 using Guard;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
@@ -87,12 +88,12 @@ public class TypeInfo : ICustomAttributeProvider {
   public Type? DeclaringType => _type.DeclaringType;
   public MemberTypes MemberType => _type.MemberType;
   public TypeAttributes Attributes => _type.Attributes;
-  public MethodInfo[] DeclaredMethods => _type.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-  public PropertyInfo[] DeclaredProperties => _type.GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-  public FieldInfo[] DeclaredFields => _type.GetFields(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-  public EventInfo[] DeclaredEvents => _type.GetEvents(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-  public ConstructorInfo[] DeclaredConstructors => _type.GetConstructors(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-  public Type[] ImplementedInterfaces => _type.GetInterfaces();
+  public IEnumerable<MethodInfo> DeclaredMethods => _type.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+  public IEnumerable<PropertyInfo> DeclaredProperties => _type.GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+  public IEnumerable<FieldInfo> DeclaredFields => _type.GetFields(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+  public IEnumerable<EventInfo> DeclaredEvents => _type.GetEvents(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+  public IEnumerable<ConstructorInfo> DeclaredConstructors => _type.GetConstructors(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+  public IEnumerable<Type> ImplementedInterfaces => _type.GetInterfaces();
   public Type[] GenericTypeArguments => _type.IsGenericType ? _type.GetGenericArguments() : Type.EmptyTypes;
 
   public Type GetGenericTypeDefinition() => _type.GetGenericTypeDefinition();

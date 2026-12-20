@@ -17,15 +17,17 @@
 
 #endregion
 
-// This file extends the native MemoryExtensions type, which only exists when Span is natively supported
-// or provided by System.Memory package. Without that, there's no type to extend.
-#if !SUPPORTS_MEMORYEXTENSIONS_SORT && (SUPPORTS_SPAN || OFFICIAL_SPAN)
+#if !SUPPORTS_MEMORYEXTENSIONS_SORT
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
 namespace System;
+
+// This part extends the native MemoryExtensions type, which only exists when Span is natively supported
+// or provided by System.Memory package; the Span polyfill brings its own MemoryExtensions.Sort.
+#if SUPPORTS_SPAN || OFFICIAL_SPAN
 
 public static partial class MemoryExtensionsPolyfills {
 
@@ -146,6 +148,8 @@ public static partial class MemoryExtensionsPolyfills {
   }
 
 }
+
+#endif
 
 public static partial class SpanSortPolyfills {
 

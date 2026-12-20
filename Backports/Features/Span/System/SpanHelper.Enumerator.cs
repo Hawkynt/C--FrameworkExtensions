@@ -19,6 +19,7 @@
 
 #if !SUPPORTS_SPAN && !OFFICIAL_SPAN
 
+using System.Buffers;
 using System.Collections;
 using System.Collections.Generic;
 

@@ -15,6 +15,7 @@
 
 #if !SUPPORTS_SPAN && !OFFICIAL_SPAN
 
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using Guard;
 

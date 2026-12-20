@@ -27,7 +27,7 @@ namespace System.IO;
 /// <summary>
 /// Provides extension methods for <see cref="BinaryReader"/> ReadExactly methods.
 /// </summary>
-public static class BinaryReaderPolyfills {
+public static partial class BinaryReaderPolyfills {
   /// <param name="this">The <see cref="BinaryReader"/> instance.</param>
   extension(BinaryReader @this) {
     /// <summary>
