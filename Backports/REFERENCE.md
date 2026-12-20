@@ -96,6 +96,8 @@ Implements `ICollection<T>`, `IEnumerable`, `IEnumerable<T>`, `IList<T>`, `IRead
 
 #### `StopwatchPolyfills`
 
+Polyfills for `Stopwatch` ToString method added in .NET 8.0.
+
 _No public or protected members._
 
 ### Namespace `System.IO`
@@ -136,6 +138,8 @@ Provides extension methods for `BinaryReader` ReadExactly methods.
 
 #### `Matrix3x2Polyfills`
 
+Polyfills for Matrix3x2 factory methods and row accessors added in .NET 10.
+
 | Member | Signature | Summary |
 | --- | --- | --- |
 | `WithX` | `static Matrix3x2 WithX(this Matrix3x2 @this, Vector2 value)` | Creates a new Matrix3x2 with the first row replaced. |
@@ -143,6 +147,8 @@ Provides extension methods for `BinaryReader` ReadExactly methods.
 | `WithZ` | `static Matrix3x2 WithZ(this Matrix3x2 @this, Vector2 value)` | Creates a new Matrix3x2 with the third row replaced. |
 
 #### `Matrix4x4Polyfills`
+
+Polyfills for Matrix4x4 factory methods and row accessors added in .NET 10.
 
 | Member | Signature | Summary |
 | --- | --- | --- |

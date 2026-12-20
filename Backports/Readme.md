@@ -37,7 +37,7 @@ An application gets the Backports asset of its own target framework, while a lib
 - a polyfilled type the newer framework (or an official package) provides is **type-forwarded** to it, so `System.Index` from the library and `System.Index` from the application are the same type;
 - a polyfill member that moved into the framework stays in its polyfill class as a hidden static method, so calls compiled against the older asset still bind — code compiled against the newer asset binds to the framework member, as before.
 
-A source generator (`Backports.SourceGenerators`) produces both while building; after the build, `Backports.CompatibilityCheck` fails if any asset lacks a public member an older compatible asset has. The few that cannot exist are listed with their reason in [`BinaryCompatibility.Exceptions.txt`](BinaryCompatibility.Exceptions.txt).
+A source generator (`Backports.SourceGenerators`) produces both while building; after the build, `Backports.CompatibilityCheck` fails if any asset lacks a public member an older compatible asset has. The few that cannot exist are listed with their reason in [`BinaryCompatibility.Exceptions.txt`](https://github.com/Hawkynt/C--FrameworkExtensions/blob/main/Backports/BinaryCompatibility.Exceptions.txt).
 
 ## Supported Target Frameworks
 
