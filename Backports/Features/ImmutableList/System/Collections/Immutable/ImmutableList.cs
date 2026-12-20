@@ -474,7 +474,7 @@ public sealed class ImmutableList<T> : IImmutableList<T>, IReadOnlyList<T>, ILis
     /// <summary>
     /// Returns an enumerator that iterates through the builder.
     /// </summary>
-    public List<T>.Enumerator GetEnumerator() => this._items.GetEnumerator();
+    public ImmutableList<T>.Enumerator GetEnumerator() => new(this._items.ToArray());
 
     IEnumerator<T> IEnumerable<T>.GetEnumerator() => this._items.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => this._items.GetEnumerator();

@@ -67,6 +67,32 @@ public static class NativeMemory {
   }
 
   /// <summary>
+  /// Allocates a block of memory of the specified size, in elements.
+  /// </summary>
+  /// <param name="elementCount">The count, in elements, of the block to allocate.</param>
+  /// <param name="elementSize">The size, in bytes, of each element in the allocation.</param>
+  /// <returns>A pointer to the allocated block of memory.</returns>
+  /// <exception cref="OutOfMemoryException">Allocating <paramref name="elementCount"/> * <paramref name="elementSize"/> bytes of memory failed.</exception>
+  public static unsafe void* Alloc(nuint elementCount, nuint elementSize) => Alloc(_GetByteCount(elementCount, elementSize));
+
+  /// <summary>
+  /// Allocates and zeroes a block of memory of the specified size, in elements.
+  /// </summary>
+  /// <param name="elementCount">The count, in elements, of the block to allocate.</param>
+  /// <param name="elementSize">The size, in bytes, of each element in the allocation.</param>
+  /// <returns>A pointer to the allocated and zero-initialized block of memory.</returns>
+  /// <exception cref="OutOfMemoryException">Allocating <paramref name="elementCount"/> * <paramref name="elementSize"/> bytes of memory failed.</exception>
+  public static unsafe void* AllocZeroed(nuint elementCount, nuint elementSize) => AllocZeroed(_GetByteCount(elementCount, elementSize));
+
+  private static nuint _GetByteCount(nuint elementCount, nuint elementSize) {
+    var byteCount = (ulong)elementCount * elementSize;
+    if (elementSize != 0 && byteCount / elementSize != elementCount || byteCount > (ulong)int.MaxValue)
+      throw new OutOfMemoryException();
+
+    return (nuint)byteCount;
+  }
+
+  /// <summary>
   /// Allocates a block of memory of the specified size and alignment, in bytes.
   /// </summary>
   /// <param name="byteCount">The size, in bytes, of the block to allocate.</param>

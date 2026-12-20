@@ -33,10 +33,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise addition of two tensors into destination.</summary>
-  public static void Add<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Add<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Add(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise addition of a tensor and a scalar.</summary>
@@ -47,9 +48,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise addition of a tensor and a scalar into destination.</summary>
-  public static void Add<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Add<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Add(xFlat, y, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise subtraction of two tensors.</summary>
@@ -61,10 +63,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise subtraction of two tensors into destination.</summary>
-  public static void Subtract<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Subtract<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Subtract(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise subtraction of a scalar from a tensor.</summary>
@@ -75,9 +78,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise subtraction of a scalar from a tensor into destination.</summary>
-  public static void Subtract<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Subtract<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Subtract(xFlat, y, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise subtraction of a tensor from a scalar.</summary>
@@ -88,12 +92,13 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise subtraction of a tensor from a scalar into destination.</summary>
-  public static void Subtract<T>(T x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Subtract<T>(T x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     // x - y = -(y - x)
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
     TensorPrimitives.Subtract(yFlat, x, dest);
     TensorPrimitives.Negate(dest, dest);
+    return ref destination;
   }
 
   /// <summary>Computes element-wise multiplication of two tensors.</summary>
@@ -105,10 +110,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise multiplication of two tensors into destination.</summary>
-  public static void Multiply<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Multiply<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Multiply(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise multiplication of a tensor and a scalar.</summary>
@@ -119,9 +125,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise multiplication of a tensor and a scalar into destination.</summary>
-  public static void Multiply<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Multiply<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Multiply(xFlat, y, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise division of two tensors.</summary>
@@ -133,10 +140,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise division of two tensors into destination.</summary>
-  public static void Divide<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Divide<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Divide(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise division of a tensor by a scalar.</summary>
@@ -147,9 +155,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise division of a tensor by a scalar into destination.</summary>
-  public static void Divide<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Divide<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Divide(xFlat, y, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise division of a scalar by a tensor.</summary>
@@ -160,7 +169,7 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise division of a scalar by a tensor into destination.</summary>
-  public static void Divide<T>(T x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Divide<T>(T x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     // x / y for each element
     var yFlat = _GetFlatSpan(y);
     var dest = _GetFlatSpan(destination);
@@ -168,6 +177,7 @@ public static partial class Tensor {
     var xArray = new T[yFlat.Length];
     Array.Fill(xArray, x);
     TensorPrimitives.Divide<T>(xArray, yFlat, dest);
+    return ref destination;
   }
 
   /// <summary>Computes element-wise negation.</summary>
@@ -178,9 +188,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise negation into destination.</summary>
-  public static void Negate<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Negate<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Negate(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise absolute value.</summary>
@@ -191,9 +202,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise absolute value into destination.</summary>
-  public static void Abs<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Abs<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Abs(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -208,9 +220,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise square root into destination.</summary>
-  public static void Sqrt<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Sqrt<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Sqrt(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise cube root.</summary>
@@ -221,9 +234,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise cube root into destination.</summary>
-  public static void Cbrt<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Cbrt<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Cbrt(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise n-th root.</summary>
@@ -234,9 +248,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise n-th root into destination.</summary>
-  public static void RootN<T>(scoped in ReadOnlyTensorSpan<T> x, int n, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> RootN<T>(scoped in ReadOnlyTensorSpan<T> x, int n, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.RootN(xFlat, n, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise exponential (e^x).</summary>
@@ -247,9 +262,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise exponential (e^x) into destination.</summary>
-  public static void Exp<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Exp<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Exp(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise 2^x.</summary>
@@ -260,9 +276,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise 2^x into destination.</summary>
-  public static void Exp2<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Exp2<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Exp2(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise 10^x.</summary>
@@ -273,9 +290,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise 10^x into destination.</summary>
-  public static void Exp10<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Exp10<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Exp10(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise e^x - 1.</summary>
@@ -286,9 +304,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise e^x - 1 into destination.</summary>
-  public static void ExpM1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> ExpM1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.ExpM1(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise natural logarithm.</summary>
@@ -299,9 +318,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise natural logarithm into destination.</summary>
-  public static void Log<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Log<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Log(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise base-2 logarithm.</summary>
@@ -312,9 +332,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise base-2 logarithm into destination.</summary>
-  public static void Log2<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Log2<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Log2(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise base-10 logarithm.</summary>
@@ -325,9 +346,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise base-10 logarithm into destination.</summary>
-  public static void Log10<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Log10<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Log10(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise ln(1 + x).</summary>
@@ -338,9 +360,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise ln(1 + x) into destination.</summary>
-  public static void LogP1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> LogP1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.LogP1(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise log2(1 + x).</summary>
@@ -351,9 +374,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise log2(1 + x) into destination.</summary>
-  public static void Log2P1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Log2P1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Log2P1(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise log10(1 + x).</summary>
@@ -364,9 +388,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise log10(1 + x) into destination.</summary>
-  public static void Log10P1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Log10P1<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Log10P1(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise power.</summary>
@@ -378,10 +403,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise power into destination.</summary>
-  public static void Pow<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Pow<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Pow(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise power with scalar exponent.</summary>
@@ -392,9 +418,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise power with scalar exponent into destination.</summary>
-  public static void Pow<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Pow<T>(scoped in ReadOnlyTensorSpan<T> x, T y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Pow(xFlat, y, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise reciprocal (1/x).</summary>
@@ -405,9 +432,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise reciprocal (1/x) into destination.</summary>
-  public static void Reciprocal<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Reciprocal<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Reciprocal(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -422,9 +450,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise floor into destination.</summary>
-  public static void Floor<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Floor<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Floor(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise ceiling.</summary>
@@ -435,9 +464,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise ceiling into destination.</summary>
-  public static void Ceiling<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Ceiling<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Ceiling(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise round to nearest integer.</summary>
@@ -448,9 +478,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise round to nearest integer into destination.</summary>
-  public static void Round<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Round<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Round(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise truncation toward zero.</summary>
@@ -461,9 +492,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise truncation toward zero into destination.</summary>
-  public static void Truncate<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Truncate<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Truncate(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -478,9 +510,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise sine into destination.</summary>
-  public static void Sin<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Sin<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Sin(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise cosine.</summary>
@@ -491,9 +524,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise cosine into destination.</summary>
-  public static void Cos<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Cos<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Cos(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise tangent.</summary>
@@ -504,9 +538,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise tangent into destination.</summary>
-  public static void Tan<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Tan<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Tan(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise hyperbolic sine.</summary>
@@ -517,9 +552,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise hyperbolic sine into destination.</summary>
-  public static void Sinh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Sinh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Sinh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise hyperbolic cosine.</summary>
@@ -530,9 +566,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise hyperbolic cosine into destination.</summary>
-  public static void Cosh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Cosh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Cosh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise hyperbolic tangent.</summary>
@@ -543,9 +580,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise hyperbolic tangent into destination.</summary>
-  public static void Tanh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Tanh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Tanh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise arc sine.</summary>
@@ -556,9 +594,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise arc sine into destination.</summary>
-  public static void Asin<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Asin<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Asin(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise arc cosine.</summary>
@@ -569,9 +608,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise arc cosine into destination.</summary>
-  public static void Acos<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Acos<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Acos(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise arc tangent.</summary>
@@ -582,9 +622,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise arc tangent into destination.</summary>
-  public static void Atan<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Atan<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Atan(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise arc tangent of y/x.</summary>
@@ -596,10 +637,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise arc tangent of y/x into destination.</summary>
-  public static void Atan2<T>(scoped in ReadOnlyTensorSpan<T> y, scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Atan2<T>(scoped in ReadOnlyTensorSpan<T> y, scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var yFlat = _GetFlatSpan(y);
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Atan2(yFlat, xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise inverse hyperbolic sine.</summary>
@@ -610,9 +652,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise inverse hyperbolic sine into destination.</summary>
-  public static void Asinh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Asinh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Asinh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise inverse hyperbolic cosine.</summary>
@@ -623,9 +666,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise inverse hyperbolic cosine into destination.</summary>
-  public static void Acosh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Acosh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Acosh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise inverse hyperbolic tangent.</summary>
@@ -636,9 +680,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise inverse hyperbolic tangent into destination.</summary>
-  public static void Atanh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Atanh<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Atanh(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise sin(x * pi).</summary>
@@ -649,9 +694,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise sin(x * pi) into destination.</summary>
-  public static void SinPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> SinPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.SinPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise cos(x * pi).</summary>
@@ -662,9 +708,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise cos(x * pi) into destination.</summary>
-  public static void CosPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> CosPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.CosPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise tan(x * pi).</summary>
@@ -675,9 +722,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise tan(x * pi) into destination.</summary>
-  public static void TanPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> TanPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.TanPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise asin(x) / pi.</summary>
@@ -688,9 +736,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise asin(x) / pi into destination.</summary>
-  public static void AsinPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> AsinPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.AsinPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise acos(x) / pi.</summary>
@@ -701,9 +750,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise acos(x) / pi into destination.</summary>
-  public static void AcosPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> AcosPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.AcosPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise atan(x) / pi.</summary>
@@ -714,9 +764,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise atan(x) / pi into destination.</summary>
-  public static void AtanPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> AtanPi<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.AtanPi(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise atan2(y, x) / pi.</summary>
@@ -728,10 +779,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise atan2(y, x) / pi into destination.</summary>
-  public static void Atan2Pi<T>(scoped in ReadOnlyTensorSpan<T> y, scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Atan2Pi<T>(scoped in ReadOnlyTensorSpan<T> y, scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var yFlat = _GetFlatSpan(y);
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Atan2Pi(yFlat, xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -747,10 +799,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise hypotenuse sqrt(x^2 + y^2) into destination.</summary>
-  public static void Hypot<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Hypot<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Hypot(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise IEEE 754 remainder.</summary>
@@ -762,10 +815,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise IEEE 754 remainder into destination.</summary>
-  public static void Ieee754Remainder<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Ieee754Remainder<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.IEEERemainder(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Copies the sign from y to x element-wise.</summary>
@@ -777,10 +831,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Copies the sign from y to x element-wise into destination.</summary>
-  public static void CopySign<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> sign, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> CopySign<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> sign, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var signFlat = _GetFlatSpan(sign);
     TensorPrimitives.CopySign(xFlat, signFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Converts degrees to radians element-wise.</summary>
@@ -791,9 +846,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Converts degrees to radians element-wise into destination.</summary>
-  public static void DegreesToRadians<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> DegreesToRadians<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.DegreesToRadians(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Converts radians to degrees element-wise.</summary>
@@ -804,9 +860,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Converts radians to degrees element-wise into destination.</summary>
-  public static void RadiansToDegrees<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> RadiansToDegrees<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.RadiansToDegrees(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise integer logarithm base 2.</summary>
@@ -817,11 +874,12 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise integer logarithm base 2 into destination.</summary>
-  public static void ILogB<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<int> destination) {
+  public static ref readonly TensorSpan<int> ILogB<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<int> destination) {
     var xFlat = _GetFlatSpan(x);
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = _ILogB(xFlat[i]);
+    return ref destination;
   }
 
   #endregion
@@ -837,10 +895,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise bitwise AND into destination.</summary>
-  public static void BitwiseAnd<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> BitwiseAnd<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     _BitwiseAndUnconstrained(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise bitwise OR.</summary>
@@ -852,10 +911,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise bitwise OR into destination.</summary>
-  public static void BitwiseOr<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> BitwiseOr<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     _BitwiseOrUnconstrained(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise bitwise XOR.</summary>
@@ -867,10 +927,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise bitwise XOR into destination.</summary>
-  public static void Xor<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Xor<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     _BitwiseXorUnconstrained(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise ones complement.</summary>
@@ -881,9 +942,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise ones complement into destination.</summary>
-  public static void OnesComplement<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> OnesComplement<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     _OnesComplementUnconstrained(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise population count.</summary>
@@ -894,11 +956,12 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise population count into destination.</summary>
-  public static void PopCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> PopCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = _PopCount(xFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Computes element-wise leading zero count.</summary>
@@ -909,11 +972,12 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise leading zero count into destination.</summary>
-  public static void LeadingZeroCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> LeadingZeroCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = _LeadingZeroCount(xFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Computes element-wise trailing zero count.</summary>
@@ -924,11 +988,12 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise trailing zero count into destination.</summary>
-  public static void TrailingZeroCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> TrailingZeroCount<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < xFlat.Length; ++i)
       dest[i] = _TrailingZeroCount(xFlat[i]);
+    return ref destination;
   }
 
   /// <summary>Shifts each element left by the specified amount.</summary>
@@ -939,9 +1004,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Shifts each element left by the specified amount into destination.</summary>
-  public static void ShiftLeft<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> ShiftLeft<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     _ShiftLeftUnconstrained(xFlat, shiftAmount, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Shifts each element right arithmetically by the specified amount.</summary>
@@ -952,9 +1018,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Shifts each element right arithmetically by the specified amount into destination.</summary>
-  public static void ShiftRightArithmetic<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> ShiftRightArithmetic<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     _ShiftRightArithmeticUnconstrained(xFlat, shiftAmount, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Shifts each element right logically by the specified amount.</summary>
@@ -965,9 +1032,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Shifts each element right logically by the specified amount into destination.</summary>
-  public static void ShiftRightLogical<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> ShiftRightLogical<T>(scoped in ReadOnlyTensorSpan<T> x, int shiftAmount, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     _ShiftRightLogicalUnconstrained(xFlat, shiftAmount, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -982,9 +1050,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise sigmoid 1/(1+e^-x) into destination.</summary>
-  public static void Sigmoid<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Sigmoid<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.Sigmoid(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes softmax normalization.</summary>
@@ -995,9 +1064,10 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes softmax normalization into destination.</summary>
-  public static void SoftMax<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> SoftMax<T>(scoped in ReadOnlyTensorSpan<T> x, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     TensorPrimitives.SoftMax(xFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -1005,15 +1075,16 @@ public static partial class Tensor {
   #region Distribution Fill
 
   /// <summary>Fills the tensor with values from a uniform distribution.</summary>
-  public static void FillUniformDistribution<T>(in TensorSpan<T> destination, Random? random = null) {
+  public static ref readonly TensorSpan<T> FillUniformDistribution<T>(in TensorSpan<T> destination, Random? random = null) {
     random ??= Random.Shared;
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < dest.Length; ++i)
       dest[i] = _FromDouble<T>(random.NextDouble());
+    return ref destination;
   }
 
   /// <summary>Fills the tensor with values from a Gaussian normal distribution.</summary>
-  public static void FillGaussianNormalDistribution<T>(in TensorSpan<T> destination, Random? random = null) {
+  public static ref readonly TensorSpan<T> FillGaussianNormalDistribution<T>(in TensorSpan<T> destination, Random? random = null) {
     random ??= Random.Shared;
     var dest = _GetFlatSpan(destination);
     for (var i = 0; i < dest.Length; ++i) {
@@ -1023,6 +1094,7 @@ public static partial class Tensor {
       var z = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
       dest[i] = _FromDouble<T>(z);
     }
+    return ref destination;
   }
 
   #endregion

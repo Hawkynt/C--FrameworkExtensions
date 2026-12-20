@@ -188,7 +188,7 @@ public readonly struct Int128 : IComparable, IComparable<Int128>, IEquatable<Int
   /// <summary>
   /// Returns the number of leading zeros.
   /// </summary>
-  public static int LeadingZeroCount(Int128 value) {
+  public static Int128 LeadingZeroCount(Int128 value) {
     if (value._upper != 0)
       return _LeadingZeroCount(value._upper);
     return 64 + _LeadingZeroCount(value._lower);
@@ -197,7 +197,7 @@ public readonly struct Int128 : IComparable, IComparable<Int128>, IEquatable<Int
   /// <summary>
   /// Returns the number of trailing zeros.
   /// </summary>
-  public static int TrailingZeroCount(Int128 value) {
+  public static Int128 TrailingZeroCount(Int128 value) {
     if (value._lower != 0)
       return _TrailingZeroCount(value._lower);
     return 64 + _TrailingZeroCount(value._upper);
@@ -206,12 +206,12 @@ public readonly struct Int128 : IComparable, IComparable<Int128>, IEquatable<Int
   /// <summary>
   /// Returns the population count (number of bits set).
   /// </summary>
-  public static int PopCount(Int128 value) => _PopCount(value._upper) + _PopCount(value._lower);
+  public static Int128 PopCount(Int128 value) => _PopCount(value._upper) + _PopCount(value._lower);
 
   /// <summary>
   /// Returns the base-2 logarithm of a value.
   /// </summary>
-  public static int Log2(Int128 value) {
+  public static Int128 Log2(Int128 value) {
     ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, Zero);
     return 127 - LeadingZeroCount(value);
   }

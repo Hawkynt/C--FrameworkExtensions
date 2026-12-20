@@ -17,15 +17,19 @@
     <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
     <DebugType>embedded</DebugType>
-    <LangVersion>default</LangVersion>
+    <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <TargetFrameworks>net20;net35;net40;net45;net46;net461;net462;net47;net471;net472;net48;netstandard2.0;netstandard2.1;netcoreapp3.1;net5.0;net6.0;net7.0;net8.0;net9.0</TargetFrameworks>
+    <TargetFrameworks>net20;net35;net40;net45;net46;net461;net462;net47;net471;net472;net48;netstandard2.0;netstandard2.1;netcoreapp3.1;net5.0;net6.0;net7.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <Platforms>AnyCPU;x64;x86</Platforms>
     <PlatformTarget Condition="'$(Platform)' == 'x86'">x86</PlatformTarget>
     <PlatformTarget Condition="'$(Platform)' == 'x64'">x64</PlatformTarget>
     <PlatformTarget Condition="'$(Platform)' == 'AnyCPU'">AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))">
+    <!-- Trim and AOT analyzers on for every framework that has them. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net20' OR '$(TargetFramework)' == 'net35'">
     <NoWarn>$(NoWarn);MSB3270</NoWarn><!-- Suppresses the processor architecture mismatch warning -->
@@ -37,6 +41,74 @@
     <NoWarn>$(NoWarn);CS8500</NoWarn><!-- Pointer to managed type - required for Vector intrinsics -->
     <NoWarn>$(NoWarn);CS3021</NoWarn><!-- CLSCompliant attribute not required when assembly has no CLSCompliant attribute -->
   </PropertyGroup>
+
+  <!--
+    Every asset stays a binary superset of the assets for older frameworks: a library built against
+    an older asset must keep working when its consumer gets a newer one. The generator forwards the
+    polyfilled types a framework now has and keeps the polyfill classes, hidden, where their members
+    moved into the framework; after the build, Backports.CompatibilityCheck fails on any member that
+    is still lost and not explained in BinaryCompatibility.Exceptions.txt.
+    See Backports.SourceGenerators/BinaryCompatibilityGenerator.cs.
+  -->
+  <PropertyGroup>
+    <BackportsBinaryCompatibility>true</BackportsBinaryCompatibility>
+  </PropertyGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="BackportsBinaryCompatibility" />
+    <ProjectReference Include="..\Backports.SourceGenerators\Backports.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      SetTargetFramework="TargetFramework=netstandard2.0"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- The generator reads each source file again as every older framework this one can stand in for compiled it. -->
+  <Target Name="_BackportsReportDefineConstants" DependsOnTargets="AddImplicitDefineConstants" Returns="@(_BackportsDefineConstants)">
+    <ItemGroup>
+      <_BackportsDefineConstants Include="$(TargetFramework)" Symbols="$([System.Text.RegularExpressions.Regex]::Replace('$(DefineConstants)', '\s+', ''))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_BackportsCollectCompatibleSymbols" BeforeTargets="CoreCompile" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_BackportsOlderFramework Include="$(TargetFrameworks)" Exclude="$(TargetFramework)" />
+      <_BackportsOlderFramework Remove="@(_BackportsOlderFramework)" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', '%(Identity)'))" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_BackportsReportDefineConstants" Properties="TargetFramework=%(_BackportsOlderFramework.Identity)" Condition="'@(_BackportsOlderFramework)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_BackportsCompatibleSymbols" />
+    </MSBuild>
+    <WriteLinesToFile File="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" Lines="@(_BackportsCompatibleSymbols->'%(Identity)=%(Symbols)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AdditionalFiles Include="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" />
+      <FileWrites Include="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A forwarded type is only as compatible as the type it now names: the check reads the forward's target from these. -->
+  <Target Name="_BackportsReportReferences" AfterTargets="FindReferenceAssembliesForReferences" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BackportsReferences.txt" Lines="@(ReferencePathWithRefAssemblies->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)BackportsReferences.txt" />
+    </ItemGroup>
+  </Target>
+
+  <!-- After all frameworks are built: no asset may lose what an older asset it can stand in for has. -->
+  <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
+    <PropertyGroup>
+      <_BackportsCheckProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'Backports.CompatibilityCheck', 'Backports.CompatibilityCheck.csproj'))</_BackportsCheckProject>
+      <_BackportsOutputRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(Configuration)'))</_BackportsOutputRoot>
+      <_BackportsIntermediateRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)'))</_BackportsIntermediateRoot>
+      <_BackportsExceptions>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'BinaryCompatibility.Exceptions.txt'))</_BackportsExceptions>
+      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">"$(DOTNET_HOST_PATH)"</_BackportsDotnet>
+      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_BackportsDotnet>
+    </PropertyGroup>
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Restore" Properties="Configuration=Release;_BackportsRestore=true" />
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Build" Properties="Configuration=Release">
+      <Output TaskParameter="TargetOutputs" PropertyName="_BackportsCheckAssembly" />
+    </MSBuild>
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot; &quot;$(_BackportsIntermediateRoot)&quot;" />
+  </Target>
 
   <Import Project="..\VersionSpecificSymbols.Common.prop" />
 
@@ -107,7 +179,8 @@
   <PropertyGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <DefineConstants>$(DefineConstants);OFFICIAL_UNSAFE;OFFICIAL_UNSAFE_NULLREF</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
+  <!-- netcoreapp3.1 and net5.0 ship an Unsafe older than the 6.0 the netstandard assets hand to libraries. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1' OR '$(TargetFramework)' == 'netcoreapp3.1' OR '$(TargetFramework)' == 'net5.0'">
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.0.0" />
   </ItemGroup>
 
@@ -135,6 +208,14 @@
     <DefineConstants>$(DefineConstants);OFFICIAL_HASHCODE</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
+  </ItemGroup>
+  <!--
+    A library built against the netstandard2.0 asset binds HashCode in Microsoft.Bcl.HashCode.dll. Where the
+    framework has HashCode itself, the package is only a facade forwarding to it, but it must still be
+    deployed, or that library cannot find the assembly.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1' OR $(IsNetCore)">
     <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
   </ItemGroup>
   <!-- Native HashCode support in .NET Standard 2.1+ and .NET Core 2.1+ -->
@@ -190,6 +271,15 @@
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="9.0.1" />
   </ItemGroup>
 
+  <!--
+    Libraries built against the netstandard assets bind IAsyncEnumerable and IAsyncDisposable in
+    Microsoft.Bcl.AsyncInterfaces.dll; on .NET Core the package resolves to a facade forwarding to the
+    framework's types, which keeps those libraries compiling and running, and their types the host's.
+  -->
+  <ItemGroup Condition="$(IsNetCore)">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="9.0.1" />
+  </ItemGroup>
+
   <!-- System.Text.Json - Provides JsonSerializer for JSON serialization/deserialization -->
   <!-- Official package available for net462+, netstandard2.0+ -->
   <!-- Polyfill provides JsonSerializer for net20-net461 -->
@@ -210,6 +300,20 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net461' OR '$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net47' OR '$(TargetFramework)' == 'net471' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <PackageReference Include="System.Collections.Immutable" Version="9.0.1" />
   </ItemGroup>
+  <!--
+    A library built against the netstandard assets references System.Text.Json and
+    System.Collections.Immutable 9.0; .NET Core before 9 ships older copies of both, which neither
+    compile against such a library (CS1705) nor load for it. These assets take the very same package,
+    and with it FrozenDictionary/FrozenSet, so they are one type with the netstandard assets'.
+  -->
+  <PropertyGroup Condition="($(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('9.0')))) &lt; 0)">
+    <DefineConstants>$(DefineConstants);OFFICIAL_SYSTEM_TEXT_JSON;OFFICIAL_IMMUTABLE_COLLECTIONS;OFFICIAL_FROZEN_COLLECTIONS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="($(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('9.0')))) &lt; 0)">
+    <PackageReference Include="System.Text.Json" Version="9.0.1" />
+    <PackageReference Include="System.Collections.Immutable" Version="9.0.1" />
+  </ItemGroup>
+
   <!-- Native immutable collections support in .NET Core 2.0+ -->
   <PropertyGroup Condition="$(IsNetCore) AND $([System.Version]::Parse('$(NetCoreVersion)').CompareTo($([System.Version]::Parse('2.0')))) &gt;= 0">
     <DefineConstants>$(DefineConstants);OFFICIAL_IMMUTABLE_COLLECTIONS</DefineConstants>

@@ -35,7 +35,7 @@ public static partial class MemoryExtensionsPolyfills {
     /// <param name="value">The value to count.</param>
     /// <returns>The number of times <paramref name="value"/> was found in the span.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Count(T value) => ((ReadOnlySpan<T>)@this).Count(value);
+    public int Count(T value) => MemoryExtensionsPolyfills.Count((ReadOnlySpan<T>)@this, value);
 
   }
 

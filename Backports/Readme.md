@@ -30,6 +30,21 @@ The package uses conditional compilation (`#if` directives) and MSBuild target f
 
 All polyfills live under the **original namespace** of the type they replace, so consuming code requires no extra `using` directives and compiles identically across all targets.
 
+### Libraries built for another target framework
+
+An application gets the Backports asset of its own target framework, while a library it references may have been built against an older one — a `netstandard2.0` library in a `net10.0` application, or a `net45` library in a `net48` one. Every asset therefore stays a binary superset of each older asset it can stand in for:
+
+- a polyfilled type the newer framework (or an official package) provides is **type-forwarded** to it, so `System.Index` from the library and `System.Index` from the application are the same type;
+- a polyfill member that moved into the framework stays in its polyfill class as a hidden static method, so calls compiled against the older asset still bind — code compiled against the newer asset binds to the framework member, as before;
+- a polyfill of a type that gets forwarded on a newer framework has the very signatures of the real type (a `FrozenDictionary` indexer returns `ref readonly TValue`, `Span<T>.GetEnumerator()` a `Span<T>.Enumerator`), so a call compiled against the polyfill binds to the real type too;
+- an official package an older asset hands to such a library stays a dependency of the newer assets — as a facade forwarding to the framework where the framework has the type — and .NET Core before 9 gets the same `System.Text.Json` and `System.Collections.Immutable` as the .NET Standard assets, whose versions the library references.
+
+A source generator (`Backports.SourceGenerators`) produces the forwards and hidden members while building; after the build, `Backports.CompatibilityCheck` fails if any asset lacks a public member an older compatible asset has, or if a forwarded type's real counterpart has a polyfill member with another signature. The few that cannot exist are listed with their reason in [`BinaryCompatibility.Exceptions.txt`](https://github.com/Hawkynt/C--FrameworkExtensions/blob/main/Backports/BinaryCompatibility.Exceptions.txt).
+
+One limit stays: a member the framework's own type lacks altogether cannot be added to it. A library built against an older asset that calls such a member — say `HashSet<T>(int capacity)`, polyfilled on .NET Framework 2.0, missing from the .NET Framework 3.5 `HashSet<T>` — fails on that newer framework. The build lists every such member in `obj/<Configuration>/BinaryCompatibility.Unreachable.txt`.
+
+`Tests/Backports.MixAndMatch` checks all of this end to end: it compiles libraries against the assets of older frameworks, runs them in applications on newer ones, hands `Index`, `Range`, `ValueTuple`, `ReadOnlySpan<T>`, `ValueTask<T>`, `ImmutableArray<T>`, `IAsyncEnumerable<T>` and `HashCode` from one library to another and checks every side sees the same runtime type.
+
 ## Supported Target Frameworks
 
 | Target Framework     | TFM              | Notes                                                              |
@@ -80,15 +95,15 @@ __Active Packages:__
 - __System.Memory__ - Provides `Span<T>`, `ReadOnlySpan<T>`, `Memory<T>`, and `MemoryMarshal` (.NET Framework 4.5+, .NET Standard 2.0)
 - __System.Buffers__ - Provides `ArrayPool<T>` (.NET Framework 4.5+, .NET Standard 2.0)
 - __System.ValueTuple__ - Provides `ValueTuple` types (.NET Framework 4.0+)
-- __System.Runtime.CompilerServices.Unsafe__ - Provides the `Unsafe` class (.NET Framework 4.5+, .NET Standard 1.0+)
+- __System.Runtime.CompilerServices.Unsafe__ - Provides the `Unsafe` class (.NET Framework 4.5+, .NET Standard 1.0+, and .NET Core 3.1 and .NET 5, whose own copy is older)
 - __System.Numerics.Vectors__ - Provides `Vector` types (.NET Framework 4.5+, .NET Standard 2.0)
 - __System.Numerics.Tensors__ - Provides `Tensor<T>`, `TensorSpan<T>`, `TensorPrimitives` and related tensor types (.NET 9.0+; polyfill for earlier versions)
 - __System.Threading.Tasks.Extensions__ - Provides `ValueTask` (.NET Framework 4.5+, .NET Standard 2.0)
-- __Microsoft.Bcl.HashCode__ - Provides `HashCode` (.NET Framework 4.6.1+, .NET Standard 2.0)
-- __Microsoft.Bcl.AsyncInterfaces__ - Provides `IAsyncEnumerable<T>`, `IAsyncDisposable` and related async interfaces (.NET Framework 4.6.1+, .NET Standard 2.0)
+- __Microsoft.Bcl.HashCode__ - Provides `HashCode` (.NET Framework 4.6.1+, .NET Standard 2.0; a facade forwarding to the framework on .NET Standard 2.1 and .NET Core, for libraries built against .NET Standard 2.0)
+- __Microsoft.Bcl.AsyncInterfaces__ - Provides `IAsyncEnumerable<T>`, `IAsyncDisposable` and related async interfaces (.NET Framework 4.6.1+, .NET Standard 2.0; a facade forwarding to the framework on .NET Core, for libraries built against .NET Standard)
 - __System.Runtime.InteropServices.RuntimeInformation__ - Provides `RuntimeInformation`, `OSPlatform`, `Architecture` (.NET Framework 4.5+)
-- __System.Collections.Immutable__ - Provides `ImmutableArray<T>`, `ImmutableDictionary<TKey,TValue>`, and other immutable collections (.NET Framework 4.6.1+, .NET Standard 2.0)
-- __System.Text.Json__ - Provides `JsonSerializer`, `JsonDocument`, `Utf8JsonReader/Writer` and related JSON types (.NET Framework 4.6.2+, .NET Standard 2.0)
+- __System.Collections.Immutable__ - Provides `ImmutableArray<T>`, `ImmutableDictionary<TKey,TValue>`, and other immutable collections (.NET Framework 4.6.1+, .NET Standard 2.0, and .NET Core 3.1 to .NET 8, whose own copy is older; `FrozenDictionary`/`FrozenSet` come from it there too)
+- __System.Text.Json__ - Provides `JsonSerializer`, `JsonDocument`, `Utf8JsonReader/Writer` and related JSON types (.NET Framework 4.6.2+, .NET Standard 2.0, and .NET Core 3.1 to .NET 8, whose own copy is older)
 - __System.IO.Hashing__ - Provides `Crc32`, `Crc64`, `XxHash32`, `XxHash64`, `XxHash128` (.NET Framework 4.6.2+, .NET Standard 2.0)
 
 __Deprecated Packages (still included for compatibility):__
@@ -164,6 +179,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [IValueTaskSource](https://learn.microsoft.com/dotnet/api/system.threading.tasks.sources.ivaluetasksource)
   - [IValueTaskSource](https://learn.microsoft.com/dotnet/api/system.threading.tasks.sources.ivaluetasksource-1)&lt;TResult&gt;
 
+- System.Windows.Input
+  - [ICommand](https://learn.microsoft.com/dotnet/api/system.windows.input.icommand)
+
+- System.ComponentModel
+  - [INotifyDataErrorInfo](https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifydataerrorinfo) (with [DataErrorsChangedEventArgs](https://learn.microsoft.com/dotnet/api/system.componentmodel.dataerrorschangedeventargs))
+
 ### Types
 
 - System
@@ -205,6 +226,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [ReadOnlySequenceSegment](https://learn.microsoft.com/dotnet/api/system.buffers.readonlysequencesegment-1)&lt;T&gt;
   - [SequenceReader](https://learn.microsoft.com/dotnet/api/system.buffers.sequencereader-1)&lt;T&gt;
   - [SearchValues](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues-1)&lt;T&gt;
+
+- System.Buffers.Binary
+  - [BinaryPrimitives](https://learn.microsoft.com/dotnet/api/system.buffers.binary.binaryprimitives)
 
 - System.Collections.Concurrent
   - [ConcurrentBag](https://learn.microsoft.com/dotnet/api/system.collections.concurrent.concurrentbag-1)&lt;T&gt;
@@ -328,6 +352,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [NativeMemory](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativememory)
   - [OSPlatform](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.osplatform)
   - [RuntimeInformation](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.runtimeinformation)
+  - [NativeLibrary](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativelibrary)
+  - [DllImportSearchPath](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.dllimportsearchpath)
 
 - System.Runtime.ExceptionServices
   - [ExceptionDispatchInfo](https://learn.microsoft.com/dotnet/api/system.runtime.exceptionservices.exceptiondispatchinfo)
@@ -617,6 +643,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string [ToHexString](https://learn.microsoft.com/dotnet/api/system.convert.tohexstring)(ReadOnlySpan&lt;byte&gt; bytes)
   - byte[] [FromHexString](https://learn.microsoft.com/dotnet/api/system.convert.fromhexstring)(string s)
   - byte[] [FromHexString](https://learn.microsoft.com/dotnet/api/system.convert.fromhexstring)(ReadOnlySpan&lt;char&gt; chars)
+  - string [ToBase64String](https://learn.microsoft.com/dotnet/api/system.convert.tobase64string#system-convert-tobase64string%28system-readonlyspan%28%28system-byte%29%29-system-base64formattingoptions%29)(ReadOnlySpan&lt;byte&gt; bytes, Base64FormattingOptions options = Base64FormattingOptions.None)
 
 - System.Guid
   - Guid [CreateVersion7](https://learn.microsoft.com/dotnet/api/system.guid.createversion7#system-guid-createversion7)()
@@ -637,6 +664,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - Task [WriteAllTextAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealltextasync)(string path, string? contents, Encoding encoding, CancellationToken cancellationToken = default)
   - Task [WriteAllLinesAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealllinesasync)(string path, IEnumerable&lt;string&gt; contents, CancellationToken cancellationToken = default)
   - Task [WriteAllLinesAsync](https://learn.microsoft.com/dotnet/api/system.io.file.writealllinesasync)(string path, IEnumerable&lt;string&gt; contents, Encoding encoding, CancellationToken cancellationToken = default)
+  - void [Move](https://learn.microsoft.com/dotnet/api/system.io.file.move#system-io-file-move%28system-string-system-string-system-boolean%29)(string sourceFileName, string destFileName, bool overwrite)
 
 - System.IO.Path
   - string [Join](https://learn.microsoft.com/dotnet/api/system.io.path.join#system-io-path-join%28system-string-system-string%29)(string path1, string path2)
@@ -717,6 +745,25 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - int [GetInt32](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getint32#system-security-cryptography-randomnumbergenerator-getint32%28system-int32-system-int32%29)(int fromInclusive, int toExclusive)
   - void [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-byte%5B%5D%29)(byte[] data)
   - void [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-byte%5B%5D-system-int32-system-int32%29)(byte[] data, int offset, int count)
+  - byte[] [GetBytes](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes#system-security-cryptography-randomnumbergenerator-getbytes%28system-int32%29)(int count)
+
+- System.Runtime.InteropServices.Marshal
+  - string? [PtrToStringUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.ptrtostringutf8)(IntPtr ptr)
+  - string [PtrToStringUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.ptrtostringutf8)(IntPtr ptr, int byteLen)
+  - IntPtr [StringToCoTaskMemUTF8](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.stringtocotaskmemutf8)(string? s)
+  - int [SizeOf](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.marshal.sizeof)&lt;T&gt;() and SizeOf&lt;T&gt;(T structure)
+
+- System.Runtime.InteropServices.NativeMemory
+  - void* [Alloc](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.nativememory.alloc#system-runtime-interopservices-nativememory-alloc%28system-uintptr-system-uintptr%29)(nuint elementCount, nuint elementSize) and AllocZeroed(nuint elementCount, nuint elementSize)
+
+- System.Text.Encoding
+  - Encoding [Latin1](https://learn.microsoft.com/dotnet/api/system.text.encoding.latin1)
+
+- System.Threading.Tasks.ValueTask
+  - ValueTask [FromException](https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask.fromexception)(Exception exception), FromException&lt;TResult&gt;, FromCanceled, FromResult&lt;TResult&gt; and CompletedTask
+
+- System.Globalization.StringInfo
+  - int [GetNextTextElementLength](https://learn.microsoft.com/dotnet/api/system.globalization.stringinfo.getnexttextelementlength)(string str, int index = 0)
 
 - System.Security.Cryptography.SHA256
   - byte[] [HashData](https://learn.microsoft.com/dotnet/api/system.security.cryptography.sha256.hashdata#system-security-cryptography-sha256-hashdata%28system-byte%5B%5D%29)(byte[] source)
@@ -968,6 +1015,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - TValue? [GetValueOrDefault](https://learn.microsoft.com/dotnet/api/system.collections.generic.collectionextensions.getvalueordefault)&lt;TKey, TValue&gt;(this IReadOnlyDictionary&lt;TKey, TValue&gt; @this, TKey key)
   - TValue [GetValueOrDefault](https://learn.microsoft.com/dotnet/api/system.collections.generic.collectionextensions.getvalueordefault)&lt;TKey, TValue&gt;(this IReadOnlyDictionary&lt;TKey, TValue&gt; @this, TKey key, TValue defaultValue)
   - bool [TryAdd](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.tryadd)&lt;TKey, TValue&gt;(this Dictionary&lt;TKey, TValue&gt; @this, TKey key, TValue value)
+  - bool [Remove](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2.remove#system-collections-generic-dictionary-2-remove%28-0-1@%29)&lt;TKey, TValue&gt;(this Dictionary&lt;TKey, TValue&gt; @this, TKey key, out TValue value)
 
 - System.Collections.Generic.HashSet
   - int [EnsureCapacity](https://learn.microsoft.com/dotnet/api/system.collections.generic.hashset-1.ensurecapacity)&lt;T&gt;(this HashSet&lt;T&gt; @this, int capacity)
@@ -1025,6 +1073,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string[] [GetNames](https://learn.microsoft.com/dotnet/api/system.enum.getnames)&lt;T&gt;()
   - string? [GetName](https://learn.microsoft.com/dotnet/api/system.enum.getname)&lt;T&gt;(T value)
   - bool [IsDefined](https://learn.microsoft.com/dotnet/api/system.enum.isdefined)&lt;T&gt;(T value)
+  - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string%29)&lt;TEnum&gt;(string value)
+  - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string-system-boolean%29)&lt;TEnum&gt;(string value, bool ignoreCase)
 
 - System.IO.DirectoryInfo
   - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos)(this DirectoryInfo @this)
@@ -1314,6 +1364,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.RuntimeServices.CompilerServices.RuntimeHelpers
   - T[] [GetSubArray](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.getsubarray)&lt;T&gt;(T[] array, Range range)
   - int [OffsetToStringData](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.offsettostringdata)
+  - void [InitializeArray](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.runtimehelpers.initializearray)(Array array, RuntimeFieldHandle fldHandle) (compiler use, forwards to the framework)
 
 - System.Text.StringBuilder
   - void [Clear](https://learn.microsoft.com/dotnet/api/system.text.stringbuilder.clear#system-text-stringbuilder-clear)(this StringBuilder @this)
@@ -1330,6 +1381,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - void [CancelAfter](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancelafter#system-threading-cancellationtokensource-cancelafter%28system-int32%29)(this CancellationTokenSource @this, int millisecondsDelay)
   - void [CancelAfter](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancelafter#system-threading-cancellationtokensource-cancelafter%28system-timespan%29)(this CancellationTokenSource @this, TimeSpan delay)
 
+- System.Threading.CancellationToken
+  - CancellationTokenRegistration [Register](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.register#system-threading-cancellationtoken-register%28system-action%28%28system-object-system-threading-cancellationtoken%29%29-system-object%29)(this CancellationToken @this, Action&lt;object?, CancellationToken&gt; callback, object? state)
+
+- System.Runtime.CompilerServices.ConditionalWeakTable
+  - void [AddOrUpdate](https://learn.microsoft.com/dotnet/api/system.runtime.compilerservices.conditionalweaktable-2.addorupdate)&lt;TKey, TValue&gt;(this ConditionalWeakTable&lt;TKey, TValue&gt; @this, TKey key, TValue value)
+
 - System.Threading.WaitHandle
   - void [Dispose](https://learn.microsoft.com/dotnet/api/system.threading.waithandle.dispose#system-threading-waithandle-dispose)(this WaitHandle @this)
 
@@ -1340,6 +1397,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-timespan%29)(this Task @this, TimeSpan timeout)
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-threading-cancellationtoken%29)(this Task @this, CancellationToken cancellationToken)
   - Task [WaitAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.waitasync#system-threading-tasks-task-waitasync%28system-timespan-system-threading-cancellationtoken%29)(this Task @this, TimeSpan timeout, CancellationToken cancellationToken)
+  - bool [IsCompletedSuccessfully](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.iscompletedsuccessfully) (property)
 
 - System.Threading.Tasks.TaskCompletionSource
   - bool [TrySetCanceled](https://learn.microsoft.com/dotnet/api/system.threading.tasks.taskcompletionsource-1.trysetcanceled#system-threading-tasks-taskcompletionsource-1-trysetcanceled%28system-threading-cancellationtoken%29)&lt;TResult&gt;(this TaskCompletionSource&lt;TResult&gt; @this, CancellationToken cancellationToken)
@@ -1749,7 +1807,7 @@ Add the package, then use the members catalogued above — they are extension me
 
 <!-- API:BEGIN generated by Hawkynt/RepositoryTemplate/package-readme — edit the XML docs in source, not here -->
 
-Every public and protected member of all 30 types, generated from the built assembly and its XML documentation, is in [REFERENCE.md](https://github.com/Hawkynt/C--FrameworkExtensions/blob/main/Backports/REFERENCE.md).
+Every public and protected member of all 26 types, generated from the built assembly and its XML documentation, is in [REFERENCE.md](https://github.com/Hawkynt/C--FrameworkExtensions/blob/main/Backports/REFERENCE.md).
 
 <!-- API:END -->
 

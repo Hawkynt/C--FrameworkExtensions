@@ -318,10 +318,14 @@ public sealed class ImmutableSortedDictionary<TKey, TValue> : IImmutableDictiona
     }
 
     /// <inheritdoc />
-    public ICollection<TKey> Keys => this._dictionary.Keys;
+    public IEnumerable<TKey> Keys => this._dictionary.Keys;
+
+    ICollection<TKey> IDictionary<TKey, TValue>.Keys => this._dictionary.Keys;
 
     /// <inheritdoc />
-    public ICollection<TValue> Values => this._dictionary.Values;
+    public IEnumerable<TValue> Values => this._dictionary.Values;
+
+    ICollection<TValue> IDictionary<TKey, TValue>.Values => this._dictionary.Values;
 
     /// <inheritdoc />
     public int Count => this._dictionary.Count;
@@ -397,7 +401,9 @@ public sealed class ImmutableSortedDictionary<TKey, TValue> : IImmutableDictiona
     public bool TryGetValue(TKey key, out TValue value) => this._dictionary.TryGetValue(key, out value);
 
     /// <inheritdoc />
-    public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => this._dictionary.GetEnumerator();
+    public ImmutableSortedDictionary<TKey, TValue>.Enumerator GetEnumerator() => new(this._dictionary.GetEnumerator());
+
+    IEnumerator<KeyValuePair<TKey, TValue>> IEnumerable<KeyValuePair<TKey, TValue>>.GetEnumerator() => this._dictionary.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => this._dictionary.GetEnumerator();
 

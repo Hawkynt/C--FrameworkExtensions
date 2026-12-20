@@ -26,9 +26,9 @@ namespace System.Numerics.Tensors;
 public interface ITensor<TSelf, T> : IReadOnlyTensor<TSelf, T>
   where TSelf : ITensor<TSelf, T> {
 
-  /// <summary>Gets or sets the element at the specified indices.</summary>
+  /// <summary>Gets a reference to the element at the specified indices.</summary>
   /// <param name="indices">The indices for each dimension.</param>
-  new T this[params ReadOnlySpan<nint> indices] { get; set; }
+  new ref T this[params ReadOnlySpan<nint> indices] { get; }
 
   /// <summary>Sets the value at the specified indices.</summary>
   /// <param name="value">The value to set.</param>

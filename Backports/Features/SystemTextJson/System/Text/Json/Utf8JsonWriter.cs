@@ -45,7 +45,7 @@ public sealed class Utf8JsonWriter : IDisposable {
   /// <summary>
   /// Gets the total number of bytes written and buffered by the <see cref="Utf8JsonWriter"/> so far.
   /// </summary>
-  public long BytesPending => this._buffer.Length;
+  public int BytesPending => (int)this._buffer.Length;
 
   /// <summary>
   /// Gets the current depth of the writer.
@@ -89,6 +89,17 @@ public sealed class Utf8JsonWriter : IDisposable {
   }
 
   /// <summary>
+  /// Writes a property name followed by the beginning of a JSON object.
+  /// </summary>
+  /// <param name="propertyName">The name of the property.</param>
+  public void WriteStartObject(string propertyName) {
+    this.WritePropertyName(propertyName);
+    this._buffer.Append('{');
+    ++this._depth;
+    this._needsComma = false;
+  }
+
+  /// <summary>
   /// Writes the end of a JSON object.
   /// </summary>
   public void WriteEndObject() {
@@ -104,6 +115,17 @@ public sealed class Utf8JsonWriter : IDisposable {
   public void WriteStartArray() {
     this._WriteCommaIfNeeded();
     this._WriteIndent();
+    this._buffer.Append('[');
+    ++this._depth;
+    this._needsComma = false;
+  }
+
+  /// <summary>
+  /// Writes a property name followed by the beginning of a JSON array.
+  /// </summary>
+  /// <param name="propertyName">The name of the property.</param>
+  public void WriteStartArray(string propertyName) {
+    this.WritePropertyName(propertyName);
     this._buffer.Append('[');
     ++this._depth;
     this._needsComma = false;
@@ -177,6 +199,16 @@ public sealed class Utf8JsonWriter : IDisposable {
   }
 
   /// <summary>
+  /// Writes a single-precision value, as the shortest text that reads back to the same value.
+  /// </summary>
+  /// <param name="value">The value to write.</param>
+  public void WriteNumberValue(float value) {
+    this._WriteCommaIfNeeded();
+    this._buffer.Append(value.ToString("R", CultureInfo.InvariantCulture));
+    this._needsComma = true;
+  }
+
+  /// <summary>
   /// Writes a decimal value.
   /// </summary>
   /// <param name="value">The value to write.</param>
@@ -241,6 +273,16 @@ public sealed class Utf8JsonWriter : IDisposable {
   /// <param name="propertyName">The name of the property.</param>
   /// <param name="value">The value to write.</param>
   public void WriteNumber(string propertyName, double value) {
+    this.WritePropertyName(propertyName);
+    this.WriteNumberValue(value);
+  }
+
+  /// <summary>
+  /// Writes a single-precision property.
+  /// </summary>
+  /// <param name="propertyName">The name of the property.</param>
+  /// <param name="value">The value to write.</param>
+  public void WriteNumber(string propertyName, float value) {
     this.WritePropertyName(propertyName);
     this.WriteNumberValue(value);
   }

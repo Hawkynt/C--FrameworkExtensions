@@ -45,7 +45,7 @@ public interface IReadOnlyTensor<TSelf, T> : IEnumerable<T>
 
   /// <summary>Gets the element at the specified indices.</summary>
   /// <param name="indices">The indices for each dimension.</param>
-  T this[params ReadOnlySpan<nint> indices] { get; }
+  ref readonly T this[params ReadOnlySpan<nint> indices] { get; }
 
   /// <summary>Copies the contents of this tensor to a destination span.</summary>
   /// <param name="destination">The destination span.</param>

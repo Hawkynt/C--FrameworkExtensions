@@ -494,7 +494,9 @@ public sealed class ImmutableSortedSet<T> : IImmutableSet<T>, ISet<T>, IList<T>,
     public IEnumerable<T> Reverse() => this._set.Reverse();
 
     /// <inheritdoc />
-    public IEnumerator<T> GetEnumerator() => this._set.GetEnumerator();
+    public ImmutableSortedSet<T>.Enumerator GetEnumerator() => new(((IEnumerable<T>)this._set).GetEnumerator());
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() => this._set.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => this._set.GetEnumerator();
 

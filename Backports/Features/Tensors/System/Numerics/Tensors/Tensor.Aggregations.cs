@@ -155,10 +155,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise minimum of two tensors into destination.</summary>
-  public static void Min<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Min<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Min(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise maximum of two tensors.</summary>
@@ -170,10 +171,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise maximum of two tensors into destination.</summary>
-  public static void Max<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Max<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.Max(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise minimum magnitude of two tensors.</summary>
@@ -185,10 +187,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise minimum magnitude of two tensors into destination.</summary>
-  public static void MinMagnitude<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> MinMagnitude<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.MinMagnitude(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   /// <summary>Computes element-wise maximum magnitude of two tensors.</summary>
@@ -200,10 +203,11 @@ public static partial class Tensor {
   }
 
   /// <summary>Computes element-wise maximum magnitude of two tensors into destination.</summary>
-  public static void MaxMagnitude<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> MaxMagnitude<T>(scoped in ReadOnlyTensorSpan<T> x, scoped in ReadOnlyTensorSpan<T> y, in TensorSpan<T> destination) {
     var xFlat = _GetFlatSpan(x);
     var yFlat = _GetFlatSpan(y);
     TensorPrimitives.MaxMagnitude(xFlat, yFlat, _GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion

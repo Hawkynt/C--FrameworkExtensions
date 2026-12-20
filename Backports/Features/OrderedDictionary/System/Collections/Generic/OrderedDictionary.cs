@@ -632,12 +632,33 @@ public class OrderedDictionary<TKey, TValue> :
     /// <summary>
     /// Returns an enumerator that iterates through the keys.
     /// </summary>
-    public IEnumerator<TKey> GetEnumerator() {
-      foreach (var kvp in this._dictionary._list)
-        yield return kvp.Key;
-    }
+    public Enumerator GetEnumerator() => new(this._dictionary._list);
+
+    IEnumerator<TKey> IEnumerable<TKey>.GetEnumerator() => this.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+    /// <summary>
+    /// Enumerates the elements of a <see cref="KeyCollection"/>.
+    /// </summary>
+    public struct Enumerator : IEnumerator<TKey> {
+      private List<KeyValuePair<TKey, TValue>>.Enumerator _enumerator;
+
+      internal Enumerator(List<KeyValuePair<TKey, TValue>> list) => this._enumerator = list.GetEnumerator();
+
+      /// <inheritdoc/>
+      public readonly TKey Current => this._enumerator.Current.Key;
+      readonly object? IEnumerator.Current => this.Current;
+
+      /// <inheritdoc/>
+      public bool MoveNext() => this._enumerator.MoveNext();
+
+      /// <inheritdoc/>
+      void IEnumerator.Reset() => ((IEnumerator)this._enumerator).Reset();
+
+      /// <inheritdoc/>
+      public void Dispose() => this._enumerator.Dispose();
+    }
 
     void ICollection<TKey>.Add(TKey item) => throw new NotSupportedException("Collection is read-only.");
     bool ICollection<TKey>.Remove(TKey item) => throw new NotSupportedException("Collection is read-only.");
@@ -719,12 +740,33 @@ public class OrderedDictionary<TKey, TValue> :
     /// <summary>
     /// Returns an enumerator that iterates through the values.
     /// </summary>
-    public IEnumerator<TValue> GetEnumerator() {
-      foreach (var kvp in this._dictionary._list)
-        yield return kvp.Value;
-    }
+    public Enumerator GetEnumerator() => new(this._dictionary._list);
+
+    IEnumerator<TValue> IEnumerable<TValue>.GetEnumerator() => this.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+    /// <summary>
+    /// Enumerates the elements of a <see cref="ValueCollection"/>.
+    /// </summary>
+    public struct Enumerator : IEnumerator<TValue> {
+      private List<KeyValuePair<TKey, TValue>>.Enumerator _enumerator;
+
+      internal Enumerator(List<KeyValuePair<TKey, TValue>> list) => this._enumerator = list.GetEnumerator();
+
+      /// <inheritdoc/>
+      public readonly TValue Current => this._enumerator.Current.Value;
+      readonly object? IEnumerator.Current => this.Current;
+
+      /// <inheritdoc/>
+      public bool MoveNext() => this._enumerator.MoveNext();
+
+      /// <inheritdoc/>
+      void IEnumerator.Reset() => ((IEnumerator)this._enumerator).Reset();
+
+      /// <inheritdoc/>
+      public void Dispose() => this._enumerator.Dispose();
+    }
 
     void ICollection<TValue>.Add(TValue item) => throw new NotSupportedException("Cannot add to value collection directly.");
     bool ICollection<TValue>.Remove(TValue item) => throw new NotSupportedException("Cannot remove from value collection directly.");

@@ -430,7 +430,9 @@ public sealed class ImmutableHashSet<T> : IImmutableSet<T>, ISet<T>, ICollection
     }
 
     /// <inheritdoc />
-    public IEnumerator<T> GetEnumerator() => ((IEnumerable<T>)this._set).GetEnumerator();
+    public ImmutableHashSet<T>.Enumerator GetEnumerator() => new(((IEnumerable<T>)this._set).GetEnumerator());
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() => ((IEnumerable<T>)this._set).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)this._set).GetEnumerator();
 

@@ -241,8 +241,8 @@ public sealed partial class Tensor<T> : IEnumerable<T> {
   /// <summary>Gets the slices that exist within the specified dimension.</summary>
   /// <param name="dimension">The dimension index.</param>
   /// <returns>A dimension span for iterating through slices along the specified dimension.</returns>
-  public ReadOnlyTensorDimensionSpan<T> GetDimensionSpan(int dimension)
-    => this.AsReadOnlyTensorSpan().GetDimensionSpan(dimension);
+  public TensorDimensionSpan<T> GetDimensionSpan(int dimension)
+    => this.AsTensorSpan().GetDimensionSpan(dimension);
 
   /// <summary>Gets a span at the specified indices.</summary>
   public Span<T> GetSpan(scoped ReadOnlySpan<nint> indices, int count) {
@@ -313,15 +313,44 @@ public sealed partial class Tensor<T> : IEnumerable<T> {
     return Tensor.Create(dense, this._lengths);
   }
 
-  /// <inheritdoc/>
-  public IEnumerator<T> GetEnumerator() {
-    var length = (int)this.FlattenedLength;
-    for (var i = 0; i < length; ++i)
-      yield return this._data[this._start + i];
-  }
+  /// <summary>Returns an enumerator over the elements, as the framework's own tensor does.</summary>
+  public Enumerator GetEnumerator() => new(this._data, this._start, (int)this.FlattenedLength);
+
+  IEnumerator<T> IEnumerable<T>.GetEnumerator() => this.GetEnumerator();
 
   /// <inheritdoc/>
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+  /// <summary>Enumerates the elements of a <see cref="Tensor{T}"/>.</summary>
+  public struct Enumerator : IEnumerator<T> {
+    private readonly T[] _data;
+    private readonly int _start;
+    private readonly int _length;
+    private int _index;
+
+    internal Enumerator(T[] data, int start, int length) {
+      this._data = data;
+      this._start = start;
+      this._length = length;
+      this._index = -1;
+    }
+
+    /// <summary>Gets a reference to the element at the current position.</summary>
+    public readonly ref T Current => ref this._data[this._start + this._index];
+
+    readonly T IEnumerator<T>.Current => this.Current;
+
+    readonly object? IEnumerator.Current => this.Current;
+
+    /// <summary>Advances to the next element.</summary>
+    public bool MoveNext() => ++this._index < this._length;
+
+    /// <summary>Resets the enumerator to its initial position.</summary>
+    public void Reset() => this._index = -1;
+
+    /// <inheritdoc/>
+    public readonly void Dispose() { }
+  }
 
   /// <inheritdoc/>
   public override string ToString() => this.ToString([]);

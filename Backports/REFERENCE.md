@@ -9,7 +9,7 @@
 
 ### Namespace `System`
 
-[`ArrayPolyfills`](#arraypolyfills) · [`BitConverterPolyfills`](#bitconverterpolyfills) · [`ConvertPolyfills`](#convertpolyfills) · [`DateTimePolyfills`](#datetimepolyfills) · [`DoublePolyfills`](#doublepolyfills) · [`HalfPolyfills`](#halfpolyfills) · [`RandomPolyfills`](#randompolyfills) · [`SinglePolyfills`](#singlepolyfills) · [`StringPolyfills`](#stringpolyfills)
+[`ArrayPolyfills`](#arraypolyfills) · [`BitConverterPolyfills`](#bitconverterpolyfills) · [`ConvertPolyfills`](#convertpolyfills) · [`DateTimePolyfills`](#datetimepolyfills) · [`DoublePolyfills`](#doublepolyfills) · [`HalfPolyfills`](#halfpolyfills) · [`SinglePolyfills`](#singlepolyfills) · [`StringPolyfills`](#stringpolyfills)
 
 #### `ArrayPolyfills`
 
@@ -47,14 +47,6 @@ _No public or protected members._
 | --- | --- | --- |
 | `Clamp` | `static Half Clamp(Half value, Half min, Half max)` | Returns value clamped to the inclusive range of min and max. |
 
-#### `RandomPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `GetHexString` | `static string GetHexString(this Random @this, int length, bool lowercase = false)` | Creates a string filled with random hexadecimal characters. |
-| `GetHexString` | `static void GetHexString(this Random @this, Span<char> destination, bool lowercase = false)` | Fills the specified span with random hexadecimal characters. |
-| `GetString` | `static string GetString(this Random @this, ReadOnlySpan<char> choices, int length)` | Creates a string filled with random characters chosen from the specified set of choices. |
-
 #### `SinglePolyfills`
 
 _No public or protected members._
@@ -67,7 +59,7 @@ _No public or protected members._
 
 ### Namespace `System.Collections.Generic`
 
-[`ListPolyfills`](#listpolyfills) · [`PriorityQueuePolyfills`](#priorityqueuepolyfills)
+[`ListPolyfills`](#listpolyfills)
 
 #### `ListPolyfills`
 
@@ -76,12 +68,6 @@ _No public or protected members._
 | `AddRange` | `static void AddRange<T>(this List<T> @this, ReadOnlySpan<T> source)` | Adds the elements of the specified span to the end of the `List`. |
 | `CopyTo` | `static void CopyTo<T>(this List<T> @this, Span<T> destination)` | Copies the elements of the `List` to a span. |
 | `InsertRange` | `static void InsertRange<T>(this List<T> @this, int index, ReadOnlySpan<T> source)` | Inserts the elements of a span into the `List` at the specified index. |
-
-#### `PriorityQueuePolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `get_Capacity` | `static int get_Capacity<TElement, TPriority>(PriorityQueue<TElement, TPriority> @this)` | Gets the number of elements that the `PriorityQueue` can hold without having to increase its capacity. |
 
 ### Namespace `System.Collections.ObjectModel`
 
@@ -110,6 +96,8 @@ Implements `ICollection<T>`, `IEnumerable`, `IEnumerable<T>`, `IList<T>`, `IRead
 
 #### `StopwatchPolyfills`
 
+Polyfills for `Stopwatch` ToString method added in .NET 8.0.
+
 _No public or protected members._
 
 ### Namespace `System.IO`
@@ -118,12 +106,11 @@ _No public or protected members._
 
 #### `BinaryReaderPolyfills`
 
-Provides extension methods for `BinaryReader` ReadExactly methods added in .NET 9.0.
+Provides extension methods for `BinaryReader` ReadExactly methods.
 
 | Member | Signature | Summary |
 | --- | --- | --- |
 | `ReadExactly` | `static byte[] ReadExactly(this BinaryReader @this, int count)` | Reads the specified number of bytes from the current stream into a byte array. |
-| `ReadExactly` | `static void ReadExactly(this BinaryReader @this, Span<byte> buffer)` | Reads bytes from the current stream into the provided span until the span is filled. |
 
 #### `PathPolyfills`
 
@@ -142,20 +129,12 @@ Provides extension methods for `BinaryReader` ReadExactly methods added in .NET 
 | --- | --- | --- |
 | `ElementAtOrDefault` | `static TSource ElementAtOrDefault<TSource>(this IEnumerable<TSource> @this, Index index)` | Returns the element at a specified index in a sequence or a default value if the index is out of range. |
 | `ElementAt` | `static TSource ElementAt<TSource>(this IEnumerable<TSource> @this, Index index)` | Returns the element at a specified index in a sequence. |
-| `InfiniteSequence` | `static IEnumerable<TSource> InfiniteSequence<TSource>(TSource start, TSource step)` | Generates an infinite sequence of values starting at a specified value with a specified step. |
-| `LeftJoin` | `static IEnumerable<TResult> LeftJoin<TSource, TInner, TKey, TResult>(this IEnumerable<TSource> @this, IEnumerable<TInner> inner, Func<TSource, TKey> outerKeySelector, Func<TInner, TKey> innerKeySelector, Func<TSource, TInner, TResult> resultSelector)` | Performs a left outer join on two sequences based on matching keys. |
-| `LeftJoin` | `static IEnumerable<TResult> LeftJoin<TSource, TInner, TKey, TResult>(this IEnumerable<TSource> @this, IEnumerable<TInner> inner, Func<TSource, TKey> outerKeySelector, Func<TInner, TKey> innerKeySelector, Func<TSource, TInner, TResult> resultSelector, IEqualityComparer<TKey> comparer)` | Performs a left outer join on two sequences based on matching keys. |
-| `Reverse` | `static IEnumerable<TSource> Reverse<TSource>(this TSource[] @this)` | Inverts the order of the elements in a sequence. |
-| `RightJoin` | `static IEnumerable<TResult> RightJoin<TSource, TInner, TKey, TResult>(this IEnumerable<TSource> @this, IEnumerable<TInner> inner, Func<TSource, TKey> outerKeySelector, Func<TInner, TKey> innerKeySelector, Func<TSource, TInner, TResult> resultSelector)` | Performs a right outer join on two sequences based on matching keys. |
-| `RightJoin` | `static IEnumerable<TResult> RightJoin<TSource, TInner, TKey, TResult>(this IEnumerable<TSource> @this, IEnumerable<TInner> inner, Func<TSource, TKey> outerKeySelector, Func<TInner, TKey> innerKeySelector, Func<TSource, TInner, TResult> resultSelector, IEqualityComparer<TKey> comparer)` | Performs a right outer join on two sequences based on matching keys. |
-| `Sequence` | `static IEnumerable<TSource> Sequence<TSource>(TSource start, TSource endInclusive, TSource step)` | Generates a finite sequence of values from a start value to an end value (inclusive) with a specified step. |
-| `Shuffle` | `static IEnumerable<TSource> Shuffle<TSource>(this IEnumerable<TSource> @this)` | Returns a new sequence with the elements in random order. |
 | `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond, TThird>> Zip<TFirst, TSecond, TThird>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second, IEnumerable<TThird> third)` | Produces a sequence of tuples with elements from the three specified sequences. |
 | `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond>> Zip<TFirst, TSecond>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second)` | Produces a sequence of tuples with elements from the two specified sequences. |
 
 ### Namespace `System.Numerics`
 
-[`Matrix3x2Polyfills`](#matrix3x2polyfills) · [`Matrix4x4Polyfills`](#matrix4x4polyfills) · [`PlanePolyfills`](#planepolyfills) · [`QuaternionPolyfills`](#quaternionpolyfills)
+[`Matrix3x2Polyfills`](#matrix3x2polyfills) · [`Matrix4x4Polyfills`](#matrix4x4polyfills)
 
 #### `Matrix3x2Polyfills`
 
@@ -163,18 +142,9 @@ Polyfills for Matrix3x2 factory methods and row accessors added in .NET 10.
 
 | Member | Signature | Summary |
 | --- | --- | --- |
-| `Create` | `static Matrix3x2 Create(Vector2 value)` | Creates a Matrix3x2 with all elements initialized from a Vector2. The X component is used for even columns, Y for odd columns. |
-| `Create` | `static Matrix3x2 Create(Vector2 x, Vector2 y, Vector2 z)` | Creates a Matrix3x2 from three row vectors. |
-| `Create` | `static Matrix3x2 Create(float m11, float m12, float m21, float m22, float m31, float m32)` | Creates a Matrix3x2 from the specified components. |
-| `Create` | `static Matrix3x2 Create(float value)` | Creates a Matrix3x2 with all elements initialized to the specified value. |
-| `GetRow` | `static Vector2 GetRow(this Matrix3x2 @this, int index)` | Gets the specified row of the matrix as a Vector2. |
-| `WithRow` | `static Matrix3x2 WithRow(this Matrix3x2 @this, int index, Vector2 value)` | Creates a new Matrix3x2 with the specified row replaced. |
 | `WithX` | `static Matrix3x2 WithX(this Matrix3x2 @this, Vector2 value)` | Creates a new Matrix3x2 with the first row replaced. |
 | `WithY` | `static Matrix3x2 WithY(this Matrix3x2 @this, Vector2 value)` | Creates a new Matrix3x2 with the second row replaced. |
 | `WithZ` | `static Matrix3x2 WithZ(this Matrix3x2 @this, Vector2 value)` | Creates a new Matrix3x2 with the third row replaced. |
-| `get_X` | `static Vector2 get_X(Matrix3x2 @this)` | Gets or sets the first row of the matrix. |
-| `get_Y` | `static Vector2 get_Y(Matrix3x2 @this)` | Gets or sets the second row of the matrix. |
-| `get_Z` | `static Vector2 get_Z(Matrix3x2 @this)` | Gets or sets the third row of the matrix. |
 
 #### `Matrix4x4Polyfills`
 
@@ -182,42 +152,10 @@ Polyfills for Matrix4x4 factory methods and row accessors added in .NET 10.
 
 | Member | Signature | Summary |
 | --- | --- | --- |
-| `CreateBillboardLeftHanded` | `static Matrix4x4 CreateBillboardLeftHanded(Vector3 objectPosition, Vector3 cameraPosition, Vector3 cameraUpVector, Vector3 cameraForwardVector)` | Creates a left-handed billboard matrix. |
-| `CreateConstrainedBillboardLeftHanded` | `static Matrix4x4 CreateConstrainedBillboardLeftHanded(Vector3 objectPosition, Vector3 cameraPosition, Vector3 rotateAxis, Vector3 cameraForwardVector, Vector3 objectForwardVector)` | Creates a left-handed constrained billboard matrix. |
-| `Create` | `static Matrix4x4 Create(Matrix3x2 value)` | Creates a Matrix4x4 from a Matrix3x2. |
-| `Create` | `static Matrix4x4 Create(Vector4 value)` | Creates a Matrix4x4 from a Vector4 (broadcast to all rows). |
-| `Create` | `static Matrix4x4 Create(Vector4 x, Vector4 y, Vector4 z, Vector4 w)` | Creates a Matrix4x4 from four row vectors. |
-| `Create` | `static Matrix4x4 Create(float m11, float m12, float m13, float m14, float m21, float m22, float m23, float m24, float m31, float m32, float m33, float m34, float m41, float m42, float m43, float m44)` | Creates a Matrix4x4 from the specified components. |
-| `Create` | `static Matrix4x4 Create(float value)` | Creates a Matrix4x4 with all elements initialized to the specified value. |
-| `GetRow` | `static Vector4 GetRow(this Matrix4x4 @this, int index)` | Gets the specified row of the matrix as a Vector4. |
-| `WithRow` | `static Matrix4x4 WithRow(this Matrix4x4 @this, int index, Vector4 value)` | Creates a new Matrix4x4 with the specified row replaced. |
 | `WithW` | `static Matrix4x4 WithW(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the fourth row replaced. |
 | `WithX` | `static Matrix4x4 WithX(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the first row replaced. |
 | `WithY` | `static Matrix4x4 WithY(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the second row replaced. |
 | `WithZ` | `static Matrix4x4 WithZ(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the third row replaced. |
-| `get_W` | `static Vector4 get_W(Matrix4x4 @this)` | Gets or sets the fourth row of the matrix. |
-| `get_X` | `static Vector4 get_X(Matrix4x4 @this)` | Gets or sets the first row of the matrix. |
-| `get_Y` | `static Vector4 get_Y(Matrix4x4 @this)` | Gets or sets the second row of the matrix. |
-| `get_Z` | `static Vector4 get_Z(Matrix4x4 @this)` | Gets or sets the third row of the matrix. |
-
-#### `PlanePolyfills`
-
-Polyfills for Plane factory methods added in .NET 10.
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Create` | `static Plane Create(Vector3 normal, float d)` | Creates a Plane from a normal vector and distance. |
-| `Create` | `static Plane Create(Vector4 value)` | Creates a Plane from a Vector4. |
-| `Create` | `static Plane Create(float x, float y, float z, float d)` | Creates a Plane from the specified components. |
-
-#### `QuaternionPolyfills`
-
-Polyfills for Quaternion factory methods added in .NET 10.
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Create` | `static Quaternion Create(Vector3 vectorPart, float scalarPart)` | Creates a Quaternion from a vector part and scalar part. |
-| `Create` | `static Quaternion Create(float x, float y, float z, float w)` | Creates a Quaternion from the specified components. |
 
 ### Namespace `System.Text`
 

@@ -26,10 +26,14 @@ namespace System.Collections.Generic;
 /// </summary>
 /// <typeparam name="T">The type of elements in the read-only list.</typeparam>
 /// <remarks>
-/// Note: This polyfill does not use covariance (out T) because .NET 2.0/3.5
-/// do not support generic variance. On .NET 4.5+, use the BCL version.
+/// Note: Covariant (out T) from .NET 4.0, where <see cref="IEnumerable{T}"/> itself is;
+/// on .NET 2.0/3.5 the base interface is invariant, so this one has to be too. On .NET 4.5+, use the BCL version.
 /// </remarks>
+#if NET40_OR_GREATER
+public interface IReadOnlyList<out T> : IReadOnlyCollection<T> {
+#else
 public interface IReadOnlyList<T> : IReadOnlyCollection<T> {
+#endif
   /// <summary>
   /// Gets the element at the specified index in the read-only list.
   /// </summary>

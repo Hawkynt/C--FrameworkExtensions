@@ -19,6 +19,7 @@
 
 #if !SUPPORTS_SPAN && !OFFICIAL_SPAN
 
+using System.Buffers;
 using Guard;
 using System.Collections;
 using System.Collections.Generic;
@@ -152,10 +153,44 @@ public readonly ref struct Span<T> : IEnumerable<T> {
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public IEnumerator<T> GetEnumerator() => new SpanHelper.Enumerator<T>(this.memoryHandler, this.Length);
+  public Enumerator GetEnumerator() => new(this);
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+  IEnumerator<T> IEnumerable<T>.GetEnumerator() => new SpanHelper.Enumerator<T>(this.memoryHandler, this.Length);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  IEnumerator IEnumerable.GetEnumerator() => new SpanHelper.Enumerator<T>(this.memoryHandler, this.Length);
+
+  /// <summary>Enumerates the elements of a <see cref="Span{T}"/>, as the framework's own enumerator does.</summary>
+  public ref struct Enumerator {
+    private readonly SpanHelper.MemoryHandlerBase<T> _handler;
+    private readonly int _length;
+    private int _index;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Enumerator(Span<T> span) {
+      this._handler = span.memoryHandler;
+      this._length = span.Length;
+      this._index = -1;
+    }
+
+    /// <summary>Advances to the next element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool MoveNext() {
+      var index = this._index + 1;
+      if (index >= this._length)
+        return false;
+
+      this._index = index;
+      return true;
+    }
+
+    /// <summary>Gets a reference to the element at the current position.</summary>
+    public ref T Current {
+      [MethodImpl(MethodImplOptions.AggressiveInlining)]
+      get => ref this._handler.GetRef(this._index);
+    }
+  }
 
   /// <inheritdoc />
   [MethodImpl(MethodImplOptions.AggressiveInlining)]

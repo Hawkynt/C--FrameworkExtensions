@@ -17,6 +17,7 @@
 
 #endregion
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -224,13 +225,13 @@ public static partial class PeriodicTimerPeriodPolyfill {
 
   #region Reflection Helpers
 
-  private static FieldInfo? _FindFieldByType(Type declaringType, Type fieldType)
+  private static FieldInfo? _FindFieldByType([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicFields)] Type declaringType, Type fieldType)
     => Array.Find(declaringType.GetFields(_FLAGS), f => f.FieldType == fieldType || fieldType.IsAssignableFrom(f.FieldType));
 
-  private static FieldInfo? _FindFieldByTypeName(Type declaringType, string typeName)
+  private static FieldInfo? _FindFieldByTypeName([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicFields)] Type declaringType, string typeName)
     => Array.Find(declaringType.GetFields(_FLAGS), f => f.FieldType.Name == typeName || f.FieldType.FullName?.Contains(typeName) == true);
 
-  private static FieldInfo? _FindBoolFieldByPattern(Type declaringType, string pattern)
+  private static FieldInfo? _FindBoolFieldByPattern([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicFields)] Type declaringType, string pattern)
     => Array.Find(declaringType.GetFields(_FLAGS), f => f.FieldType == typeof(bool) && f.Name.Contains(pattern, StringComparison.OrdinalIgnoreCase));
 
   #endregion
@@ -274,6 +275,13 @@ public static partial class PeriodicTimerPeriodPolyfill {
       : (timer, value) => { try { field.SetValue(timer, value); } catch { /* ignore */ } };
   }
 
+  // The members looked up on the type of a private field are internals of the base library the trimmer
+  // cannot see being used. Should it have removed them, the lookup finds nothing and Period falls back to
+  // the value tracked here, which is the behaviour this polyfill documents anyway.
+#if NET5_0_OR_GREATER
+  [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflects into base-library internals; degrades to the tracked period when they are trimmed.")]
+  [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Reflects into base-library internals; degrades to the tracked period when they are trimmed.")]
+#endif
   private static Func<PeriodicTimer, bool> _ReflectIsDisposedCallback() {
     var timerType = typeof(PeriodicTimer);
 
@@ -321,6 +329,12 @@ public static partial class PeriodicTimerPeriodPolyfill {
     return static _ => false;
   }
 
+  // The members looked up on the type of a private field are internals of the base library the trimmer
+  // cannot see being used. Should it have removed them, the lookup finds nothing and Period falls back to
+  // the value tracked here, which is the behaviour this polyfill documents anyway.
+#if NET5_0_OR_GREATER
+  [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflects into base-library internals; degrades to the tracked period when they are trimmed.")]
+#endif
   private static Action<object, TimeSpan> _ReflectInvokeChangeCallback() {
     var timerType = typeof(PeriodicTimer);
     var timerField = timerType.GetField("_timer", _FLAGS)

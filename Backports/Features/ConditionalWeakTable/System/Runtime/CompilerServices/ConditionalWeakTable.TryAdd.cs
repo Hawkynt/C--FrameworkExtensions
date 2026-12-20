@@ -56,9 +56,10 @@ public sealed partial class ConditionalWeakTable<TKey, TValue> {
 // BCL ConditionalWeakTable is in charge (.NET 4.0-7.x)
 // Use C# 14 extension block to add TryAdd
 
-public static class ConditionalWeakTablePolyfills {
+public static partial class ConditionalWeakTablePolyfills {
 
-  extension<TKey, TValue>(ConditionalWeakTable<TKey, TValue> @this)
+  // Mirrors the annotation the base library puts on TValue from .NET 5 (CreateValue uses its constructor).
+  extension<TKey, [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TValue>(ConditionalWeakTable<TKey, TValue> @this)
     where TKey : class
     where TValue : class {
 

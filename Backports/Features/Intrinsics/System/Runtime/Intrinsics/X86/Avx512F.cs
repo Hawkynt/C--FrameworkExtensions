@@ -29,6 +29,8 @@ namespace System.Runtime.Intrinsics.X86;
 public static class Avx512F {
 #else
 public abstract class Avx512F : Avx2 {
+
+  internal Avx512F() { }
 #endif
 
   /// <summary>Gets a value indicating whether AVX-512F instructions are supported.</summary>
@@ -2821,6 +2823,8 @@ public abstract class Avx512F : Avx2 {
   public static class X64 {
 #else
   public new abstract class X64 : Avx2.X64 {
+
+    internal X64() { }
 #endif
     /// <summary>Gets a value indicating whether 64-bit AVX-512F instructions are supported.</summary>
     public

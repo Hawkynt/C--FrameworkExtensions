@@ -23,6 +23,7 @@
 #if !SUPPORTS_FROZEN_COLLECTIONS && !OFFICIAL_FROZEN_COLLECTIONS
 
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
@@ -40,7 +41,12 @@ public class FrozenDictionary<TKey, TValue> :
   IDictionary,
   ICollection
   where TKey : notnull {
-  private readonly Dictionary<TKey, TValue> _dictionary;
+  // Keys and values sit in arrays, as in the framework's type, so the indexer can hand out a reference
+  // to the stored value and Keys/Values are the arrays themselves: the members keep the framework's
+  // signatures, and a library built against this polyfill still binds once the type is forwarded.
+  private readonly Dictionary<TKey, int> _index;
+  private readonly TKey[] _keys;
+  private readonly TValue[] _values;
 
   /// <summary>
   /// Gets an empty <see cref="FrozenDictionary{TKey, TValue}"/>.
@@ -48,8 +54,21 @@ public class FrozenDictionary<TKey, TValue> :
   public static FrozenDictionary<TKey, TValue> Empty { get; } = new(new(), EqualityComparer<TKey>.Default);
 
   internal FrozenDictionary(Dictionary<TKey, TValue> dictionary, IEqualityComparer<TKey> comparer) {
-    this._dictionary = dictionary;
+    var count = dictionary.Count;
+    this._index = new(count, comparer);
+    this._keys = new TKey[count];
+    this._values = new TValue[count];
+    var i = 0;
+    foreach (var kvp in dictionary) {
+      this._index[kvp.Key] = i;
+      this._keys[i] = kvp.Key;
+      this._values[i] = kvp.Value;
+      ++i;
+    }
+
     this.Comparer = comparer;
+    this.Keys = ImmutableArray.Create(this._keys);
+    this.Values = ImmutableArray.Create(this._values);
   }
 
   /// <summary>
@@ -65,78 +84,95 @@ public class FrozenDictionary<TKey, TValue> :
   /// </summary>
   public int Count {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    get => this._dictionary.Count;
+    get => this._keys.Length;
   }
 
   /// <summary>
-  /// Gets the value associated with the specified key.
+  /// Gets a reference to the value associated with the specified key.
   /// </summary>
-  public TValue this[TKey key] {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    get => this._dictionary[key];
+  /// <exception cref="KeyNotFoundException">The key is not in the dictionary.</exception>
+  public ref readonly TValue this[TKey key] {
+    get {
+      if (this._index.TryGetValue(key, out var i))
+        return ref this._values[i];
+
+      throw new KeyNotFoundException($"The given key '{key}' was not present in the dictionary.");
+    }
   }
 
   /// <summary>
-  /// Gets a collection containing the keys in the dictionary.
+  /// Gets the keys in the dictionary, in the order the values are enumerated.
   /// </summary>
-  public ImmutableKeyCollection Keys => field ??= new(this._dictionary.Keys);
+  public ImmutableArray<TKey> Keys { get; }
 
   /// <summary>
-  /// Gets a collection containing the values in the dictionary.
+  /// Gets the values in the dictionary, in the order the keys are enumerated.
   /// </summary>
-  public ImmutableValueCollection Values => field ??= new(this._dictionary.Values);
+  public ImmutableArray<TValue> Values { get; }
 
   IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys => this.Keys;
   IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values => this.Values;
-  ICollection<TKey> IDictionary<TKey, TValue>.Keys => this.Keys;
-  ICollection<TValue> IDictionary<TKey, TValue>.Values => this.Values;
-  ICollection IDictionary.Keys => this.Keys;
-  ICollection IDictionary.Values => this.Values;
+  ICollection<TKey> IDictionary<TKey, TValue>.Keys => Array.AsReadOnly(this._keys);
+  ICollection<TValue> IDictionary<TKey, TValue>.Values => Array.AsReadOnly(this._values);
+  ICollection IDictionary.Keys => Array.AsReadOnly(this._keys);
+  ICollection IDictionary.Values => Array.AsReadOnly(this._values);
 
   /// <summary>
   /// Determines whether the dictionary contains the specified key.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public bool ContainsKey(TKey key) => this._dictionary.ContainsKey(key);
+  public bool ContainsKey(TKey key) => this._index.ContainsKey(key);
 
   /// <summary>
   /// Gets the value associated with the specified key.
   /// </summary>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
 #pragma warning disable CS8767 // Nullability mismatch with interface (older framework interfaces lack proper nullable annotations)
-  public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value) => this._dictionary.TryGetValue(key, out value!);
+  public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value) {
 #pragma warning restore CS8767
+    if (this._index.TryGetValue(key, out var i)) {
+      value = this._values[i];
+      return true;
+    }
+
+    value = default!;
+    return false;
+  }
 
   /// <summary>
   /// Copies the elements of the dictionary to an array.
   /// </summary>
   public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex) {
     ArgumentNullException.ThrowIfNull(array);
-    ((ICollection<KeyValuePair<TKey, TValue>>)this._dictionary).CopyTo(array, arrayIndex);
+    if (arrayIndex < 0 || arrayIndex > array.Length - this._keys.Length)
+      throw new ArgumentOutOfRangeException(nameof(arrayIndex));
+
+    for (var i = 0; i < this._keys.Length; ++i)
+      array[arrayIndex + i] = new(this._keys[i], this._values[i]);
   }
 
   /// <summary>
   /// Copies the elements of the dictionary to a span.
   /// </summary>
   public void CopyTo(Span<KeyValuePair<TKey, TValue>> destination) {
-    if (destination.Length < this._dictionary.Count)
+    if (destination.Length < this._keys.Length)
       throw new ArgumentException("Destination span is too short.");
 
-    var i = 0;
-    foreach (var kvp in this._dictionary)
-      destination[i++] = kvp;
+    for (var i = 0; i < this._keys.Length; ++i)
+      destination[i] = new(this._keys[i], this._values[i]);
   }
 
   /// <summary>
   /// Returns an enumerator that iterates through the dictionary.
   /// </summary>
-  public Enumerator GetEnumerator() => new(this._dictionary);
+  public Enumerator GetEnumerator() => new(this._keys, this._values);
 
-  IEnumerator<KeyValuePair<TKey, TValue>> IEnumerable<KeyValuePair<TKey, TValue>>.GetEnumerator() => this._dictionary.GetEnumerator();
-  IEnumerator IEnumerable.GetEnumerator() => this._dictionary.GetEnumerator();
-  IDictionaryEnumerator IDictionary.GetEnumerator() => this._dictionary.GetEnumerator();
+  IEnumerator<KeyValuePair<TKey, TValue>> IEnumerable<KeyValuePair<TKey, TValue>>.GetEnumerator() => this.GetEnumerator();
+  IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+  IDictionaryEnumerator IDictionary.GetEnumerator() => new DictionaryEnumerator(this.GetEnumerator());
 
   #region Explicit interface implementations (read-only throws)
+
+  TValue IReadOnlyDictionary<TKey, TValue>.this[TKey key] => this[key];
 
   TValue IDictionary<TKey, TValue>.this[TKey key] {
     get => this[key];
@@ -144,7 +180,7 @@ public class FrozenDictionary<TKey, TValue> :
   }
 
   object? IDictionary.this[object key] {
-    get => key is TKey typedKey ? this._dictionary.TryGetValue(typedKey, out var value) ? value : null : null;
+    get => key is TKey typedKey && this.TryGetValue(typedKey, out var value) ? value : null;
     set => throw new NotSupportedException("Collection is read-only.");
   }
 
@@ -152,7 +188,7 @@ public class FrozenDictionary<TKey, TValue> :
   bool IDictionary.IsFixedSize => true;
   bool IDictionary.IsReadOnly => true;
   bool ICollection.IsSynchronized => false;
-  object ICollection.SyncRoot => ((ICollection)this._dictionary).SyncRoot;
+  object ICollection.SyncRoot => this;
 
   void IDictionary<TKey, TValue>.Add(TKey key, TValue value) => throw new NotSupportedException("Collection is read-only.");
   void ICollection<KeyValuePair<TKey, TValue>>.Add(KeyValuePair<TKey, TValue> item) => throw new NotSupportedException("Collection is read-only.");
@@ -164,11 +200,15 @@ public class FrozenDictionary<TKey, TValue> :
   void IDictionary.Clear() => throw new NotSupportedException("Collection is read-only.");
 
   bool ICollection<KeyValuePair<TKey, TValue>>.Contains(KeyValuePair<TKey, TValue> item)
-    => this._dictionary.TryGetValue(item.Key, out var value) && EqualityComparer<TValue>.Default.Equals(value, item.Value);
+    => this.TryGetValue(item.Key, out var value) && EqualityComparer<TValue>.Default.Equals(value, item.Value);
 
-  bool IDictionary.Contains(object key) => key is TKey typedKey && this._dictionary.ContainsKey(typedKey);
+  bool IDictionary.Contains(object key) => key is TKey typedKey && this.ContainsKey(typedKey);
 
-  void ICollection.CopyTo(Array array, int index) => ((ICollection)this._dictionary).CopyTo(array, index);
+  void ICollection.CopyTo(Array array, int index) {
+    ArgumentNullException.ThrowIfNull(array);
+    for (var i = 0; i < this._keys.Length; ++i)
+      array.SetValue(new KeyValuePair<TKey, TValue>(this._keys[i], this._values[i]), index + i);
+  }
 
   #endregion
 
@@ -178,72 +218,38 @@ public class FrozenDictionary<TKey, TValue> :
   /// Enumerates the elements of a <see cref="FrozenDictionary{TKey, TValue}"/>.
   /// </summary>
   public struct Enumerator : IEnumerator<KeyValuePair<TKey, TValue>> {
-    private Dictionary<TKey, TValue>.Enumerator _enumerator;
+    private readonly TKey[] _keys;
+    private readonly TValue[] _values;
+    private int _index;
 
-    internal Enumerator(Dictionary<TKey, TValue> dictionary) => this._enumerator = dictionary.GetEnumerator();
+    internal Enumerator(TKey[] keys, TValue[] values) {
+      this._keys = keys;
+      this._values = values;
+      this._index = -1;
+    }
 
     /// <inheritdoc/>
-    public readonly KeyValuePair<TKey, TValue> Current => this._enumerator.Current;
+    public readonly KeyValuePair<TKey, TValue> Current => new(this._keys[this._index], this._values[this._index]);
     readonly object IEnumerator.Current => this.Current;
 
     /// <inheritdoc/>
+    public bool MoveNext() => ++this._index < this._keys.Length;
+
+    /// <inheritdoc/>
+    public void Reset() => this._index = -1;
+
+    /// <inheritdoc/>
+    public readonly void Dispose() { }
+  }
+
+  private sealed class DictionaryEnumerator(Enumerator enumerator) : IDictionaryEnumerator {
+    private Enumerator _enumerator = enumerator;
+    public DictionaryEntry Entry => new(this._enumerator.Current.Key, this._enumerator.Current.Value);
+    public object Key => this._enumerator.Current.Key;
+    public object? Value => this._enumerator.Current.Value;
+    public object Current => this.Entry;
     public bool MoveNext() => this._enumerator.MoveNext();
-
-    /// <inheritdoc/>
-    public void Reset() => ((IEnumerator)this._enumerator).Reset();
-
-    /// <inheritdoc/>
-    public void Dispose() => this._enumerator.Dispose();
-  }
-
-  /// <summary>
-  /// Represents an immutable collection of keys.
-  /// </summary>
-  public sealed class ImmutableKeyCollection : IReadOnlyCollection<TKey>, ICollection<TKey>, ICollection {
-    private readonly Dictionary<TKey, TValue>.KeyCollection _keys;
-
-    internal ImmutableKeyCollection(Dictionary<TKey, TValue>.KeyCollection keys) => this._keys = keys;
-
-    public int Count => this._keys.Count;
-    bool ICollection<TKey>.IsReadOnly => true;
-    bool ICollection.IsSynchronized => false;
-    object ICollection.SyncRoot => ((ICollection)this._keys).SyncRoot;
-
-    public bool Contains(TKey item) => ((ICollection<TKey>)this._keys).Contains(item);
-    public void CopyTo(TKey[] array, int arrayIndex) => this._keys.CopyTo(array, arrayIndex);
-    void ICollection.CopyTo(Array array, int index) => ((ICollection)this._keys).CopyTo(array, index);
-
-    public IEnumerator<TKey> GetEnumerator() => this._keys.GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => this._keys.GetEnumerator();
-
-    void ICollection<TKey>.Add(TKey item) => throw new NotSupportedException("Collection is read-only.");
-    bool ICollection<TKey>.Remove(TKey item) => throw new NotSupportedException("Collection is read-only.");
-    void ICollection<TKey>.Clear() => throw new NotSupportedException("Collection is read-only.");
-  }
-
-  /// <summary>
-  /// Represents an immutable collection of values.
-  /// </summary>
-  public sealed class ImmutableValueCollection : IReadOnlyCollection<TValue>, ICollection<TValue>, ICollection {
-    private readonly Dictionary<TKey, TValue>.ValueCollection _values;
-
-    internal ImmutableValueCollection(Dictionary<TKey, TValue>.ValueCollection values) => this._values = values;
-
-    public int Count => this._values.Count;
-    bool ICollection<TValue>.IsReadOnly => true;
-    bool ICollection.IsSynchronized => false;
-    object ICollection.SyncRoot => ((ICollection)this._values).SyncRoot;
-
-    public bool Contains(TValue item) => ((ICollection<TValue>)this._values).Contains(item);
-    public void CopyTo(TValue[] array, int arrayIndex) => this._values.CopyTo(array, arrayIndex);
-    void ICollection.CopyTo(Array array, int index) => ((ICollection)this._values).CopyTo(array, index);
-
-    public IEnumerator<TValue> GetEnumerator() => this._values.GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => this._values.GetEnumerator();
-
-    void ICollection<TValue>.Add(TValue item) => throw new NotSupportedException("Collection is read-only.");
-    bool ICollection<TValue>.Remove(TValue item) => throw new NotSupportedException("Collection is read-only.");
-    void ICollection<TValue>.Clear() => throw new NotSupportedException("Collection is read-only.");
+    public void Reset() => this._enumerator.Reset();
   }
 
   #endregion

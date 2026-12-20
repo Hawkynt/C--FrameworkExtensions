@@ -17,7 +17,7 @@
 
 #endregion
 
-#if !SUPPORTS_BINARYREADER_READEXACTLY
+// ReadExactly(int) is this library's own; ReadExactly(Span<byte>) is the base library's from .NET 10.
 
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
@@ -25,9 +25,9 @@ using MethodImplOptions = Utilities.MethodImplOptions;
 namespace System.IO;
 
 /// <summary>
-/// Provides extension methods for <see cref="BinaryReader"/> ReadExactly methods added in .NET 9.0.
+/// Provides extension methods for <see cref="BinaryReader"/> ReadExactly methods.
 /// </summary>
-public static class BinaryReaderPolyfills {
+public static partial class BinaryReaderPolyfills {
   /// <param name="this">The <see cref="BinaryReader"/> instance.</param>
   extension(BinaryReader @this) {
     /// <summary>
@@ -55,6 +55,8 @@ public static class BinaryReaderPolyfills {
       return buffer;
     }
 
+#if !SUPPORTS_BINARYREADER_READEXACTLY
+
     /// <summary>
     /// Reads bytes from the current stream into the provided span until the span is filled.
     /// </summary>
@@ -77,7 +79,7 @@ public static class BinaryReaderPolyfills {
         totalRead += bytesRead;
       }
     }
-  }
-}
 
 #endif
+  }
+}

@@ -17,15 +17,17 @@
 
 #endregion
 
-// This file extends the native MemoryExtensions type, which only exists when Span is natively supported
-// or provided by System.Memory package. Without that, there's no type to extend.
-#if !SUPPORTS_MEMORYEXTENSIONS_SORT && (SUPPORTS_SPAN || OFFICIAL_SPAN)
+#if !SUPPORTS_MEMORYEXTENSIONS_SORT
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
 namespace System;
+
+// This part extends the native MemoryExtensions type, which only exists when Span is natively supported
+// or provided by System.Memory package; the Span polyfill brings its own MemoryExtensions.Sort.
+#if SUPPORTS_SPAN || OFFICIAL_SPAN
 
 public static partial class MemoryExtensionsPolyfills {
 
@@ -143,6 +145,39 @@ public static partial class MemoryExtensionsPolyfills {
 
   private sealed class _ComparisonComparer<T>(Comparison<T> comparison) : IComparer<T> {
     public int Compare(T? x, T? y) => comparison(x!, y!);
+  }
+
+}
+
+#endif
+
+public static partial class SpanSortPolyfills {
+
+  // MemoryExtensions.Sort is an extension method of the span, so callers write span.Sort(); these
+  // forward that shape to the static members of MemoryExtensionsPolyfills.
+  extension<T>(Span<T> span) {
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the <see cref="IComparable{T}"/> implementation of each element.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort() => MemoryExtensions.Sort(span);
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified <see cref="Comparison{T}"/>.
+    /// </summary>
+    /// <param name="comparison">The method to use when comparing elements.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort(Comparison<T> comparison) => MemoryExtensions.Sort(span, comparison);
+
+    /// <summary>
+    /// Sorts the elements in the entire <see cref="Span{T}"/> using the specified comparer.
+    /// </summary>
+    /// <typeparam name="TComparer">The type of the comparer.</typeparam>
+    /// <param name="comparer">The comparer to use when comparing elements.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Sort<TComparer>(TComparer comparer) where TComparer : IComparer<T> => MemoryExtensions.Sort(span, comparer);
+
   }
 
 }

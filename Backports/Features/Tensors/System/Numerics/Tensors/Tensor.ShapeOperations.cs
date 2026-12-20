@@ -25,24 +25,25 @@ public static partial class Tensor {
   #region Reshape
 
   /// <summary>Reshapes the tensor to the specified shape.</summary>
-  public static Tensor<T> Reshape<T>(in ReadOnlyTensorSpan<T> tensor, scoped ReadOnlySpan<nint> lengths) {
+  public static ReadOnlyTensorSpan<T> Reshape<T>(in ReadOnlyTensorSpan<T> tensor, scoped ReadOnlySpan<nint> lengths) {
     var currentLength = _ComputeFlatLength(tensor.Lengths);
     var newLength = _ComputeFlatLength(lengths);
     if (currentLength != newLength)
       throw new ArgumentException($"Cannot reshape tensor of size {currentLength} to size {newLength}");
 
     var data = _DensifyToArray(tensor);
-    return Create(data, lengths);
+    return (Create(data, lengths)).AsReadOnlyTensorSpan();
   }
 
   /// <summary>Reshapes the tensor to the specified shape into destination.</summary>
-  public static void Reshape<T>(scoped in ReadOnlyTensorSpan<T> tensor, in TensorSpan<T> destination) {
+  public static ref readonly TensorSpan<T> Reshape<T>(scoped in ReadOnlyTensorSpan<T> tensor, in TensorSpan<T> destination) {
     var srcLength = _ComputeFlatLength(tensor.Lengths);
     var dstLength = _ComputeFlatLength(destination.Lengths);
     if (srcLength != dstLength)
       throw new ArgumentException($"Cannot reshape tensor of size {srcLength} to size {dstLength}");
 
     tensor.FlattenTo(_GetFlatSpan(destination));
+    return ref destination;
   }
 
   #endregion
@@ -50,7 +51,7 @@ public static partial class Tensor {
   #region Squeeze/Unsqueeze
 
   /// <summary>Removes all dimensions of size 1 from the tensor.</summary>
-  public static Tensor<T> Squeeze<T>(in ReadOnlyTensorSpan<T> tensor) {
+  public static ReadOnlyTensorSpan<T> Squeeze<T>(in ReadOnlyTensorSpan<T> tensor) {
     var newLengths = new List<nint>();
     foreach (var len in tensor.Lengths)
       if (len != 1)
@@ -60,11 +61,11 @@ public static partial class Tensor {
       newLengths.Add(1); // Scalar case
 
     var data = _DensifyToArray(tensor);
-    return Create(data, newLengths.ToArray());
+    return (Create(data, newLengths.ToArray())).AsReadOnlyTensorSpan();
   }
 
   /// <summary>Removes a specific dimension of size 1 from the tensor.</summary>
-  public static Tensor<T> SqueezeDimension<T>(in ReadOnlyTensorSpan<T> tensor, int dimension) {
+  public static ReadOnlyTensorSpan<T> SqueezeDimension<T>(in ReadOnlyTensorSpan<T> tensor, int dimension) {
     if (dimension < 0 || dimension >= tensor.Rank)
       throw new ArgumentOutOfRangeException(nameof(dimension));
 
@@ -78,11 +79,11 @@ public static partial class Tensor {
         newLengths[j++] = tensor.Lengths[i];
 
     var data = _DensifyToArray(tensor);
-    return Create(data, newLengths);
+    return (Create(data, newLengths)).AsReadOnlyTensorSpan();
   }
 
   /// <summary>Adds a dimension of size 1 at the specified position.</summary>
-  public static Tensor<T> Unsqueeze<T>(in ReadOnlyTensorSpan<T> tensor, int dimension) {
+  public static ReadOnlyTensorSpan<T> Unsqueeze<T>(in ReadOnlyTensorSpan<T> tensor, int dimension) {
     if (dimension < 0 || dimension > tensor.Rank)
       throw new ArgumentOutOfRangeException(nameof(dimension));
 
@@ -95,7 +96,7 @@ public static partial class Tensor {
         newLengths[i] = tensor.Lengths[j++];
 
     var data = _DensifyToArray(tensor);
-    return Create(data, newLengths);
+    return (Create(data, newLengths)).AsReadOnlyTensorSpan();
   }
 
   #endregion
