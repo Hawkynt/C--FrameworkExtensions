@@ -193,20 +193,49 @@ jobs:
         continue-on-error: true
         run: dotnet test "Tests/Corlib.Tests/Corlib.Tests.csproj" --configuration ${{ matrix.configuration }} ${{ env.ARCH_ARG }} --filter "TestCategory=Performance" --verbosity normal /p:TreatWarningsAsErrors=false /p:NoWarn=1591;1584;1658;1573;1574;8619;8620
 
-  # net20 has no NUnit on NuGet. Its tests build against Hawkynt/fork_nunit, which the test project
-  # expects beside the repository, and run through Hawkynt/nUnit-Runner on the .NET Framework 2.0
-  # CLR. The runner image only has that CLR once the .NET 3.5 feature is switched on; without it the
-  # net20 runner would not start, and a net20 assembly run on CLR 4 binds to the framework's own
-  # types instead of the polyfills.
-  test-net20:
-    name: test net20 (windows)
+  # The whole Backports suite, on every framework it targets and on that framework's own runtime.
+  # net20-net40: the test host of dotnet test does not run them, and NuGet's NUnit has no net20 build,
+  # so these build against Hawkynt/fork_nunit, which the test project expects beside the repository,
+  # and run through a Hawkynt/nUnit-Runner built for the same framework — net20/net35 on CLR 2.0,
+  # which the runner image only has once the .NET 3.5 feature is switched on (on CLR 4 they would
+  # bind to the framework's types instead of the polyfills). Everything newer: dotnet test, .NET (Core)
+  # with exactly that runtime installed, never a newer one rolled forward to.
+  test-backports:
+    name: backports ${{ matrix.tfm }} (windows)
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tfm: net20,  runner: true }
+          - { tfm: net35,  runner: true }
+          - { tfm: net40,  runner: true }
+          - { tfm: net45 }
+          - { tfm: net46 }
+          - { tfm: net461 }
+          - { tfm: net462 }
+          - { tfm: net47 }
+          - { tfm: net471 }
+          - { tfm: net472 }
+          - { tfm: net48 }
+          - { tfm: netcoreapp3.1, runtime: '3.1' }
+          - { tfm: net5.0,  runtime: 5.0.x }
+          - { tfm: net6.0,  runtime: 6.0.x }
+          - { tfm: net7.0,  runtime: 7.0.x }
+          - { tfm: net8.0,  runtime: 8.0.x }
+          - { tfm: net9.0,  runtime: 9.0.x }
+          - { tfm: net10.0, runtime: 10.0.x }
+          - { tfm: net11.0, runtime: 11.0.x }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.x
+          # The SDK that builds net11.0, and the runtime the tests run on.
+          dotnet-version: |
+            11.x
+            ${{ matrix.runtime || '11.x' }}
       - name: Enable .NET Framework 3.5 (CLR 2.0)
+        if: matrix.tfm == 'net20' || matrix.tfm == 'net35'
         shell: pwsh
         run: |
           if ((Get-WindowsOptionalFeature -Online -FeatureName NetFx3).State -ne 'Enabled') {
@@ -214,22 +243,24 @@ jobs:
           }
           Get-WindowsOptionalFeature -Online -FeatureName NetFx3 | Select-Object FeatureName, State
       - name: Fetch the forked NUnit and the runner
+        if: matrix.runner
         shell: pwsh
         run: |
           git clone --depth 1 https://github.com/Hawkynt/fork_nunit.git ../nunit
           git clone --depth 1 https://github.com/Hawkynt/nUnit-Runner.git ../nUnit-Runner
-      - name: Build
+      - name: Test (.NET Framework, through the runner)
+        if: matrix.runner
         shell: pwsh
         run: |
-          dotnet build Tests/Backports.Tests/Backports.Tests.csproj --framework net20 --configuration Release /p:TreatWarningsAsErrors=false
+          dotnet build Tests/Backports.Tests/Backports.Tests.csproj --framework ${{ matrix.tfm }} --configuration Release /p:TreatWarningsAsErrors=false
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet build ../nUnit-Runner/UniversalRunner/UniversalRunner.csproj --framework net20 --configuration Release
+          dotnet build ../nUnit-Runner/UniversalRunner/UniversalRunner.csproj --framework ${{ matrix.tfm }} --configuration Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test (Backports on the .NET Framework 2.0 CLR)
-        shell: pwsh
-        run: |
-          ../nUnit-Runner/UniversalRunner/bin/Release/net20/TestRunner.exe Tests/Backports.Tests/bin/Release/net20/Backports.Tests.dll --where "cat != Performance"
+          ../nUnit-Runner/UniversalRunner/bin/Release/${{ matrix.tfm }}/TestRunner.exe Tests/Backports.Tests/bin/Release/${{ matrix.tfm }}/Backports.Tests.dll --where "cat != Performance"
           exit $LASTEXITCODE
+      - name: Test (dotnet test)
+        if: '!matrix.runner'
+        run: dotnet test Tests/Backports.Tests/Backports.Tests.csproj --framework ${{ matrix.tfm }} --configuration Release --filter "TestCategory!=Performance" /p:TreatWarningsAsErrors=false
 
   # A text lint over README.md against the house convention — no build, no toolchain — so it
   # runs beside the rest rather than inside it and cannot mask them.
