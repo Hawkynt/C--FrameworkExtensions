@@ -130,6 +130,7 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
     var dropped = new List<string>(notes);
     var trees = revived.Select((unit, i) => (SyntaxTree)CSharpSyntaxTree.Create(unit, parseOptions, $"BinaryCompatibility/{i:D4}.g.cs", Encoding.UTF8)).ToList();
     trees = _Prune(production, compilation, trees, paths, dropped);
+    trees = _HideRevivedPartialTypes(compilation, trees);
 
     var kept = 0;
     for (var i = 0; i < trees.Count; ++i) {
@@ -285,7 +286,7 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
     }
 
     // Only Backports has it: compile it again, out of sight.
-    // A partial type gets no attribute of its own: every revived part would repeat it.
+    // A partial type is hidden once, on its first part, after pruning: every part repeating the attribute would not compile.
     return declaration is TypeDeclarationSyntax type
       ? _Lower(type, hideType: isPublic && !type.Modifiers.Any(SyntaxKind.PartialKeyword), hosts)
       : isPublic ? _Hide(declaration) : declaration;
@@ -610,9 +611,49 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
     if (!member.Modifiers.Any(SyntaxKind.PublicKeyword) && !member.Modifiers.Any(SyntaxKind.ProtectedKeyword))
       return member;
 
-    var hidden = member.AttributeLists.SelectMany(static l => l.Attributes).Any(static a => a.Name.ToString().EndsWith("EditorBrowsable", StringComparison.Ordinal) || a.Name.ToString().EndsWith("EditorBrowsableAttribute", StringComparison.Ordinal));
-    return hidden ? member : member.WithAttributeLists(member.AttributeLists.Insert(0, _editorBrowsableNever));
+    return _IsHidden(member) ? member : member.WithAttributeLists(member.AttributeLists.Insert(0, _editorBrowsableNever));
   }
+
+  /// <summary>
+  /// Hides each revived type only Backports has whose parts are all partial - once, on its first part,
+  /// as every part repeating the attribute would not compile.
+  /// </summary>
+  private static List<SyntaxTree> _HideRevivedPartialTypes(CSharpCompilation compilation, List<SyntaxTree> trees) {
+    var parts = new Dictionary<string, List<(int Tree, TypeDeclarationSyntax Type)>>(StringComparer.Ordinal);
+    for (var i = 0; i < trees.Count; ++i)
+      foreach (var type in trees[i].GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()) {
+        var name = _MetadataName(type);
+        if (compilation.Assembly.GetTypeByMetadataName(name) != null)
+          continue;
+
+        if (!parts.TryGetValue(name, out var list))
+          parts[name] = list = [];
+
+        list.Add((i, type));
+      }
+
+    var first = new Dictionary<int, List<TypeDeclarationSyntax>>();
+    foreach (var list in parts.Values) {
+      if (list.Any(static p => _IsHidden(p.Type)) || !list[0].Type.Modifiers.Any(SyntaxKind.PublicKeyword))
+        continue;
+
+      if (!first.TryGetValue(list[0].Tree, out var types))
+        first[list[0].Tree] = types = [];
+
+      types.Add(list[0].Type);
+    }
+
+    foreach (var pair in first) {
+      var tree = trees[pair.Key];
+      var root = tree.GetRoot().ReplaceNodes(pair.Value, static (original, _) => original.WithAttributeLists(original.AttributeLists.Insert(0, _editorBrowsableNever)));
+      trees[pair.Key] = tree.WithRootAndOptions(root, tree.Options);
+    }
+
+    return trees;
+  }
+
+  private static bool _IsHidden(MemberDeclarationSyntax member)
+    => member.AttributeLists.SelectMany(static l => l.Attributes).Any(static a => a.Name.ToString().EndsWith("EditorBrowsable", StringComparison.Ordinal) || a.Name.ToString().EndsWith("EditorBrowsableAttribute", StringComparison.Ordinal));
 
   #endregion
 
