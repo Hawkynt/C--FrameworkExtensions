@@ -77,6 +77,11 @@ public readonly struct ConfiguredValueTaskAwaitable {
     /// Ends the await on the completed operation.
     /// </summary>
     public void GetResult() {
+      if (!this._value._IsTaskBacked) {
+        this._value._GetResult();
+        return;
+      }
+
       var task = this._value.AsTask();
       if (task.IsFaulted)
         _ThrowException(task.Exception!.InnerException!);
@@ -92,19 +97,13 @@ public readonly struct ConfiguredValueTaskAwaitable {
     /// Schedules the continuation action for the <see cref="ConfiguredValueTaskAwaitable"/>.
     /// </summary>
     /// <param name="continuation">The action to invoke when the operation completes.</param>
-    public void OnCompleted(Action continuation) {
-      ArgumentNullException.ThrowIfNull(continuation);
-      this._value.AsTask().ContinueWith(
-        _ => continuation(),
-        this._continueOnCapturedContext ? TaskScheduler.Current : TaskScheduler.Default
-      );
-    }
+    public void OnCompleted(Action continuation) => this._value._OnCompleted(continuation, this._continueOnCapturedContext, true);
 
     /// <summary>
     /// Schedules the continuation action for the <see cref="ConfiguredValueTaskAwaitable"/>.
     /// </summary>
     /// <param name="continuation">The action to invoke when the operation completes.</param>
-    public void UnsafeOnCompleted(Action continuation) => this.OnCompleted(continuation);
+    public void UnsafeOnCompleted(Action continuation) => this._value._OnCompleted(continuation, this._continueOnCapturedContext, false);
   }
 }
 
@@ -161,6 +160,9 @@ public readonly struct ConfiguredValueTaskAwaitable<TResult> {
     /// </summary>
     /// <returns>The result of the operation.</returns>
     public TResult GetResult() {
+      if (!this._value._IsTaskBacked)
+        return this._value._GetResult();
+
       var task = this._value.AsTask();
       if (task.IsFaulted)
         _ThrowException(task.Exception!.InnerException!);
@@ -178,19 +180,13 @@ public readonly struct ConfiguredValueTaskAwaitable<TResult> {
     /// Schedules the continuation action for the <see cref="ConfiguredValueTaskAwaitable{TResult}"/>.
     /// </summary>
     /// <param name="continuation">The action to invoke when the operation completes.</param>
-    public void OnCompleted(Action continuation) {
-      ArgumentNullException.ThrowIfNull(continuation);
-      this._value.AsTask().ContinueWith(
-        _ => continuation(),
-        this._continueOnCapturedContext ? TaskScheduler.Current : TaskScheduler.Default
-      );
-    }
+    public void OnCompleted(Action continuation) => this._value._OnCompleted(continuation, this._continueOnCapturedContext, true);
 
     /// <summary>
     /// Schedules the continuation action for the <see cref="ConfiguredValueTaskAwaitable{TResult}"/>.
     /// </summary>
     /// <param name="continuation">The action to invoke when the operation completes.</param>
-    public void UnsafeOnCompleted(Action continuation) => this.OnCompleted(continuation);
+    public void UnsafeOnCompleted(Action continuation) => this._value._OnCompleted(continuation, this._continueOnCapturedContext, false);
   }
 }
 
