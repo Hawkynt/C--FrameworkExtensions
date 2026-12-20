@@ -42,6 +42,65 @@
     <NoWarn>$(NoWarn);CS3021</NoWarn><!-- CLSCompliant attribute not required when assembly has no CLSCompliant attribute -->
   </PropertyGroup>
 
+  <!--
+    Every asset stays a binary superset of the assets for older frameworks: a library built against
+    an older asset must keep working when its consumer gets a newer one. The generator forwards the
+    polyfilled types a framework now has and keeps the polyfill classes, hidden, where their members
+    moved into the framework; after the build, Backports.CompatibilityCheck fails on any member that
+    is still lost and not explained in BinaryCompatibility.Exceptions.txt.
+    See Backports.SourceGenerators/BinaryCompatibilityGenerator.cs.
+  -->
+  <PropertyGroup>
+    <BackportsBinaryCompatibility>true</BackportsBinaryCompatibility>
+  </PropertyGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="BackportsBinaryCompatibility" />
+    <ProjectReference Include="..\Backports.SourceGenerators\Backports.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      SetTargetFramework="TargetFramework=netstandard2.0"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- The generator reads each source file again as every older framework this one can stand in for compiled it. -->
+  <Target Name="_BackportsReportDefineConstants" DependsOnTargets="AddImplicitDefineConstants" Returns="@(_BackportsDefineConstants)">
+    <ItemGroup>
+      <_BackportsDefineConstants Include="$(TargetFramework)" Symbols="$([System.Text.RegularExpressions.Regex]::Replace('$(DefineConstants)', '\s+', ''))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_BackportsCollectCompatibleSymbols" BeforeTargets="CoreCompile" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_BackportsOlderFramework Include="$(TargetFrameworks)" Exclude="$(TargetFramework)" />
+      <_BackportsOlderFramework Remove="@(_BackportsOlderFramework)" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', '%(Identity)'))" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_BackportsReportDefineConstants" Properties="TargetFramework=%(_BackportsOlderFramework.Identity)" Condition="'@(_BackportsOlderFramework)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_BackportsCompatibleSymbols" />
+    </MSBuild>
+    <WriteLinesToFile File="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" Lines="@(_BackportsCompatibleSymbols->'%(Identity)=%(Symbols)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AdditionalFiles Include="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" />
+      <FileWrites Include="$(IntermediateOutputPath)BackportsCompatibleSymbols.txt" />
+    </ItemGroup>
+  </Target>
+
+  <!-- After all frameworks are built: no asset may lose what an older asset it can stand in for has. -->
+  <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
+    <PropertyGroup>
+      <_BackportsCheckProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'Backports.CompatibilityCheck', 'Backports.CompatibilityCheck.csproj'))</_BackportsCheckProject>
+      <_BackportsOutputRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(Configuration)'))</_BackportsOutputRoot>
+      <_BackportsExceptions>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'BinaryCompatibility.Exceptions.txt'))</_BackportsExceptions>
+      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">"$(DOTNET_HOST_PATH)"</_BackportsDotnet>
+      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_BackportsDotnet>
+    </PropertyGroup>
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Restore" Properties="Configuration=Release;_BackportsRestore=true" />
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Build" Properties="Configuration=Release">
+      <Output TaskParameter="TargetOutputs" PropertyName="_BackportsCheckAssembly" />
+    </MSBuild>
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot;" />
+  </Target>
+
   <Import Project="..\VersionSpecificSymbols.Common.prop" />
 
   <ItemGroup>

@@ -1,0 +1,63 @@
+# Members an older Backports asset has that a newer asset NuGet may hand out alongside it cannot have.
+# Checked after every multi-target build by Backports.CompatibilityCheck; one entry per line as it
+# reports them, '#' starts a comment. Every entry needs a reason - a new break is a bug, not an entry.
+
+# Regex.EnumerateMatches: before .NET 7 the polyfill yields IEnumerable<ValueMatch>; from .NET 7 on
+# ValueMatch is the framework's ref struct, which can be no type argument, so this signature cannot exist.
+M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.RegularExpressions.Regex,String):System.Collections.Generic.IEnumerable`1<System.Text.RegularExpressions.ValueMatch>
+M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.RegularExpressions.Regex,String,Int32):System.Collections.Generic.IEnumerable`1<System.Text.RegularExpressions.ValueMatch>
+M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.RegularExpressions.Regex,System.ReadOnlySpan`1<Char>):System.Collections.Generic.IEnumerable`1<System.Text.RegularExpressions.ValueMatch>
+
+# Order/OrderDescending: the .NET 2.0 LINQ polyfill returns IEnumerable<T>, every later asset the
+# framework's IOrderedEnumerable<T> for the same parameters; one class cannot hold both.
+M:System.Linq.EnumerablePolyfills::Order`1(System.Collections.Generic.IEnumerable`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
+M:System.Linq.EnumerablePolyfills::Order`1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IComparer`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
+M:System.Linq.EnumerablePolyfills::OrderDescending`1(System.Collections.Generic.IEnumerable`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
+M:System.Linq.EnumerablePolyfills::OrderDescending`1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IComparer`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
+
+# Expression trees: .NET 2.0 gets the whole System.Linq.Expressions from Backports; .NET 3.5 has the
+# framework's, whose Expression and ExpressionType predate the .NET 4.0 node types below: a Backports
+# node cannot derive from the framework's Expression there, and the ExpressionVisitor polyfill of the
+# .NET 3.5 asset can only visit the framework's node types.
+M:System.Linq.Expressions.DynamicExpression::Accept(System.Linq.Expressions.ExpressionVisitor):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitAndConvert`1(!!0,String):!!0
+M:System.Linq.Expressions.ExpressionVisitor::VisitAndConvert`1(System.Collections.ObjectModel.ReadOnlyCollection`1<!!0>,String):System.Collections.ObjectModel.ReadOnlyCollection`1<!!0>
+M:System.Linq.Expressions.ExpressionVisitor::VisitBinary(System.Linq.Expressions.BinaryExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitBlock(System.Linq.Expressions.BlockExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitCatchBlock(System.Linq.Expressions.CatchBlock):System.Linq.Expressions.CatchBlock
+M:System.Linq.Expressions.ExpressionVisitor::VisitConditional(System.Linq.Expressions.ConditionalExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitDefault(System.Linq.Expressions.DefaultExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitDynamic(System.Linq.Expressions.DynamicExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitElementInit(System.Linq.Expressions.ElementInit):System.Linq.Expressions.ElementInit
+M:System.Linq.Expressions.ExpressionVisitor::VisitExtension(System.Linq.Expressions.Expression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitGoto(System.Linq.Expressions.GotoExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitIndex(System.Linq.Expressions.IndexExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitInvocation(System.Linq.Expressions.InvocationExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitLabel(System.Linq.Expressions.LabelExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitLambda(System.Linq.Expressions.LambdaExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitListInit(System.Linq.Expressions.ListInitExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitLoop(System.Linq.Expressions.LoopExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitMemberAssignment(System.Linq.Expressions.MemberAssignment):System.Linq.Expressions.MemberAssignment
+M:System.Linq.Expressions.ExpressionVisitor::VisitMemberBinding(System.Linq.Expressions.MemberBinding):System.Linq.Expressions.MemberBinding
+M:System.Linq.Expressions.ExpressionVisitor::VisitMemberInit(System.Linq.Expressions.MemberInitExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitMemberListBinding(System.Linq.Expressions.MemberListBinding):System.Linq.Expressions.MemberListBinding
+M:System.Linq.Expressions.ExpressionVisitor::VisitMemberMemberBinding(System.Linq.Expressions.MemberMemberBinding):System.Linq.Expressions.MemberMemberBinding
+M:System.Linq.Expressions.ExpressionVisitor::VisitMember(System.Linq.Expressions.MemberExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitMethodCall(System.Linq.Expressions.MethodCallExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitNewArray(System.Linq.Expressions.NewArrayExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitNew(System.Linq.Expressions.NewExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitSwitchCase(System.Linq.Expressions.SwitchCase):System.Linq.Expressions.SwitchCase
+M:System.Linq.Expressions.ExpressionVisitor::VisitSwitch(System.Linq.Expressions.SwitchExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::Visit(System.Collections.ObjectModel.ReadOnlyCollection`1<System.Linq.Expressions.Expression>):System.Collections.ObjectModel.ReadOnlyCollection`1<System.Linq.Expressions.Expression>
+M:System.Linq.Expressions.ExpressionVisitor::Visit(System.Linq.Expressions.Expression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitTry(System.Linq.Expressions.TryExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitTypeBinary(System.Linq.Expressions.TypeBinaryExpression):System.Linq.Expressions.Expression
+M:System.Linq.Expressions.ExpressionVisitor::VisitUnary(System.Linq.Expressions.UnaryExpression):System.Linq.Expressions.Expression
+T:System.Linq.Expressions.BlockExpression
+T:System.Linq.Expressions.DefaultExpression
+T:System.Linq.Expressions.GotoExpression
+T:System.Linq.Expressions.IndexExpression
+T:System.Linq.Expressions.LabelExpression
+T:System.Linq.Expressions.LoopExpression
+T:System.Linq.Expressions.SwitchExpression
+T:System.Linq.Expressions.TryExpression

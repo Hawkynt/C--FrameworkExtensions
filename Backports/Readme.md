@@ -30,6 +30,15 @@ The package uses conditional compilation (`#if` directives) and MSBuild target f
 
 All polyfills live under the **original namespace** of the type they replace, so consuming code requires no extra `using` directives and compiles identically across all targets.
 
+### Libraries built for another target framework
+
+An application gets the Backports asset of its own target framework, while a library it references may have been built against an older one — a `netstandard2.0` library in a `net10.0` application, or a `net45` library in a `net48` one. Every asset therefore stays a binary superset of each older asset it can stand in for:
+
+- a polyfilled type the newer framework (or an official package) provides is **type-forwarded** to it, so `System.Index` from the library and `System.Index` from the application are the same type;
+- a polyfill member that moved into the framework stays in its polyfill class as a hidden static method, so calls compiled against the older asset still bind — code compiled against the newer asset binds to the framework member, as before.
+
+A source generator (`Backports.SourceGenerators`) produces both while building; after the build, `Backports.CompatibilityCheck` fails if any asset lacks a public member an older compatible asset has. The few that cannot exist are listed with their reason in [`BinaryCompatibility.Exceptions.txt`](BinaryCompatibility.Exceptions.txt).
+
 ## Supported Target Frameworks
 
 | Target Framework     | TFM              | Notes                                                              |
