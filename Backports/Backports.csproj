@@ -377,6 +377,7 @@
   <!-- Include build targets for NuGet package consumers (auto-imported) -->
   <ItemGroup>
     <None Include="build\**\*.targets" Pack="true" PackagePath="build\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="buildTransitive\*.targets" Pack="true" PackagePath="buildTransitive\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

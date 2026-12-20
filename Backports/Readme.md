@@ -104,7 +104,9 @@ __Active Packages:__
 - __System.Runtime.InteropServices.RuntimeInformation__ - Provides `RuntimeInformation`, `OSPlatform`, `Architecture` (.NET Framework 4.5+)
 - __System.Collections.Immutable__ - Provides `ImmutableArray<T>`, `ImmutableDictionary<TKey,TValue>`, and other immutable collections (.NET Framework 4.6.1+, .NET Standard 2.0, and .NET Core 3.1 to .NET 8, whose own copy is older; `FrozenDictionary`/`FrozenSet` come from it there too)
 - __System.Text.Json__ - Provides `JsonSerializer`, `JsonDocument`, `Utf8JsonReader/Writer` and related JSON types (.NET Framework 4.6.2+, .NET Standard 2.0, and .NET Core 3.1 to .NET 8, whose own copy is older)
-- __System.IO.Hashing__ - Provides `Crc32`, `Crc64`, `XxHash32`, `XxHash64`, `XxHash128` (.NET Framework 4.6.2+, .NET Standard 2.0)
+- __System.IO.Hashing__ - Provides `Crc32`, `Crc64`, `XxHash32`, `XxHash64`, `XxHash128` (.NET 8+; on .NET 8 and 9, where the package has no build of its own, Backports adds `XxHash128.HashToUInt128` and `GetCurrentHashAsUInt128`)
+
+These versions are floors: a library built against an earlier Backports release references them, so they never go down. Where Microsoft no longer tests such a version on a target framework Backports supports — `System.Collections.Immutable` and `Microsoft.Bcl.AsyncInterfaces` 9.0 on .NET Framework 4.6.1 and .NET Core 3.1 to 7, `System.Text.Json` 9.0 and the `System.IO.Pipelines` and `System.Text.Encodings.Web` it brings on .NET Core 3.1 to 7, `System.IO.Hashing` 11.0 on .NET 8 and 9 — Backports replaces that package's "doesn't support" build warning, and runs its whole test suite on each of those frameworks instead. Referencing a newer version of such a package yourself keeps its warning.
 
 __Deprecated Packages (still included for compatibility):__
 
