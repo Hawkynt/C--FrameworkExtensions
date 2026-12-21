@@ -118,6 +118,48 @@ public static partial class Vector512 {
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<byte> Shuffle(Vector512<byte> vector, Vector512<byte> indices) => Shuffle<byte>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<sbyte> Shuffle(Vector512<sbyte> vector, Vector512<sbyte> indices) => Shuffle<sbyte>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<short> Shuffle(Vector512<short> vector, Vector512<short> indices) => Shuffle<short>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<ushort> Shuffle(Vector512<ushort> vector, Vector512<ushort> indices) => Shuffle<ushort>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<int> Shuffle(Vector512<int> vector, Vector512<int> indices) => Shuffle<int>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<uint> Shuffle(Vector512<uint> vector, Vector512<uint> indices) => Shuffle<uint>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<long> Shuffle(Vector512<long> vector, Vector512<long> indices) => Shuffle<long>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<ulong> Shuffle(Vector512<ulong> vector, Vector512<ulong> indices) => Shuffle<ulong>(vector, indices);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<float> Shuffle(Vector512<float> vector, Vector512<int> indices) => Shuffle<int>(vector.AsInt32(), indices).AsSingle();
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector512<double> Shuffle(Vector512<double> vector, Vector512<long> indices) => Shuffle<long>(vector.AsInt64(), indices).AsDouble();
+
+  extension<T>(Vector512<T> vector) where T : struct {
+
+    /// <summary>Gets the value of the lower 256-bits as a new <see cref="Vector256{T}"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Vector256<T> GetLower() => vector.GetLower();
+
+    /// <summary>Gets the value of the upper 256-bits as a new <see cref="Vector256{T}"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Vector256<T> GetUpper() => vector.GetUpper();
+
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static ulong ExtractMostSignificantBits<T>(Vector512<T> vector) where T : struct {
     ulong result = 0;
     var count = Vector512<T>.Count;

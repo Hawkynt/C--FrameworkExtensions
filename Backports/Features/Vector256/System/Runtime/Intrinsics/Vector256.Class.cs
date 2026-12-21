@@ -137,6 +137,36 @@ public static partial class Vector256 {
     return new(lowerBytes.Item1, lowerBytes.Item2, upperBytes.Item1, upperBytes.Item2);
   }
 
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<byte> Create(Vector128<byte> lower, Vector128<byte> upper) => Create<byte>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<double> Create(Vector128<double> lower, Vector128<double> upper) => Create<double>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<short> Create(Vector128<short> lower, Vector128<short> upper) => Create<short>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<int> Create(Vector128<int> lower, Vector128<int> upper) => Create<int>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<long> Create(Vector128<long> lower, Vector128<long> upper) => Create<long>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<sbyte> Create(Vector128<sbyte> lower, Vector128<sbyte> upper) => Create<sbyte>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<float> Create(Vector128<float> lower, Vector128<float> upper) => Create<float>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<ushort> Create(Vector128<ushort> lower, Vector128<ushort> upper) => Create<ushort>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<uint> Create(Vector128<uint> lower, Vector128<uint> upper) => Create<uint>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector256<ulong> Create(Vector128<ulong> lower, Vector128<ulong> upper) => Create<ulong>(lower, upper);
+
   extension<T>(Vector256<T> vector) where T : struct
   {
     [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
@@ -474,6 +504,10 @@ public static partial class Vector256Polyfills {
     // Only needed as extensions for WAVE1 frameworks
     // (for !WAVE1, these are already provided by Wave 1 polyfill)
 #if SUPPORTS_VECTOR256STATIC_WAVE1
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector256<T> Create<T>(Vector128<T> lower, Vector128<T> upper) where T : struct
+      => lower.ToVector256Unsafe().WithUpper(upper);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector256<T> Create<T>(T value) where T : struct {
