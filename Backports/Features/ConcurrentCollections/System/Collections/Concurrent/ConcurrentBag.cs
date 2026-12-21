@@ -26,8 +26,24 @@ using MethodImplOptions = Utilities.MethodImplOptions;
 
 namespace System.Collections.Concurrent;
 
-public class ConcurrentBag<T> {
+public class ConcurrentBag<T> : IProducerConsumerCollection<T>, IReadOnlyCollection<T> {
   private readonly List<T> _items = [];
+
+  /// <summary>
+  /// Initializes a new, empty <see cref="ConcurrentBag{T}"/>.
+  /// </summary>
+  public ConcurrentBag() { }
+
+  /// <summary>
+  /// Initializes a new <see cref="ConcurrentBag{T}"/> that contains the elements of <paramref name="collection"/>.
+  /// </summary>
+  /// <param name="collection">The elements to copy into the bag.</param>
+  public ConcurrentBag(IEnumerable<T> collection) {
+    if (collection == null)
+      throw new ArgumentNullException(nameof(collection));
+
+    this._items.AddRange(collection);
+  }
 
   public bool IsEmpty => !this.Any();
 
@@ -75,11 +91,71 @@ public class ConcurrentBag<T> {
     }
   }
 
+  /// <summary>
+  /// Tries to return an object from the bag without removing it.
+  /// </summary>
+  /// <param name="result">The object, when one was there.</param>
+  /// <returns><see langword="true"/> when the bag held an object; otherwise, <see langword="false"/>.</returns>
+  public bool TryPeek([MaybeNullWhen(false)] out T result) {
+    lock (this._items) {
+      if (this._items.Count > 0) {
+        result = this._items[0];
+        return true;
+      }
+
+      result = default;
+      return false;
+    }
+  }
+
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public T[] ToArray() {
     lock (this._items)
       return this._items.ToArray();
   }
+
+  /// <summary>
+  /// Copies the elements of the bag to <paramref name="array"/>, starting at <paramref name="index"/>.
+  /// </summary>
+  /// <param name="array">The destination array.</param>
+  /// <param name="index">The position in <paramref name="array"/> at which copying begins.</param>
+  public void CopyTo(T[] array, int index) {
+    if (array == null)
+      throw new ArgumentNullException(nameof(array));
+    if (index < 0)
+      throw new ArgumentOutOfRangeException(nameof(index));
+
+    lock (this._items) {
+      if (array.Length - index < this._items.Count)
+        throw new ArgumentException("The destination array is too small.", nameof(array));
+
+      this._items.CopyTo(array, index);
+    }
+  }
+
+  /// <summary>
+  /// Returns an enumerator over a snapshot of the bag.
+  /// </summary>
+  /// <returns>An enumerator that does not reflect later changes to the bag.</returns>
+  public IEnumerator<T> GetEnumerator() => ((IEnumerable<T>)this.ToArray()).GetEnumerator();
+
+  IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+
+  bool IProducerConsumerCollection<T>.TryAdd(T item) {
+    this.Add(item);
+    return true;
+  }
+
+  void ICollection.CopyTo(Array array, int index) {
+    if (array == null)
+      throw new ArgumentNullException(nameof(array));
+
+    ((ICollection)this.ToArray()).CopyTo(array, index);
+  }
+
+  bool ICollection.IsSynchronized => false;
+
+  object ICollection.SyncRoot => throw new NotSupportedException("ConcurrentBag<T> does not support synchronized access via SyncRoot.");
 }
 
 #endif
