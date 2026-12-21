@@ -535,7 +535,6 @@ public readonly struct UInt128 : IComparable, IComparable<UInt128>, IEquatable<U
   }
 
   // Conversion between Int128 and UInt128
-  public static explicit operator UInt128(Int128 value) => new(value.Upper, value.Lower);
   public static explicit operator Int128(UInt128 value) => new(value._upper, value._lower);
 
   // Helper methods for bit operations

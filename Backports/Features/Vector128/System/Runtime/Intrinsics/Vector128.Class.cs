@@ -255,6 +255,36 @@ public static partial class Vector128 {
   }
 
   [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<byte> Create(Vector64<byte> lower, Vector64<byte> upper) => Create<byte>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<double> Create(Vector64<double> lower, Vector64<double> upper) => Create<double>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<short> Create(Vector64<short> lower, Vector64<short> upper) => Create<short>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<int> Create(Vector64<int> lower, Vector64<int> upper) => Create<int>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<long> Create(Vector64<long> lower, Vector64<long> upper) => Create<long>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<sbyte> Create(Vector64<sbyte> lower, Vector64<sbyte> upper) => Create<sbyte>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<float> Create(Vector64<float> lower, Vector64<float> upper) => Create<float>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<ushort> Create(Vector64<ushort> lower, Vector64<ushort> upper) => Create<ushort>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<uint> Create(Vector64<uint> lower, Vector64<uint> upper) => Create<uint>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
+  public static Vector128<ulong> Create(Vector64<ulong> lower, Vector64<ulong> upper) => Create<ulong>(lower, upper);
+
+  [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
   public static Vector128<T> Divide<T>(Vector128<T> left, Vector128<T> right) where T : struct => left / right;
 
   [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
@@ -597,6 +627,10 @@ public static partial class Vector128Polyfills {
 
     // Only add these methods when BCL has Vector128 but lacks these operations
     #if SUPPORTS_VECTOR128STATIC_WAVE1
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> Create<T>(Vector64<T> lower, Vector64<T> upper) where T : struct
+      => lower.ToVector128Unsafe().WithUpper(upper);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> Create<T>(T value) where T : struct {

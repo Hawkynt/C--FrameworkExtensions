@@ -450,8 +450,6 @@ public class ComplexTests {
 
   #region IsFinite/IsInfinity/IsNaN Tests
 
-#if NET7_0_OR_GREATER || !SUPPORTS_COMPLEX
-
   [Test]
   [Category("HappyPath")]
   public void Complex_IsFinite_ReturnsTrueForFiniteComplex() {
@@ -485,7 +483,13 @@ public class ComplexTests {
     Assert.That(Complex.IsNaN(c), Is.False);
   }
 
-#endif
+  [Test]
+  [Category("EdgeCase")]
+  public void Complex_IsNaN_ReturnsFalseWhenOnePartIsInfinite() {
+    var c = new Complex(double.PositiveInfinity, double.NaN);
+    Assert.That(Complex.IsNaN(c), Is.False);
+    Assert.That(Complex.IsInfinity(c), Is.True);
+  }
 
   #endregion
 

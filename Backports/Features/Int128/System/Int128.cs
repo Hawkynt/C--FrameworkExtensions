@@ -575,6 +575,7 @@ public readonly struct Int128 : IComparable, IComparable<Int128>, IEquatable<Int
   public static explicit operator uint(Int128 value) => (uint)value._lower;
   public static explicit operator long(Int128 value) => (long)value._lower;
   public static explicit operator ulong(Int128 value) => value._lower;
+  public static explicit operator UInt128(Int128 value) => new(value._upper, value._lower);
 
   public static explicit operator float(Int128 value) => (float)(double)value;
 

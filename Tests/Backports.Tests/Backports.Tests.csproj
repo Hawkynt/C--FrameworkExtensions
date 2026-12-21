@@ -151,6 +151,19 @@
     <ProjectReference Include="..\..\Backports\Backports.csproj" />
   </ItemGroup>
 
+  <!--
+    Libraries compile against Backports' reference surface, which leaves out the members a newer target's
+    Backports cannot keep. The tests exercise the implementation itself, those members included: they
+    still ship for the binaries already built against them.
+  -->
+  <Target Name="_BackportsTestTheImplementation" BeforeTargets="FindReferenceAssembliesForReferences">
+    <ItemGroup>
+      <ReferencePath Condition="'%(ReferencePath.Filename)' == 'Backports' and '%(ReferencePath.ReferenceAssembly)' != ''">
+        <ReferenceAssembly>%(ReferencePath.FullPath)</ReferenceAssembly>
+      </ReferencePath>
+    </ItemGroup>
+  </Target>
+
   <!-- net20: use custom NUnit from parent directory which has net20 support (only when available) -->
   <ItemGroup Condition="'$(HasCustomNUnit)' == 'true' AND '$(TargetFramework)' == 'net20'">
     <ProjectReference Include="$(CustomNUnitProjectPath)" />

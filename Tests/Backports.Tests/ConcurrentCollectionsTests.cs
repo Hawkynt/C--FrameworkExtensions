@@ -109,6 +109,50 @@ public class ConcurrentCollectionsTests {
 
   [Test]
   [Category("HappyPath")]
+  public void ConcurrentBag_FromCollection_EnumeratesAllItems() {
+    var bag = new ConcurrentBag<int>(new[] { 3, 1, 2 });
+
+    Assert.That(bag.Count, Is.EqualTo(3));
+    Assert.That(bag.OrderBy(i => i).ToArray(), Is.EqualTo(new[] { 1, 2, 3 }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void ConcurrentBag_AsProducerConsumerCollection_AddsAndTakes() {
+    IProducerConsumerCollection<int> collection = new ConcurrentBag<int>();
+
+    Assert.That(collection.TryAdd(7), Is.True);
+    Assert.That(collection.Count, Is.EqualTo(1));
+    Assert.That(collection.TryTake(out var item), Is.True);
+    Assert.That(item, Is.EqualTo(7));
+    Assert.That(collection.TryTake(out _), Is.False);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void ConcurrentBag_TryPeek_LeavesItemInBag() {
+    var bag = new ConcurrentBag<int>();
+    Assert.That(bag.TryPeek(out _), Is.False);
+
+    bag.Add(5);
+    Assert.That(bag.TryPeek(out var item), Is.True);
+    Assert.That(item, Is.EqualTo(5));
+    Assert.That(bag.Count, Is.EqualTo(1));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void ConcurrentBag_CopyTo_WritesAtIndex() {
+    var bag = new ConcurrentBag<int>();
+    bag.Add(4);
+    var array = new int[3];
+
+    bag.CopyTo(array, 2);
+    Assert.That(array, Is.EqualTo(new[] { 0, 0, 4 }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
   public void ConcurrentBag_Clear_RemovesAllItems() {
     var bag = new ConcurrentBag<int>();
     bag.Add(1);

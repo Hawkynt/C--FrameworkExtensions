@@ -85,6 +85,57 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The reference surface: what a library compiles against, packed as ref/<framework>. It is the runtime
+    assembly without the members of BinaryCompatibility.Legacy.txt - members a polyfill has that the
+    framework's own type lacks on a framework where a newer asset forwards the type to it. The runtime
+    assembly keeps them for libraries built against an earlier release; a library compiled now binds to
+    their reachable twins instead (see Backports.SourceGenerators/BinaryCompatibilityGenerator.Twins.cs),
+    which every newer asset keeps. Backports.CompatibilityCheck writes the list and fails when it is stale.
+  -->
+  <PropertyGroup>
+    <_BackportsLegacyFile>$(MSBuildThisFileDirectory)BinaryCompatibility.Legacy.txt</_BackportsLegacyFile>
+    <_BackportsCheckProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'Backports.CompatibilityCheck', 'Backports.CompatibilityCheck.csproj'))</_BackportsCheckProject>
+    <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">"$(DOTNET_HOST_PATH)"</_BackportsDotnet>
+    <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_BackportsDotnet>
+    <_BackportsReferenceSurfacePath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$([MSBuild]::ValueOrDefault('$(BaseOutputPath)', 'bin\'))$(Configuration)', 'ref', '$(TargetFramework)', '$(AssemblyName).dll'))</_BackportsReferenceSurfacePath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BackportsBinaryCompatibility)' == 'true'">
+    <AdditionalFiles Include="$(_BackportsLegacyFile)" Condition="Exists('$(_BackportsLegacyFile)')" />
+  </ItemGroup>
+
+  <Target Name="_BackportsBuildCheckTool" Returns="$(_BackportsCheckAssembly)">
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Restore" Properties="Configuration=Release;_BackportsRestore=true" RemoveProperties="TargetFramework;RuntimeIdentifier" />
+    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="TargetFramework;RuntimeIdentifier">
+      <Output TaskParameter="TargetOutputs" PropertyName="_BackportsCheckAssembly" />
+    </MSBuild>
+  </Target>
+
+  <Target Name="_BackportsBuildReferenceSurface" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="_BackportsBuildCheckTool" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''"
+          Inputs="@(IntermediateAssembly);$(_BackportsLegacyFile)" Outputs="$(_BackportsReferenceSurfacePath)">
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; strip &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(_BackportsLegacyFile)&quot; &quot;$(_BackportsReferenceSurfacePath)&quot;" StandardOutputImportance="low" />
+    <ItemGroup>
+      <FileWrites Include="$(_BackportsReferenceSurfacePath)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The projects of this repository that reference Backports compile against the reference surface too. -->
+  <Target Name="_BackportsReferToReferenceSurface" AfterTargets="GetTargetPathWithTargetPlatformMoniker" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <TargetPathWithTargetPlatformMoniker ReferenceAssembly="$(_BackportsReferenceSurfacePath)" />
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_BackportsPackReferenceSurface</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+  <Target Name="_BackportsPackReferenceSurface" Condition="'$(BackportsBinaryCompatibility)' == 'true'">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(_BackportsReferenceSurfacePath)" PackagePath="ref\$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="$(OutputPath)$(AssemblyName).xml" PackagePath="ref\$(TargetFramework)" Condition="Exists('$(OutputPath)$(AssemblyName).xml')" />
+    </ItemGroup>
+  </Target>
+
   <!-- A forwarded type is only as compatible as the type it now names: the check reads the forward's target from these. -->
   <Target Name="_BackportsReportReferences" AfterTargets="FindReferenceAssembliesForReferences" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' != ''">
     <WriteLinesToFile File="$(IntermediateOutputPath)BackportsReferences.txt" Lines="@(ReferencePathWithRefAssemblies->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
@@ -94,20 +145,13 @@
   </Target>
 
   <!-- After all frameworks are built: no asset may lose what an older asset it can stand in for has. -->
-  <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
+  <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" DependsOnTargets="_BackportsBuildCheckTool" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
     <PropertyGroup>
-      <_BackportsCheckProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'Backports.CompatibilityCheck', 'Backports.CompatibilityCheck.csproj'))</_BackportsCheckProject>
       <_BackportsOutputRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseOutputPath)', '$(Configuration)'))</_BackportsOutputRoot>
       <_BackportsIntermediateRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)'))</_BackportsIntermediateRoot>
       <_BackportsExceptions>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'BinaryCompatibility.Exceptions.txt'))</_BackportsExceptions>
-      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">"$(DOTNET_HOST_PATH)"</_BackportsDotnet>
-      <_BackportsDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_BackportsDotnet>
     </PropertyGroup>
-    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Restore" Properties="Configuration=Release;_BackportsRestore=true" />
-    <MSBuild Projects="$(_BackportsCheckProject)" Targets="Build" Properties="Configuration=Release">
-      <Output TaskParameter="TargetOutputs" PropertyName="_BackportsCheckAssembly" />
-    </MSBuild>
-    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot; &quot;$(_BackportsIntermediateRoot)&quot;" />
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; &quot;$(_BackportsOutputRoot)&quot; &quot;$(AssemblyName).dll&quot; &quot;$(_BackportsExceptions)&quot; &quot;$(TargetFrameworks)&quot; &quot;$(_BackportsIntermediateRoot)&quot; &quot;$(_BackportsLegacyFile)&quot;" />
   </Target>
 
   <Import Project="..\VersionSpecificSymbols.Common.prop" />

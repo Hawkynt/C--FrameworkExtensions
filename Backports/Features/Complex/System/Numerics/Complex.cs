@@ -602,9 +602,8 @@ public readonly struct Complex : IEquatable<Complex>, IFormattable {
   /// Returns a value indicating whether the specified complex number is NaN (Not a Number).
   /// </summary>
   /// <param name="value">A complex number.</param>
-  /// <returns><see langword="true"/> if either component is NaN; otherwise, <see langword="false"/>.</returns>
-  public static bool IsNaN(Complex value)
-    => double.IsNaN(value._real) || double.IsNaN(value._imaginary);
+  /// <returns><see langword="true"/> if neither component is infinite and either is NaN; otherwise, <see langword="false"/>.</returns>
+  public static bool IsNaN(Complex value) => !IsInfinity(value) && !IsFinite(value);
 
   #endregion
 
