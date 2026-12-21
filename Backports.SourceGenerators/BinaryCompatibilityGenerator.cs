@@ -69,7 +69,7 @@ namespace Backports.SourceGenerators;
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
-public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
+public sealed partial class BinaryCompatibilityGenerator : IIncrementalGenerator {
 
   private const string _ENABLE_PROPERTY = "build_property.BackportsBinaryCompatibility";
   private const string _SYMBOLS_FILE = "BackportsCompatibleSymbols.txt";
@@ -87,9 +87,15 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
       .Select(static (text, token) => _ParseSymbolSets(text.GetText(token)?.ToString() ?? string.Empty))
       .Collect();
 
-    context.RegisterSourceOutput(context.CompilationProvider.Combine(enabled).Combine(symbolSets), static (production, input) => {
-      if (input.Left.Right && input.Left.Left is CSharpCompilation compilation)
-        Generate(production, compilation, input.Right.SelectMany(static s => s).ToList());
+    // The members only the runtime assembly keeps (see Backports.CompatibilityCheck), one per line.
+    var legacy = context.AdditionalTextsProvider
+      .Where(static text => string.Equals(System.IO.Path.GetFileName(text.Path), _LEGACY_FILE, StringComparison.OrdinalIgnoreCase))
+      .Select(static (text, token) => _ParseLegacy(text.GetText(token)?.ToString() ?? string.Empty))
+      .Collect();
+
+    context.RegisterSourceOutput(context.CompilationProvider.Combine(enabled).Combine(symbolSets).Combine(legacy), static (production, input) => {
+      if (input.Left.Left.Right && input.Left.Left.Left is CSharpCompilation compilation)
+        Generate(production, compilation, input.Left.Right.SelectMany(static s => s).ToList(), new HashSet<string>(input.Right.SelectMany(static s => s), StringComparer.Ordinal));
     });
   }
 
@@ -106,7 +112,7 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
     return result;
   }
 
-  private static void Generate(SourceProductionContext production, CSharpCompilation compilation, List<HashSet<string>> symbolSets) {
+  private static void Generate(SourceProductionContext production, CSharpCompilation compilation, List<HashSet<string>> symbolSets, HashSet<string> legacy) {
     var forwards = new SortedSet<string>(StringComparer.Ordinal);
     var notes = new SortedSet<string>(StringComparer.Ordinal);
     var revived = new List<CompilationUnitSyntax>();
@@ -127,15 +133,37 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
       }
     }
 
+    // The reachable twins of the members only the runtime assembly keeps - not hidden where they are
+    // what a library compiles against.
+    var reachable = new HashSet<int>();
+    if (legacy.Count > 0) {
+      reachable.Add(revived.Count);
+      revived.Add(SyntaxFactory.ParseCompilationUnit(_TWIN_ATTRIBUTE, options: parseOptions));
+      paths.Add("Twins.cs");
+    }
+
+    if (legacy.Count > 0)
+      foreach (var (unit, isReachable) in _Twins(compilation, legacy, hosts ??= new(compilation), notes, parseOptions)) {
+        if (isReachable)
+          reachable.Add(revived.Count);
+
+        revived.Add(unit);
+        paths.Add("Twins.cs");
+      }
+
     var dropped = new List<string>(notes);
     var trees = revived.Select((unit, i) => (SyntaxTree)CSharpSyntaxTree.Create(unit, parseOptions, $"BinaryCompatibility/{i:D4}.g.cs", Encoding.UTF8)).ToList();
     trees = _Prune(production, compilation, trees, paths, dropped);
-    trees = _HideRevivedPartialTypes(compilation, trees);
+    trees = _HideRevivedPartialTypes(compilation, trees, reachable);
 
     var kept = 0;
     for (var i = 0; i < trees.Count; ++i) {
       var root = (CompilationUnitSyntax)trees[i].GetRoot();
       if (!root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any() && !root.DescendantNodes().OfType<DelegateDeclarationSyntax>().Any())
+        continue;
+
+      // A twin class whose twins all failed to compile here would be an empty type no other asset has.
+      if (paths[i] == "Twins.cs" && root.DescendantNodes().OfType<ClassDeclarationSyntax>().All(static c => c.Members.Count == 0 && !c.Identifier.ValueText.EndsWith("Attribute", StringComparison.Ordinal)))
         continue;
 
       kept += root.DescendantNodes().OfType<MemberDeclarationSyntax>().Count(m => m is not BaseNamespaceDeclarationSyntax);
@@ -618,8 +646,13 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
   /// Hides each revived type only Backports has whose parts are all partial - once, on its first part,
   /// as every part repeating the attribute would not compile.
   /// </summary>
-  private static List<SyntaxTree> _HideRevivedPartialTypes(CSharpCompilation compilation, List<SyntaxTree> trees) {
+  private static List<SyntaxTree> _HideRevivedPartialTypes(CSharpCompilation compilation, List<SyntaxTree> trees, HashSet<int> visible) {
     var parts = new Dictionary<string, List<(int Tree, TypeDeclarationSyntax Type)>>(StringComparer.Ordinal);
+    var shown = new HashSet<string>(StringComparer.Ordinal);
+    for (var i = 0; i < trees.Count; ++i)
+      foreach (var type in visible.Contains(i) ? trees[i].GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>() : [])
+        shown.Add(_MetadataName(type));
+
     for (var i = 0; i < trees.Count; ++i)
       foreach (var type in trees[i].GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()) {
         var name = _MetadataName(type);
@@ -633,8 +666,9 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
       }
 
     var first = new Dictionary<int, List<TypeDeclarationSyntax>>();
-    foreach (var list in parts.Values) {
-      if (list.Any(static p => _IsHidden(p.Type)) || !list[0].Type.Modifiers.Any(SyntaxKind.PublicKeyword))
+    foreach (var pair in parts) {
+      var list = pair.Value;
+      if (shown.Contains(pair.Key) || list.Any(static p => _IsHidden(p.Type)) || !list[0].Type.Modifiers.Any(SyntaxKind.PublicKeyword))
         continue;
 
       if (!first.TryGetValue(list[0].Tree, out var types))
@@ -689,7 +723,7 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
 
             var bucket = tiers[_duplicateCodes.Contains(diagnostic.Id) ? 1 : _ambiguityCodes.Contains(diagnostic.Id) ? 2 : 0][i];
             if (!bucket.ContainsKey(target))
-              bucket[target] = diagnostic.Id + " " + diagnostic.GetMessage();
+              bucket[target] = diagnostic.Id + " " + diagnostic.GetMessage() + string.Concat(diagnostic.AdditionalLocations.Select(static l => " (see " + System.IO.Path.GetFileName(l.SourceTree?.FilePath) + ":" + (l.GetLineSpan().StartLinePosition.Line + 1) + ")"));
           }
 
         foreach (var method in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
@@ -833,6 +867,7 @@ public sealed class BinaryCompatibilityGenerator : IIncrementalGenerator {
   }
 
   private static string _Describe(SyntaxNode node) => node switch {
+    ExtensionBlockDeclarationSyntax e => (e.Parent is BaseTypeDeclarationSyntax host ? host.Identifier.ValueText + "." : string.Empty) + "extension" + e.TypeParameterList + e.ParameterList,
     MethodDeclarationSyntax m => m.Identifier.ValueText + m.ParameterList,
     BaseTypeDeclarationSyntax t => "type " + t.Identifier.ValueText,
     PropertyDeclarationSyntax p => "property " + p.Identifier.ValueText,
