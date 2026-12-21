@@ -803,23 +803,6 @@ M:System.Runtime.Intrinsics.Vector128::Widen(System.Runtime.Intrinsics.Vector128
 M:System.Runtime.Intrinsics.Vector128::Widen(System.Runtime.Intrinsics.Vector128`1<UInt32>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector128`1<UInt64>,System.Runtime.Intrinsics.Vector128`1<UInt64>>
 M:System.Runtime.Intrinsics.Vector128::Xor`1(System.Runtime.Intrinsics.Vector128`1<!!0>,System.Runtime.Intrinsics.Vector128`1<!!0>):System.Runtime.Intrinsics.Vector128`1<!!0>
 M:System.Runtime.Intrinsics.Vector128::get_IsHardwareAccelerated():Boolean
-M:System.Runtime.Intrinsics.Vector128Polyfills::AsNInt`1(System.Runtime.Intrinsics.Vector128`1<!!0>):System.Runtime.Intrinsics.Vector128`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::AsNUInt`1(System.Runtime.Intrinsics.Vector128`1<!!0>):System.Runtime.Intrinsics.Vector128`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector128`1<!!0>,!!0[]):Void	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector128`1<!!0>,!!0[],Int32):Void	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector128`1<!!0>,System.Span`1<!!0>):Void	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::CreateScalarUnsafe(IntPtr):System.Runtime.Intrinsics.Vector128`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::CreateScalarUnsafe(UIntPtr):System.Runtime.Intrinsics.Vector128`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::get_IsSupported`1():Boolean	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::get_Item`1(System.Runtime.Intrinsics.Vector128`1<!!0>,Int32):!!0	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_Equality`1(System.Runtime.Intrinsics.Vector128`1<!!0>,System.Runtime.Intrinsics.Vector128`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_Inequality`1(System.Runtime.Intrinsics.Vector128`1<!!0>,System.Runtime.Intrinsics.Vector128`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_LeftShift`1(System.Runtime.Intrinsics.Vector128`1<!!0>,Int32):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_Multiply`1(!!0,System.Runtime.Intrinsics.Vector128`1<!!0>):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_Multiply`1(System.Runtime.Intrinsics.Vector128`1<!!0>,!!0):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_RightShift`1(System.Runtime.Intrinsics.Vector128`1<!!0>,Int32):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_UnaryPlus`1(System.Runtime.Intrinsics.Vector128`1<!!0>):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector128Polyfills::op_UnsignedRightShift`1(System.Runtime.Intrinsics.Vector128`1<!!0>,Int32):System.Runtime.Intrinsics.Vector128`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector128`1::.ctor(!0):Void
 M:System.Runtime.Intrinsics.Vector128`1::GetLower():System.Runtime.Intrinsics.Vector64`1<!0>
 M:System.Runtime.Intrinsics.Vector128`1::GetUpper():System.Runtime.Intrinsics.Vector64`1<!0>
@@ -946,30 +929,6 @@ M:System.Runtime.Intrinsics.Vector256::Widen(System.Runtime.Intrinsics.Vector256
 M:System.Runtime.Intrinsics.Vector256::Widen(System.Runtime.Intrinsics.Vector256`1<UInt32>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector256`1<UInt64>,System.Runtime.Intrinsics.Vector256`1<UInt64>>
 M:System.Runtime.Intrinsics.Vector256::Xor`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>
 M:System.Runtime.Intrinsics.Vector256::get_IsHardwareAccelerated():Boolean
-M:System.Runtime.Intrinsics.Vector256Polyfills::AsNInt`1(System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::AsNUInt`1(System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector256`1<!!0>,!!0[]):Void	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector256`1<!!0>,!!0[],Int32):Void	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Span`1<!!0>):Void	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::get_IsSupported`1():Boolean	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::get_Item`1(System.Runtime.Intrinsics.Vector256`1<!!0>,Int32):!!0	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Addition`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_BitwiseAnd`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_BitwiseOr`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Division`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Equality`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_ExclusiveOr`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Inequality`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_LeftShift`1(System.Runtime.Intrinsics.Vector256`1<!!0>,Int32):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Multiply`1(!!0,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Multiply`1(System.Runtime.Intrinsics.Vector256`1<!!0>,!!0):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Multiply`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_OnesComplement`1(System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_RightShift`1(System.Runtime.Intrinsics.Vector256`1<!!0>,Int32):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_Subtraction`1(System.Runtime.Intrinsics.Vector256`1<!!0>,System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_UnaryNegation`1(System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_UnaryPlus`1(System.Runtime.Intrinsics.Vector256`1<!!0>):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector256Polyfills::op_UnsignedRightShift`1(System.Runtime.Intrinsics.Vector256`1<!!0>,Int32):System.Runtime.Intrinsics.Vector256`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector256`1::.ctor(!0):Void
 M:System.Runtime.Intrinsics.Vector256`1::GetLower():System.Runtime.Intrinsics.Vector128`1<!0>
 M:System.Runtime.Intrinsics.Vector256`1::GetUpper():System.Runtime.Intrinsics.Vector128`1<!0>
@@ -1230,139 +1189,6 @@ M:System.Runtime.Intrinsics.Vector64::WidenUpper(System.Runtime.Intrinsics.Vecto
 M:System.Runtime.Intrinsics.Vector64::WidenUpper(System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<UInt64>
 M:System.Runtime.Intrinsics.Vector64::Xor`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>
 M:System.Runtime.Intrinsics.Vector64::get_IsHardwareAccelerated():Boolean
-M:System.Runtime.Intrinsics.Vector64Polyfills::AsNInt`1(System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::AsNUInt`1(System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Ceiling(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Ceiling(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConditionalSelect`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToDouble(System.Runtime.Intrinsics.Vector64`1<Int64>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToDouble(System.Runtime.Intrinsics.Vector64`1<UInt64>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToInt32(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToInt64(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToSingle(System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToSingle(System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToUInt32(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ConvertToUInt64(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0[]):Void	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0[],Int32):Void	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CopyTo`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Span`1<!!0>):Void	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Create(IntPtr):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Create(UIntPtr):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar(Double):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar(Int64):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar(IntPtr):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar(UInt64):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar(UIntPtr):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe(Double):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe(Int64):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe(IntPtr):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe(UInt64):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe(UIntPtr):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalarUnsafe`1(!!0):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::CreateScalar`1(!!0):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Create`1(!!0[]):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Create`1(!!0[],Int32):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Create`1(System.ReadOnlySpan`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Divide`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::EqualsAll`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::EqualsAny`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Exp(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Exp(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Floor(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Floor(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::GreaterThanAll`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::GreaterThanAny`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::GreaterThanOrEqualAll`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::GreaterThanOrEqualAny`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::GreaterThanOrEqual`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LessThanAll`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LessThanAny`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LessThanOrEqualAll`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LessThanOrEqualAny`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LessThanOrEqual`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LoadAlignedNonTemporal`1(!!0*):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LoadAligned`1(!!0*):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::LoadUnsafe`1(!!0&,UIntPtr):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Log(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Log(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Log2(System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Log2(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Multiply`1(!!0,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Multiply`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<Double>,System.Runtime.Intrinsics.Vector64`1<Double>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<Int16>,System.Runtime.Intrinsics.Vector64`1<Int16>):System.Runtime.Intrinsics.Vector64`1<SByte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<Int32>,System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<Int64>,System.Runtime.Intrinsics.Vector64`1<Int64>):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<UInt16>,System.Runtime.Intrinsics.Vector64`1<UInt16>):System.Runtime.Intrinsics.Vector64`1<Byte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<UInt32>,System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Narrow(System.Runtime.Intrinsics.Vector64`1<UInt64>,System.Runtime.Intrinsics.Vector64`1<UInt64>):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<Byte>,Int32):System.Runtime.Intrinsics.Vector64`1<Byte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<Int16>,Int32):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<Int32>,Int32):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<Int64>,Int32):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<IntPtr>,Int32):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<SByte>,Int32):System.Runtime.Intrinsics.Vector64`1<SByte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<UInt16>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<UInt32>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<UInt64>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftLeft(System.Runtime.Intrinsics.Vector64`1<UIntPtr>,Int32):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightArithmetic(System.Runtime.Intrinsics.Vector64`1<Int16>,Int32):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightArithmetic(System.Runtime.Intrinsics.Vector64`1<Int32>,Int32):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightArithmetic(System.Runtime.Intrinsics.Vector64`1<Int64>,Int32):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightArithmetic(System.Runtime.Intrinsics.Vector64`1<IntPtr>,Int32):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightArithmetic(System.Runtime.Intrinsics.Vector64`1<SByte>,Int32):System.Runtime.Intrinsics.Vector64`1<SByte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<Byte>,Int32):System.Runtime.Intrinsics.Vector64`1<Byte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<Int16>,Int32):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<Int32>,Int32):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<Int64>,Int32):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<IntPtr>,Int32):System.Runtime.Intrinsics.Vector64`1<IntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<SByte>,Int32):System.Runtime.Intrinsics.Vector64`1<SByte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<UInt16>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<UInt32>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<UInt64>,Int32):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShiftRightLogical(System.Runtime.Intrinsics.Vector64`1<UIntPtr>,Int32):System.Runtime.Intrinsics.Vector64`1<UIntPtr>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<Byte>,System.Runtime.Intrinsics.Vector64`1<Byte>):System.Runtime.Intrinsics.Vector64`1<Byte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<Int16>,System.Runtime.Intrinsics.Vector64`1<Int16>):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<Int32>,System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<SByte>,System.Runtime.Intrinsics.Vector64`1<SByte>):System.Runtime.Intrinsics.Vector64`1<SByte>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<Single>,System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Single>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<UInt16>,System.Runtime.Intrinsics.Vector64`1<UInt16>):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::ShuffleNative(System.Runtime.Intrinsics.Vector64`1<UInt32>,System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::StoreUnsafe`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0&,UIntPtr):Void	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::TryCopyTo`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Span`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<Byte>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<UInt16>,System.Runtime.Intrinsics.Vector64`1<UInt16>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<Int16>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<Int32>,System.Runtime.Intrinsics.Vector64`1<Int32>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<Int32>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<Int64>,System.Runtime.Intrinsics.Vector64`1<Int64>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<SByte>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<Int16>,System.Runtime.Intrinsics.Vector64`1<Int16>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<Single>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<Double>,System.Runtime.Intrinsics.Vector64`1<Double>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<UInt16>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<UInt32>,System.Runtime.Intrinsics.Vector64`1<UInt32>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::Widen(System.Runtime.Intrinsics.Vector64`1<UInt32>):System.ValueTuple`2<System.Runtime.Intrinsics.Vector64`1<UInt64>,System.Runtime.Intrinsics.Vector64`1<UInt64>>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<Byte>):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<Int16>):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<SByte>):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<UInt16>):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenLower(System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<Byte>):System.Runtime.Intrinsics.Vector64`1<UInt16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<Int16>):System.Runtime.Intrinsics.Vector64`1<Int32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<Int32>):System.Runtime.Intrinsics.Vector64`1<Int64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<SByte>):System.Runtime.Intrinsics.Vector64`1<Int16>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<Single>):System.Runtime.Intrinsics.Vector64`1<Double>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<UInt16>):System.Runtime.Intrinsics.Vector64`1<UInt32>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::WidenUpper(System.Runtime.Intrinsics.Vector64`1<UInt32>):System.Runtime.Intrinsics.Vector64`1<UInt64>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::get_Indices`1():System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::get_IsHardwareAccelerated():Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::get_IsSupported`1():Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::get_Item`1(System.Runtime.Intrinsics.Vector64`1<!!0>,Int32):!!0	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_Equality`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_Inequality`1(System.Runtime.Intrinsics.Vector64`1<!!0>,System.Runtime.Intrinsics.Vector64`1<!!0>):Boolean	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_LeftShift`1(System.Runtime.Intrinsics.Vector64`1<!!0>,Int32):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_Multiply`1(!!0,System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_Multiply`1(System.Runtime.Intrinsics.Vector64`1<!!0>,!!0):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_RightShift`1(System.Runtime.Intrinsics.Vector64`1<!!0>,Int32):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_UnaryPlus`1(System.Runtime.Intrinsics.Vector64`1<!!0>):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector64Polyfills::op_UnsignedRightShift`1(System.Runtime.Intrinsics.Vector64`1<!!0>,Int32):System.Runtime.Intrinsics.Vector64`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector64`1::.ctor(!0):Void
 M:System.Runtime.Intrinsics.Vector64`1::get_AllBitsSet():System.Runtime.Intrinsics.Vector64`1<!0>
 M:System.Runtime.Intrinsics.Vector64`1::get_Indices():System.Runtime.Intrinsics.Vector64`1<!0>

@@ -148,6 +148,9 @@ public static partial class Vector128 {
 
     [MethodImpl(Utilities.MethodImplOptions.AggressiveInlining)]
     public void CopyTo(T[] destination, int index) {
+      if ((uint)index >= (uint)destination.Length)
+        AlwaysThrow.ArgumentOutOfRangeException(nameof(index));
+
       if (destination.Length - index < Vector128<T>.Count)
         AlwaysThrow.ArgumentException(nameof(destination), "Destination too short");
 
