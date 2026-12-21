@@ -280,8 +280,11 @@ public readonly struct ReadOnlySequence<T> {
     }
 
     var position = this._start;
-    while (this.TryGet(ref position, out var memory))
-      memory.Span.CopyTo(destination.Slice(0, memory.Length));
+    var offset = 0;
+    while (this.TryGet(ref position, out var memory)) {
+      memory.Span.CopyTo(destination.Slice(offset));
+      offset += memory.Length;
+    }
   }
 
   /// <summary>

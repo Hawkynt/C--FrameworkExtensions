@@ -81,6 +81,32 @@ public class MemoryComplexTests {
 
   [Test]
   [Category("HappyPath")]
+  public void ReadOnlySequence_ToArray_MultipleSegments_KeepsOrder() {
+    var first = new _Segment([1, 2, 3], 0);
+    var last = first.Append([4, 5]);
+    var sequence = new ReadOnlySequence<int>(first, 0, last, 2);
+
+    Assert.That(sequence.IsSingleSegment, Is.False);
+    Assert.That(sequence.ToArray(), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+  }
+
+  private sealed class _Segment : ReadOnlySequenceSegment<int> {
+
+    public _Segment(int[] values, long runningIndex) {
+      this.Memory = values;
+      this.RunningIndex = runningIndex;
+    }
+
+    public _Segment Append(int[] values) {
+      var next = new _Segment(values, this.RunningIndex + this.Memory.Length);
+      this.Next = next;
+      return next;
+    }
+
+  }
+
+  [Test]
+  [Category("HappyPath")]
   public void ReadOnlySequence_Slice_ReturnsSubsequence() {
     var array = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
     var sequence = new ReadOnlySequence<int>(array);
