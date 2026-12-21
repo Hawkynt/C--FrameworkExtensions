@@ -20,15 +20,18 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using NuGet.Frameworks;
 
 // Checks that every asset of a multi-targeted assembly is a binary superset of each older asset NuGet
 // may hand out alongside it: a library compiled against the older asset must still bind to the newer.
 //
-// usage: Backports.CompatibilityCheck <output dir with one folder per framework> <assembly file name> <exceptions file> <framework;framework;...> [<intermediate dir>]
+// usage: Backports.CompatibilityCheck <output dir with one folder per framework> <assembly file name> <exceptions file> <framework;framework;...> [<intermediate dir> [<legacy file>]]
+//        Backports.CompatibilityCheck strip <assembly> <legacy file> <reference surface to write>
 // The intermediate dir holds one folder per framework with BackportsReferences.txt, the asset's compile
-// references; without it forwarded types are taken on trust.
+// references; without it forwarded types are taken on trust. Beside each asset, ref/<framework>/ may hold
+// its reference surface, what a library compiles against.
 //
 // For every pair (older, newer) where the newer framework can consume the older asset:
 //   - each public type of the older asset is defined or forwarded in the newer one;
@@ -37,21 +40,33 @@ using NuGet.Frameworks;
 //   - when the newer asset forwards a type the older one defines, the type it forwards to - found in the
 //     newer asset's compile references - has each of those members too: a polyfill whose signature
 //     differs from the real type's breaks every library compiled against it.
+// A member the real type lacks cannot be added to it. Such members form the legacy file: the runtime
+// assembly keeps them for libraries built against an earlier release, while the reference surface -
+// the runtime assembly with them stripped ("strip" mode) - leaves them out, so a library compiled now
+// binds to what every newer asset still has (Backports.SourceGenerators adds a reachable twin as an
+// extension member where it can). The check fails when the legacy file is out of date (and rewrites
+// it) and when a reference surface still has such a member.
 // Compiler-generated types (C# 14 extension block metadata) are not bound to by calls and are skipped.
 // Entries listed in the exceptions file (one per line, '#' starts a comment) are accepted.
 
-if (args.Length is not (4 or 5)) {
-  Console.Error.WriteLine("usage: Backports.CompatibilityCheck <output dir> <assembly file> <exceptions file> <frameworks> [<intermediate dir>]");
+// Marks a legacy entry that is a twin (see Backports.SourceGenerators/BinaryCompatibilityGenerator.Twins.cs).
+const string TwinTag = "\ttwin";
+
+if (args.Length == 4 && args[0] == "strip")
+  return Strip(args[1], args[2], args[3]);
+
+if (args.Length is not (4 or 5 or 6)) {
+  Console.Error.WriteLine("usage: Backports.CompatibilityCheck <output dir> <assembly file> <exceptions file> <frameworks> [<intermediate dir> [<legacy file>]]");
+  Console.Error.WriteLine("       Backports.CompatibilityCheck strip <assembly> <legacy file> <reference surface to write>");
   return 2;
 }
 
 var (outputDir, assemblyFile, exceptionsFile, frameworkList) = (args[0], args[1], args[2], args[3]);
-var intermediateDir = args.Length == 5 ? args[4] : null;
-var exceptions = File.Exists(exceptionsFile)
-  ? File.ReadAllLines(exceptionsFile).Select(static l => (l.IndexOf('#') is var i and >= 0 ? l[..i] : l).Trim()).Where(static l => l.Length > 0).ToHashSet(StringComparer.Ordinal)
-  : [];
+var intermediateDir = args.Length >= 5 ? args[4] : null;
+var legacyFile = args.Length == 6 ? args[5] : null;
+var exceptions = ReadList(exceptionsFile);
 
-var assets = new List<(NuGetFramework Framework, string Name, Surface Surface)>();
+var assets = new List<(NuGetFramework Framework, string Name, Surface Surface, Surface? Reference)>();
 foreach (var name in frameworkList.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
   var path = Path.Combine(outputDir, name, assemblyFile);
   if (!File.Exists(path)) {
@@ -60,28 +75,66 @@ foreach (var name in frameworkList.Split(';', StringSplitOptions.RemoveEmptyEntr
   }
 
   var references = intermediateDir is null ? null : Path.Combine(intermediateDir, name, "BackportsReferences.txt");
-  assets.Add((NuGetFramework.Parse(name), name, Surface.Read(path, references is not null && File.Exists(references) ? File.ReadAllLines(references) : null)));
+  var referenceSurface = Path.Combine(outputDir, "ref", name, assemblyFile);
+  assets.Add((
+    NuGetFramework.Parse(name),
+    name,
+    Surface.Read(path, references is not null && File.Exists(references) ? File.ReadAllLines(references) : null),
+    File.Exists(referenceSurface) ? Surface.Read(referenceSurface) : null
+  ));
 }
 
 var compatibility = DefaultCompatibilityProvider.Instance;
 var failures = 0;
 var used = new HashSet<string>(StringComparer.Ordinal);
 var unreachable = new List<string>();
+var legacy = new SortedSet<string>(StringComparer.Ordinal);
 foreach (var newer in assets)
   foreach (var older in assets) {
     if (ReferenceEquals(older.Name, newer.Name) || !compatibility.IsCompatible(newer.Framework, older.Framework))
       continue;
 
     foreach (var entry in older.Surface.MissingIn(newer.Surface)) {
-      if (exceptions.Contains(entry)) {
-        used.Add(entry);
+      var bare = entry.EndsWith(Surface.NotOnRealType, StringComparison.Ordinal) ? entry[..^Surface.NotOnRealType.Length] : entry;
+      if (exceptions.Contains(entry) || exceptions.Contains(bare)) {
+        used.Add(exceptions.Contains(entry) ? entry : bare);
         continue;
       }
 
-      // A member the framework's own type lacks cannot be added to it: a library calling it on the
-      // older asset cannot run on the newer one, whatever Backports does. Reported, not failed.
+      // A member the framework's own type lacks cannot be added to it. A library compiled against the
+      // older asset's reference surface must not be able to call one; the runtime assembly may keep
+      // one for libraries built against an earlier release, which is reported, not failed.
       if (entry.EndsWith(Surface.NotOnRealType, StringComparison.Ordinal)) {
-        unreachable.Add($"{older.Name} -> {newer.Name}: {entry[..^Surface.NotOnRealType.Length]}");
+        var member = entry[..^Surface.NotOnRealType.Length];
+        if (older.Surface.IsAbstract(member)) {
+          Console.WriteLine($"{assemblyFile}: error BCC0006: {older.Name} -> {newer.Name}: {member} is abstract and not on the type {newer.Name} forwards to; a type derived from it cannot load on {newer.Name}");
+          ++failures;
+          continue;
+        }
+
+        legacy.Add(member);
+        unreachable.Add($"{older.Name} -> {newer.Name}: {member}");
+        if (older.Reference is { } reference && reference.Has(member)) {
+          Console.WriteLine($"{assemblyFile}: error BCC0004: {older.Name} -> {newer.Name}: {member} is in the reference surface of {older.Name} but not on the type {newer.Name} forwards to; a library compiled against {older.Name} fails on {newer.Name}");
+          ++failures;
+        }
+
+        continue;
+      }
+
+      // A twin no earlier release had: one a newer asset cannot keep leaves the reference surface, so no
+      // library compiled now binds to it.
+      var twins = entry.StartsWith("T:", StringComparison.Ordinal) ? older.Surface.TwinsOnly(entry[2..]) : older.Surface.IsTwin(entry) ? [entry] : null;
+      if (twins is not null) {
+        foreach (var twin in twins) {
+          legacy.Add(twin + TwinTag);
+          unreachable.Add($"{older.Name} -> {newer.Name}: {twin} (twin)");
+          if (older.Reference is { } surface && surface.Has(twin)) {
+            Console.WriteLine($"{assemblyFile}: error BCC0004: {older.Name} -> {newer.Name}: {twin} is in the reference surface of {older.Name} but {newer.Name} cannot keep it; a library compiled against {older.Name} fails on {newer.Name}");
+            ++failures;
+          }
+        }
+
         continue;
       }
 
@@ -93,13 +146,31 @@ foreach (var newer in assets)
 if (intermediateDir is not null) {
   var report = Path.Combine(intermediateDir, "BinaryCompatibility.Unreachable.txt");
   File.WriteAllLines(report, [
-    "# Members a polyfill declares on a type that a newer asset forwards to the framework's (or an official",
-    "# package's) own type, which lacks them. A library built against the older asset that calls one of",
-    "# these fails on the newer asset; no polyfill can add a member to someone else's type.",
+    "# Members an older asset keeps, outside its reference surface, on a type that a newer asset forwards",
+    "# to the framework's (or an official package's) own type, which lacks them. Only libraries built",
+    "# against an earlier release call these; one that does fails on the newer asset, as it always did.",
+    "# Without a reference surface every such member is listed here.",
     .. unreachable.Order(StringComparer.Ordinal),
   ]);
   if (unreachable.Count > 0)
     Console.WriteLine($"{assemblyFile}: {unreachable.Select(static u => u[(u.IndexOf(": ", StringComparison.Ordinal) + 2)..]).Distinct().Count()} polyfill member(s) are missing on the real type they forward to ({unreachable.Count} asset pairs); listed in {report}");
+}
+
+if (legacyFile is not null) {
+  string[] expected = [
+    "# Members the runtime assembly keeps for libraries built against an earlier release, while the",
+    "# reference surface (ref/<framework>) leaves them out: a newer asset forwards their type to the",
+    "# framework's (or an official package's) own type, which lacks them. Written by",
+    "# Backports.CompatibilityCheck; Backports.SourceGenerators adds a reachable twin of each where it can.",
+    "# An entry ending in a tab and \"twin\" is such a twin a newer asset cannot keep: it stays, lowered and",
+    "# hidden, in the runtime assembly of the frameworks that have it and leaves their reference surface.",
+    .. legacy,
+  ];
+  if (!File.Exists(legacyFile) || !File.ReadAllLines(legacyFile).SequenceEqual(expected, StringComparer.Ordinal)) {
+    File.WriteAllLines(legacyFile, expected);
+    Console.WriteLine($"{assemblyFile}: error BCC0005: {legacyFile} was out of date and is rewritten ({legacy.Count} member(s)); build again");
+    ++failures;
+  }
 }
 
 foreach (var stale in exceptions.Where(e => !used.Contains(e)).OrderBy(static e => e, StringComparer.Ordinal))
@@ -108,6 +179,67 @@ foreach (var stale in exceptions.Where(e => !used.Contains(e)).OrderBy(static e 
 Console.WriteLine($"{assemblyFile}: {assets.Count} assets checked, {failures} break(s), {used.Count} accepted exception(s).");
 return failures == 0 ? 0 : 1;
 
+static HashSet<string> ReadList(string file)
+  => File.Exists(file)
+    ? File.ReadAllLines(file).Select(static l => (l.IndexOf('#') is var i and >= 0 ? l[..i] : l).Trim()).Where(static l => l.Length > 0).ToHashSet(StringComparer.Ordinal)
+    : [];
+
+// The reference surface: the assembly without the members of the legacy file.
+static int Strip(string assembly, string legacyFile, string output) {
+  // A twin entry names a twin some newer asset cannot keep: it leaves only where it is that twin, not a
+  // hand-written polyfill of the same signature on another framework.
+  var entries = ReadList(legacyFile);
+  var legacy = entries.Where(static e => !e.EndsWith(TwinTag, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+  var twins = entries.Where(static e => e.EndsWith(TwinTag, StringComparison.Ordinal)).Select(static e => e[..^TwinTag.Length]).ToHashSet(StringComparer.Ordinal);
+  var tokens = new HashSet<int>();
+  using (var stream = File.OpenRead(assembly))
+  using (var pe = new PEReader(stream))
+    foreach (var (handle, id, isTwin) in Surface.Members(pe.GetMetadataReader()))
+      if (legacy.Contains(id) || (isTwin && twins.Contains(id)))
+        tokens.Add(MetadataTokens.GetToken(handle));
+
+  using var module = Mono.Cecil.ModuleDefinition.ReadModule(assembly, new Mono.Cecil.ReaderParameters { InMemory = true });
+  var removed = 0;
+  foreach (var type in module.GetTypes()) {
+    foreach (var method in type.Methods.Where(m => tokens.Contains(m.MetadataToken.ToInt32())).ToList()) {
+      foreach (var property in type.Properties.ToList()) {
+        if (property.GetMethod == method)
+          property.GetMethod = null;
+        if (property.SetMethod == method)
+          property.SetMethod = null;
+        if (property.GetMethod is null && property.SetMethod is null)
+          type.Properties.Remove(property);
+      }
+
+      foreach (var @event in type.Events.ToList())
+        if (@event.AddMethod == method || @event.RemoveMethod == method || @event.InvokeMethod == method)
+          type.Events.Remove(@event);
+
+      type.Methods.Remove(method);
+      ++removed;
+    }
+
+    foreach (var field in type.Fields.Where(f => tokens.Contains(f.MetadataToken.ToInt32())).ToList()) {
+      type.Fields.Remove(field);
+      ++removed;
+    }
+  }
+
+  // A reference surface carries no code: a body could call what was just taken out.
+  foreach (var type in module.GetTypes())
+    foreach (var method in type.Methods.Where(static m => m.HasBody)) {
+      var body = method.Body = new Mono.Cecil.Cil.MethodBody(method);
+      var il = body.GetILProcessor();
+      il.Emit(Mono.Cecil.Cil.OpCodes.Ldnull);
+      il.Emit(Mono.Cecil.Cil.OpCodes.Throw);
+    }
+
+  Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
+  module.Write(output);
+  Console.WriteLine($"{Path.GetFileName(assembly)}: reference surface {output}: {removed} legacy member(s) left out");
+  return 0;
+}
+
 sealed class Surface {
   public const string NotOnRealType = " (forwarded: not on the real type)";
 
@@ -115,6 +247,8 @@ sealed class Surface {
   private readonly HashSet<string> _forwards = new(StringComparer.Ordinal);
   private readonly Dictionary<string, HashSet<string>> _members = new(StringComparer.Ordinal);
   private readonly Dictionary<string, string> _bases = new(StringComparer.Ordinal);
+  private readonly HashSet<string> _abstract = new(StringComparer.Ordinal);
+  private readonly HashSet<string> _twins = new(StringComparer.Ordinal);
   private string[]? _references;
   private Surface? _referenced;
 
@@ -187,25 +321,84 @@ sealed class Surface {
         this._bases[name] = baseName.IndexOf('<') is var open and > 0 ? baseName[..open] : baseName;
       }
 
-      var sealedType = (type.Attributes & TypeAttributes.Sealed) != 0;
-
-      foreach (var methodHandle in type.GetMethods()) {
-        var method = md.GetMethodDefinition(methodHandle);
-        if (!IsVisible(method.Attributes & MethodAttributes.MemberAccessMask, sealedType))
-          continue;
-
-        var signature = method.DecodeSignature(signatures, null);
-        members.Add($"M:{name}::{md.GetString(method.Name)}{(signature.GenericParameterCount > 0 ? "`" + signature.GenericParameterCount : "")}({string.Join(",", signature.ParameterTypes)}):{signature.ReturnType}");
-      }
-
-      foreach (var fieldHandle in type.GetFields()) {
-        var field = md.GetFieldDefinition(fieldHandle);
-        if ((field.Attributes & FieldAttributes.Literal) == 0 && IsVisible((MethodAttributes)(int)(field.Attributes & FieldAttributes.FieldAccessMask), sealedType))
-          members.Add($"F:{name}::{md.GetString(field.Name)}:{field.DecodeSignature(signatures, null)}");
+      foreach (var (_, id, isAbstract, isTwin) in Members(md, handle, name, signatures)) {
+        members.Add(id);
+        if (isAbstract)
+          this._abstract.Add(id);
+        if (isTwin)
+          this._twins.Add(id);
       }
     }
 
   }
+
+  /// <summary>The public (or, in an unsealed type, protected) methods and non-constant fields of a type, as this check names them.</summary>
+  public static IEnumerable<(EntityHandle Handle, string Id, bool IsAbstract, bool IsTwin)> Members(MetadataReader md, TypeDefinitionHandle handle, string name, SignatureFormatter signatures) {
+    var type = md.GetTypeDefinition(handle);
+    var sealedType = (type.Attributes & TypeAttributes.Sealed) != 0;
+
+    // An interface member is implemented implicitly by a public member of the same signature, which
+    // binds whether or not the implementing type saw the member: only an abstract class member forces
+    // a derived type to override it.
+    var isInterface = (type.Attributes & TypeAttributes.Interface) != 0;
+    foreach (var methodHandle in type.GetMethods()) {
+      var method = md.GetMethodDefinition(methodHandle);
+      if (!IsVisible(method.Attributes & MethodAttributes.MemberAccessMask, sealedType))
+        continue;
+
+      var signature = method.DecodeSignature(signatures, null);
+      yield return (
+        methodHandle,
+        $"M:{name}::{md.GetString(method.Name)}{(signature.GenericParameterCount > 0 ? "`" + signature.GenericParameterCount : "")}({string.Join(",", signature.ParameterTypes)}):{signature.ReturnType}",
+        !isInterface && (method.Attributes & MethodAttributes.Abstract) != 0,
+        IsTwin(md, method.GetCustomAttributes())
+      );
+    }
+
+    foreach (var fieldHandle in type.GetFields()) {
+      var field = md.GetFieldDefinition(fieldHandle);
+      if ((field.Attributes & FieldAttributes.Literal) == 0 && IsVisible((MethodAttributes)(int)(field.Attributes & FieldAttributes.FieldAccessMask), sealedType))
+        yield return (fieldHandle, $"F:{name}::{md.GetString(field.Name)}:{field.DecodeSignature(signatures, null)}", false, false);
+    }
+  }
+
+  /// <summary>The members of visible types, as this check names them, and whether each is a twin.</summary>
+  public static IEnumerable<(EntityHandle Handle, string Id, bool IsTwin)> Members(MetadataReader md) {
+    var signatures = new SignatureFormatter();
+    foreach (var handle in md.TypeDefinitions)
+      if (IsVisible(md, md.GetTypeDefinition(handle)))
+        foreach (var (member, id, _, isTwin) in Members(md, handle, SignatureFormatter.TypeName(md, handle), signatures))
+          yield return (member, id, isTwin);
+  }
+
+  /// <summary>
+  /// Whether a member carries <c>BackportsTwinAttribute</c>: a reachable twin Backports.SourceGenerators
+  /// added for a member only the runtime assembly keeps. No earlier release has one.
+  /// </summary>
+  private static bool IsTwin(MetadataReader md, CustomAttributeHandleCollection attributes) {
+    foreach (var handle in attributes) {
+      var constructor = md.GetCustomAttribute(handle).Constructor;
+      var type = constructor.Kind switch {
+        HandleKind.MethodDefinition => md.GetTypeDefinition(md.GetMethodDefinition((MethodDefinitionHandle)constructor).GetDeclaringType()).Name,
+        HandleKind.MemberReference when md.GetMemberReference((MemberReferenceHandle)constructor).Parent.Kind == HandleKind.TypeReference
+          => md.GetTypeReference((TypeReferenceHandle)md.GetMemberReference((MemberReferenceHandle)constructor).Parent).Name,
+        _ => default
+      };
+      if (!type.IsNil && md.GetString(type) == "BackportsTwinAttribute")
+        return true;
+    }
+
+    return false;
+  }
+
+  public bool IsTwin(string member) => this._twins.Contains(member);
+
+  /// <summary>The members of <paramref name="type"/> when every one is a twin, else <see langword="null"/>.</summary>
+  public IReadOnlyCollection<string>? TwinsOnly(string type)
+    => this._members.TryGetValue(type, out var members) && members.Count > 0 && members.All(this._twins.Contains) ? members : null;
+
+  /// <summary>Whether <paramref name="member"/> is an abstract class member here: one a derived type must override.</summary>
+  public bool IsAbstract(string member) => this._abstract.Contains(member);
 
   public IEnumerable<string> MissingIn(Surface newer) {
     foreach (var type in this._types.OrderBy(static t => t, StringComparer.Ordinal)) {
@@ -231,6 +424,12 @@ sealed class Surface {
         if (!kept.Contains(member))
           yield return member;
     }
+  }
+
+  /// <summary>Whether this surface has <paramref name="member"/>, as <see cref="MissingIn"/> names it.</summary>
+  public bool Has(string member) {
+    var separator = member.IndexOf("::", StringComparison.Ordinal);
+    return separator > 2 && this._members.TryGetValue(member[2..separator], out var members) && members.Contains(member);
   }
 
   /// <summary>Whether <paramref name="type"/> or a base type declares <paramref name="member"/>; a call binds up the hierarchy.</summary>
@@ -263,7 +462,7 @@ sealed class Surface {
     return false;
   }
 
-  private static bool IsVisible(MetadataReader md, TypeDefinition type) {
+  public static bool IsVisible(MetadataReader md, TypeDefinition type) {
     if (md.GetString(type.Name).StartsWith('<'))
       return false;
 
