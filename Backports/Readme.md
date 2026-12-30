@@ -211,6 +211,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [Tuple](https://learn.microsoft.com/dotnet/api/system.tuple)&lt;T&gt; (up to 8 types)
   - [UInt128](https://learn.microsoft.com/dotnet/api/system.uint128)
   - [ValueTuple](https://learn.microsoft.com/dotnet/api/system.valuetuple)&lt;T&gt; (up to 8 types)
+  - [WeakReference](https://learn.microsoft.com/dotnet/api/system.weakreference-1)&lt;T&gt;
 
 - System
   - [Memory](https://learn.microsoft.com/dotnet/api/system.memory-1)&lt;T&gt;
