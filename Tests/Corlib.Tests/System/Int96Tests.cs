@@ -77,4 +77,55 @@ public class Int96Tests {
     Assert.That(restored, Is.EqualTo(a));
   }
 
+  [Test]
+  public void Int96_Multiplication_CarriesBetweenTheMiddleProducts() {
+    Int96[] values = [0, 1, -1, 2, -2, long.MaxValue, long.MinValue, ulong.MaxValue, new Int96(0x01234567, 0xFEDCBA9876543210), Int96.MaxValue, Int96.MinValue];
+
+    foreach (var a in values)
+    foreach (var b in values)
+      Assert.That(a * b, Is.EqualTo(ByShifting(a, b)), $"{a} * {b}");
+
+    static Int96 ByShifting(Int96 a, Int96 b) {
+      Int96 sum = 0;
+      for (var bit = 0; bit < 96; ++bit)
+        if (((b >> bit) & 1) != 0)
+          sum += a << bit;
+
+      return sum;
+    }
+  }
+
+  [Test]
+  public void Int96_Shifts_AgreeWithSingleSteps() {
+    Int96[] values = [1, 5, ulong.MaxValue, new Int96(0x81234567, 0xFEDCBA9876543210), Int96.MaxValue, Int96.MinValue];
+    foreach (var value in values) {
+      var (left, right, unsigned) = (value, value, value);
+      for (var amount = 0; amount < 96; ++amount) {
+        Assert.That(value << amount, Is.EqualTo(left), $"{value} << {amount}");
+        Assert.That(value >> amount, Is.EqualTo(right), $"{value} >> {amount}");
+        Assert.That(value >>> amount, Is.EqualTo(unsigned), $"{value} >>> {amount}");
+        left += left;
+        right >>= 1;
+        unsigned >>>= 1;
+      }
+
+      Assert.That(value << 96, Is.EqualTo(value));
+      Assert.That(value >> -1, Is.EqualTo(value >> 95));
+    }
+  }
+
+  [Test]
+  public void Int96_Rotations_AgreeWithSingleSteps() {
+    var value = new Int96(0x81234567, 0xFEDCBA9876543210);
+    var (left, right) = (value, value);
+    for (var amount = 0; amount <= 96; ++amount) {
+      Assert.That(Int96.RotateLeft(value, amount), Is.EqualTo(left), $"left by {amount}");
+      Assert.That(Int96.RotateRight(value, amount), Is.EqualTo(right), $"right by {amount}");
+      left = Int96.RotateLeft(left, 1);
+      right = Int96.RotateRight(right, 1);
+    }
+
+    Assert.That(left, Is.EqualTo(Int96.RotateLeft(value, 1)), "a full turn");
+  }
+
 }

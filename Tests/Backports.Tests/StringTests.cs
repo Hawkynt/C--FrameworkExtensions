@@ -417,4 +417,21 @@ public class StringTests {
 
   #endregion
 
+  #region Join(char, string[], int, int)
+
+  [TestCase(0, 3, "a.b.c")]
+  [TestCase(0, 2, "a.b")]
+  [TestCase(1, 2, "b.c")]
+  [TestCase(3, 0, "")]
+  [Category("HappyPath")]
+  public void Join_CharAndRange_JoinsTheRange(int start, int count, string expected)
+    => Assert.That(string.Join('.', new[] { "a", "b", "c" }, start, count), Is.EqualTo(expected));
+
+  [Test]
+  [Category("Exception")]
+  public void Join_CharAndRange_BeyondTheArray_Throws()
+    => Assert.Throws<ArgumentOutOfRangeException>(() => string.Join('.', new[] { "a" }, 0, 2));
+
+  #endregion
+
 }

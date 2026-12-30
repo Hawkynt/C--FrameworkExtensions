@@ -213,7 +213,7 @@ public readonly struct Int96 : IComparable, IComparable<Int96>, IEquatable<Int96
   /// Rotates a value left by the specified amount.
   /// </summary>
   public static Int96 RotateLeft(Int96 value, int rotateAmount) {
-    rotateAmount &= 95;
+    rotateAmount = _WithinWidth(rotateAmount);
     if (rotateAmount == 0)
       return value;
     return (value << rotateAmount) | (value >>> (96 - rotateAmount));
@@ -223,7 +223,7 @@ public readonly struct Int96 : IComparable, IComparable<Int96>, IEquatable<Int96
   /// Rotates a value right by the specified amount.
   /// </summary>
   public static Int96 RotateRight(Int96 value, int rotateAmount) {
-    rotateAmount &= 95;
+    rotateAmount = _WithinWidth(rotateAmount);
     if (rotateAmount == 0)
       return value;
     return (value >>> rotateAmount) | (value << (96 - rotateAmount));
@@ -494,31 +494,34 @@ public readonly struct Int96 : IComparable, IComparable<Int96>, IEquatable<Int96
   public static Int96 operator ^(Int96 left, Int96 right) => new(left.Upper ^ right.Upper, left.Lower ^ right.Lower);
   public static Int96 operator ~(Int96 value) => new(~value.Upper, ~value.Lower);
 
+  /// <summary>A shift by the width or more starts over, as for the built-in types; 96 is no power of two, so no mask does that.</summary>
+  private static int _WithinWidth(int shiftAmount) => (shiftAmount % 96 + 96) % 96;
+
   public static Int96 operator <<(Int96 value, int shiftAmount) {
-    shiftAmount &= 95;
+    shiftAmount = _WithinWidth(shiftAmount);
     if (shiftAmount == 0)
       return value;
     if (shiftAmount >= 64)
       return new((uint)(value.Lower << (shiftAmount - 64)), 0);
-    return new((value.Upper << shiftAmount) | (uint)(value.Lower >> (64 - shiftAmount)), value.Lower << shiftAmount);
+    return new((shiftAmount >= 32 ? 0 : value.Upper << shiftAmount) | (uint)(value.Lower >> (64 - shiftAmount)), value.Lower << shiftAmount);
   }
 
   public static Int96 operator >>(Int96 value, int shiftAmount) {
-    shiftAmount &= 95;
+    shiftAmount = _WithinWidth(shiftAmount);
     if (shiftAmount == 0)
       return value;
     if (shiftAmount >= 64)
       return new((uint)((int)value.Upper >> 31), (ulong)((int)value.Upper >> (shiftAmount - 64)));
-    return new((uint)((int)value.Upper >> shiftAmount), (value.Lower >> shiftAmount) | ((ulong)value.Upper << (64 - shiftAmount)));
+    return new((uint)((int)value.Upper >> Math.Min(shiftAmount, 31)), (value.Lower >> shiftAmount) | ((ulong)(long)(int)value.Upper << (64 - shiftAmount)));
   }
 
   public static Int96 operator >>>(Int96 value, int shiftAmount) {
-    shiftAmount &= 95;
+    shiftAmount = _WithinWidth(shiftAmount);
     if (shiftAmount == 0)
       return value;
     if (shiftAmount >= 64)
       return new(0, (ulong)value.Upper >> (shiftAmount - 64));
-    return new(value.Upper >> shiftAmount, (value.Lower >> shiftAmount) | ((ulong)value.Upper << (64 - shiftAmount)));
+    return new(shiftAmount >= 32 ? 0 : value.Upper >> shiftAmount, (value.Lower >> shiftAmount) | ((ulong)value.Upper << (64 - shiftAmount)));
   }
 
   // Implicit conversions from smaller types
