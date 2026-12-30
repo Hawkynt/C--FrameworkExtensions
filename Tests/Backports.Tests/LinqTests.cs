@@ -18,6 +18,7 @@
 #endregion
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -278,6 +279,33 @@ public class LinqTests {
   public void Cast_InvalidCast_ThrowsInvalidCastException() {
     var source = new object[] { 1, "two", 3 };
     Assert.Throws<InvalidCastException>(() => source.Cast<int>().ToArray());
+  }
+
+  #endregion
+
+  #region OfType
+
+  [Test]
+  [Category("HappyPath")]
+  public void OfType_MixedItems_ReturnsOnlyTheMatchingOnesInOrder() {
+    IEnumerable source = new object[] { 1, "two", null, 3L, "four", 5 };
+    Assert.That(source.OfType<string>().ToArray(), Is.EqualTo(new[] { "two", "four" }));
+    Assert.That(source.OfType<int>().ToArray(), Is.EqualTo(new[] { 1, 5 }));
+    Assert.That(source.OfType<object>().Count(), Is.EqualTo(5));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void OfType_EmptyOrNoMatch_ReturnsNothing() {
+    Assert.That(new object[0].OfType<string>().ToArray(), Is.Empty);
+    Assert.That(new object[] { 1, null }.OfType<string>().ToArray(), Is.Empty);
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void OfType_NullSource_ThrowsBeforeEnumerating() {
+    IEnumerable source = null;
+    Assert.That(Assert.Throws<ArgumentNullException>(() => source.OfType<string>()).ParamName, Is.EqualTo("source"));
   }
 
   #endregion

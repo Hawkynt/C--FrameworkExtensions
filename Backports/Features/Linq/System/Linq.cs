@@ -123,6 +123,10 @@ public static partial class EnumerablePolyfills {
           yield return (TResult)item;
       }
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IEnumerable<TResult> OfType<TResult>() => Enumerable.OfType<TResult>(@this);
+
   }
 
   extension(IEnumerable<int> @this) {
