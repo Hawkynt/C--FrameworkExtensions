@@ -57,18 +57,6 @@ _No public or protected members._
 | --- | --- | --- |
 | `Replace` | `static string Replace(this string @this, string oldValue, string newValue, StringComparison comparisonType)` | Returns a new string in which all occurrences of a specified string in the current instance are replaced with another specified string, using the provided comparison type. |
 
-### Namespace `System.Collections.Generic`
-
-[`ListPolyfills`](#listpolyfills)
-
-#### `ListPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `AddRange` | `static void AddRange<T>(this List<T> @this, ReadOnlySpan<T> source)` | Adds the elements of the specified span to the end of the `List`. |
-| `CopyTo` | `static void CopyTo<T>(this List<T> @this, Span<T> destination)` | Copies the elements of the `List` to a span. |
-| `InsertRange` | `static void InsertRange<T>(this List<T> @this, int index, ReadOnlySpan<T> source)` | Inserts the elements of a span into the `List` at the specified index. |
-
 ### Namespace `System.Collections.ObjectModel`
 
 [`ReadOnlyList<T>`](#readonlylistt)

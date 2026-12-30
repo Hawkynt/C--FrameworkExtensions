@@ -464,4 +464,51 @@ public class SpanTests {
 
   #endregion
 
+  #region default spans
+
+  [Test]
+  [Category("EdgeCase")]
+  public unsafe void Span_Default_BehavesAsEmpty() {
+    Span<int> span = default;
+    var target = new[] { 7 };
+    span.CopyTo(target);
+    span.Clear();
+    span.Fill(1);
+    var seen = 0;
+    foreach (var _ in span)
+      ++seen;
+
+    Assert.That(span.ToArray(), Is.Empty);
+    Assert.That(span.TryCopyTo(target), Is.True);
+    Assert.That(span.Slice(0).Length, Is.EqualTo(0));
+    Assert.That(span.Slice(0, 0).Length, Is.EqualTo(0));
+    Assert.That(seen, Is.EqualTo(0));
+    Assert.That(target[0], Is.EqualTo(7));
+    fixed (int* pointer = span)
+      Assert.That(pointer == null, Is.True);
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public unsafe void ReadOnlySpan_Default_BehavesAsEmpty() {
+    ReadOnlySpan<char> span = default;
+    var target = new[] { 'x' };
+    span.CopyTo(target);
+    var seen = 0;
+    foreach (var _ in span)
+      ++seen;
+
+    Assert.That(span.ToArray(), Is.Empty);
+    Assert.That(span.ToString(), Is.EqualTo(string.Empty));
+    Assert.That(span.TryCopyTo(target), Is.True);
+    Assert.That(span.Slice(0).Length, Is.EqualTo(0));
+    Assert.That(span.Slice(0, 0).Length, Is.EqualTo(0));
+    Assert.That(seen, Is.EqualTo(0));
+    Assert.That(target[0], Is.EqualTo('x'));
+    fixed (char* pointer = span)
+      Assert.That(pointer == null, Is.True);
+  }
+
+  #endregion
+
 }

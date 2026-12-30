@@ -17,7 +17,7 @@
 
 #endregion
 
-// The generic Enum.Parse/TryParse overloads arrived with .NET Core 2.0 / .NET Standard 2.1.
+// The generic Enum.Parse overloads arrived with .NET Core 2.0 / .NET Standard 2.1; TryParse (EnumTryParse) is older.
 #if !SUPPORTS_ENUM_GENERIC_PARSE
 
 using System.Runtime.CompilerServices;

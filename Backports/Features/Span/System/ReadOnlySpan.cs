@@ -79,7 +79,16 @@ public readonly ref struct ReadOnlySpan<T> : IEnumerable<T> {
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public ref readonly T GetPinnableReference() => ref this.memoryHandler.GetRef(0);
+  public ref readonly T GetPinnableReference() {
+    if (this.Length > 0)
+      return ref this.memoryHandler.GetRef(0);
+
+#pragma warning disable CS8500 // This takes the address of, gets the size of, or declares a pointer to a managed type
+    unsafe {
+      return ref *Unsafe.NullPtr<T>(); // nothing to pin, as in the framework
+    }
+#pragma warning restore CS8500
+  }
 
   public ref readonly T this[int index] {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -103,7 +112,7 @@ public readonly ref struct ReadOnlySpan<T> : IEnumerable<T> {
   public ReadOnlySpan<T> Slice(int start) {
     ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)start,(uint)this.Length);
     
-    return new(this.memoryHandler.SliceFrom(start), this.Length - start);
+    return new(this.memoryHandler?.SliceFrom(start), this.Length - start);
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -111,13 +120,14 @@ public readonly ref struct ReadOnlySpan<T> : IEnumerable<T> {
     if ((uint)start > (uint)this.Length || (uint)length > (uint)(this.Length - start))
       AlwaysThrow.ArgumentOutOfRangeException(nameof(length));
 
-    return new(this.memoryHandler.SliceFrom(start), length);
+    return new(this.memoryHandler?.SliceFrom(start), length);
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public T[] ToArray() {
     var array = new T[this.Length];
-    this.memoryHandler.CopyTo(array, this.Length);
+    if (array.Length > 0) // a default span has no memory handler
+      this.memoryHandler.CopyTo(array, this.Length);
 
     return array;
   }
@@ -128,7 +138,8 @@ public readonly ref struct ReadOnlySpan<T> : IEnumerable<T> {
     if (other.Length < length)
       AlwaysThrow.ArgumentOutOfRangeException(nameof(other));
 
-    this.memoryHandler.CopyTo(other.memoryHandler, this.Length);
+    if (length > 0)
+      this.memoryHandler.CopyTo(other.memoryHandler, length);
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -137,7 +148,9 @@ public readonly ref struct ReadOnlySpan<T> : IEnumerable<T> {
     if (other.Length < length)
       return false;
 
-    this.memoryHandler.CopyTo(other.memoryHandler, this.Length);
+    if (length > 0)
+      this.memoryHandler.CopyTo(other.memoryHandler, length);
+
     return true;
   }
 

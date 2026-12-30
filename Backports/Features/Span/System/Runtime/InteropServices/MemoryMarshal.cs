@@ -27,13 +27,31 @@ public static class MemoryMarshal {
   /// <param name="span">The span from which the reference is retrieved.</param>
   /// <typeparam name="T">The type of items in the span.</typeparam>
   /// <returns>A reference to the element at index 0.</returns>
-  public static ref T GetReference<T>(Span<T> span) => ref span.memoryHandler.GetRef(0);
+  public static ref T GetReference<T>(Span<T> span) {
+    if (span.memoryHandler != null)
+      return ref span.memoryHandler.GetRef(0);
+
+#pragma warning disable CS8500 // This takes the address of, gets the size of, or declares a pointer to a managed type
+    unsafe {
+      return ref *Unsafe.NullPtr<T>(); // a default span refers to nothing, as in the framework
+    }
+#pragma warning restore CS8500
+  }
 
   /// <summary>Returns a reference to the element of the read-only span at index 0.</summary>
   /// <param name="span">The read-only span from which the reference is retrieved.</param>
   /// <typeparam name="T">The type of items in the span.</typeparam>
   /// <returns>A reference to the element at index 0.</returns>
-  public static ref T GetReference<T>(ReadOnlySpan<T> span) => ref span.memoryHandler.GetRef(0);
+  public static ref T GetReference<T>(ReadOnlySpan<T> span) {
+    if (span.memoryHandler != null)
+      return ref span.memoryHandler.GetRef(0);
+
+#pragma warning disable CS8500 // This takes the address of, gets the size of, or declares a pointer to a managed type
+    unsafe {
+      return ref *Unsafe.NullPtr<T>(); // a default span refers to nothing, as in the framework
+    }
+#pragma warning restore CS8500
+  }
 
   /// <summary>Casts a <see cref="T:System.Span`1" /> of one primitive type, <paramref name="T" />, to a <see langword="Span&lt;Byte&gt;" />.</summary>
   /// <param name="span">The source slice to convert.</param>

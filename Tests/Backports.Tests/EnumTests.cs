@@ -71,4 +71,39 @@ public class EnumTests {
 
   #endregion
 
+  #region Enum.TryParse<T>
+
+  private enum Level : byte { None = 0, Low = 1, High = 2, low = 4 }
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase("High", false, 2)]
+  [TestCase(" Low , High ", false, 3)]
+  [TestCase("high", true, 2)]
+  [TestCase("LOW", true, 1)]
+  [TestCase("low", false, 4)]
+  [TestCase("255", false, 255)]
+  [TestCase("+2", false, 2)]
+  public void TryParse_KnownNameOrNumber_ReturnsValue(string text, bool ignoreCase, int expected) {
+    Assert.That(Enum.TryParse<Level>(text, ignoreCase, out var value), Is.True);
+    Assert.That((int)value, Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(null)]
+  [TestCase("")]
+  [TestCase("  ")]
+  [TestCase("high")]
+  [TestCase("Low,")]
+  [TestCase("1,2")]
+  [TestCase("256")]
+  [TestCase("-1")]
+  public void TryParse_Unknown_ReturnsFalseAndDefault(string text) {
+    Assert.That(Enum.TryParse<Level>(text, out var value), Is.False);
+    Assert.That(value, Is.EqualTo(Level.None));
+  }
+
+  #endregion
+
 }
