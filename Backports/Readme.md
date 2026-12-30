@@ -1078,6 +1078,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - bool [IsDefined](https://learn.microsoft.com/dotnet/api/system.enum.isdefined)&lt;T&gt;(T value)
   - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string%29)&lt;TEnum&gt;(string value)
   - TEnum [Parse](https://learn.microsoft.com/dotnet/api/system.enum.parse#system-enum-parse-1%28system-string-system-boolean%29)&lt;TEnum&gt;(string value, bool ignoreCase)
+  - bool [TryParse](https://learn.microsoft.com/dotnet/api/system.enum.tryparse)&lt;TEnum&gt;(string? value, out TEnum result)
+  - bool [TryParse](https://learn.microsoft.com/dotnet/api/system.enum.tryparse)&lt;TEnum&gt;(string? value, bool ignoreCase, out TEnum result)
 
 - System.IO.DirectoryInfo
   - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos)(this DirectoryInfo @this)
