@@ -1084,10 +1084,15 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 
 - System.IO.DirectoryInfo
   - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos)(this DirectoryInfo @this)
+  - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos%28system-string%29)(this DirectoryInfo @this, string searchPattern)
+  - IEnumerable&lt;FileSystemInfo&gt; [EnumerateFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefilesysteminfos#system-io-directoryinfo-enumeratefilesysteminfos%28system-string-system-io-searchoption%29)(this DirectoryInfo @this, string searchPattern, SearchOption searchOption)
   - IEnumerable&lt;FileInfo&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefiles#system-io-directoryinfo-enumeratefiles)(this DirectoryInfo @this)
-  - IEnumerable&lt;DirectoryInfo&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratedirectories#system-io-directoryinfo-enumeratedirectories)(this DirectoryInfo @this)
+  - IEnumerable&lt;FileInfo&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefiles#system-io-directoryinfo-enumeratefiles%28system-string%29)(this DirectoryInfo @this, string searchPattern)
   - IEnumerable&lt;FileInfo&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratefiles#system-io-directoryinfo-enumeratefiles%28system-string-system-io-searchoption%29)(this DirectoryInfo @this, string searchPattern, SearchOption searchOption)
+  - IEnumerable&lt;DirectoryInfo&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratedirectories#system-io-directoryinfo-enumeratedirectories)(this DirectoryInfo @this)
+  - IEnumerable&lt;DirectoryInfo&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratedirectories#system-io-directoryinfo-enumeratedirectories%28system-string%29)(this DirectoryInfo @this, string searchPattern)
   - IEnumerable&lt;DirectoryInfo&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.enumeratedirectories#system-io-directoryinfo-enumeratedirectories%28system-string-system-io-searchoption%29)(this DirectoryInfo @this, string searchPattern, SearchOption searchOption)
+  - FileSystemInfo[] [GetFileSystemInfos](https://learn.microsoft.com/dotnet/api/system.io.directoryinfo.getfilesysteminfos#system-io-directoryinfo-getfilesysteminfos%28system-string-system-io-searchoption%29)(this DirectoryInfo @this, string searchPattern, SearchOption searchOption)
 
 - System.IO.FileInfo
   - void [MoveTo](https://learn.microsoft.com/dotnet/api/system.io.fileinfo.moveto#system-io-fileinfo-moveto%28system-string-system-boolean%29)(this FileInfo @this, string destFileName, bool overwrite)
@@ -1135,6 +1140,16 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 
 - System.IO.Directory
   - DirectoryInfo [CreateTempSubdirectory](https://learn.microsoft.com/dotnet/api/system.io.directory.createtempsubdirectory)(string? prefix = null)
+  - IEnumerable&lt;string&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefiles#system-io-directory-enumeratefiles%28system-string%29)(string path)
+  - IEnumerable&lt;string&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefiles#system-io-directory-enumeratefiles%28system-string-system-string%29)(string path, string searchPattern)
+  - IEnumerable&lt;string&gt; [EnumerateFiles](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefiles#system-io-directory-enumeratefiles%28system-string-system-string-system-io-searchoption%29)(string path, string searchPattern, SearchOption searchOption)
+  - IEnumerable&lt;string&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratedirectories#system-io-directory-enumeratedirectories%28system-string%29)(string path)
+  - IEnumerable&lt;string&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratedirectories#system-io-directory-enumeratedirectories%28system-string-system-string%29)(string path, string searchPattern)
+  - IEnumerable&lt;string&gt; [EnumerateDirectories](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratedirectories#system-io-directory-enumeratedirectories%28system-string-system-string-system-io-searchoption%29)(string path, string searchPattern, SearchOption searchOption)
+  - IEnumerable&lt;string&gt; [EnumerateFileSystemEntries](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefilesystementries#system-io-directory-enumeratefilesystementries%28system-string%29)(string path)
+  - IEnumerable&lt;string&gt; [EnumerateFileSystemEntries](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefilesystementries#system-io-directory-enumeratefilesystementries%28system-string-system-string%29)(string path, string searchPattern)
+  - IEnumerable&lt;string&gt; [EnumerateFileSystemEntries](https://learn.microsoft.com/dotnet/api/system.io.directory.enumeratefilesystementries#system-io-directory-enumeratefilesystementries%28system-string-system-string-system-io-searchoption%29)(string path, string searchPattern, SearchOption searchOption)
+  - string[] [GetFileSystemEntries](https://learn.microsoft.com/dotnet/api/system.io.directory.getfilesystementries#system-io-directory-getfilesystementries%28system-string-system-string-system-io-searchoption%29)(string path, string searchPattern, SearchOption searchOption)
 
 - System.Type
   - Type[] [GenericTypeArguments](https://learn.microsoft.com/dotnet/api/system.type.generictypearguments) { get; }
