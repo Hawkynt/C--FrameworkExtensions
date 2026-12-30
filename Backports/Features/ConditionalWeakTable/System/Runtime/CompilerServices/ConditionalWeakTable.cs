@@ -220,26 +220,4 @@ public sealed partial class ConditionalWeakTable<TKey, TValue>
 
 }
 
-/// <summary>
-/// Weak reference that can work with generics.
-/// </summary>
-/// <typeparam name="T">The type of the target object.</typeparam>
-internal sealed class WeakReference<T>(T target)
-  where T : class {
-
-  private readonly WeakReference _weakReference = new(target);
-
-  public bool TryGetTarget(out T? target) {
-    var obj = this._weakReference.Target;
-    if (obj is T typedTarget) {
-      target = typedTarget;
-      return true;
-    }
-
-    target = default;
-    return false;
-  }
-
-}
-
 #endif
