@@ -313,4 +313,22 @@ public class Int128Tests {
     Assert.That(result > a, Is.True);
   }
 
+  [Test]
+  public void Int128_Multiplication_CarriesBetweenTheMiddleProducts() {
+    Int128[] values = [0, 1, -1, 2, -2, long.MaxValue, long.MinValue, ulong.MaxValue, new Int128(0x0123456789ABCDEF, 0xFEDCBA9876543210), Int128.MaxValue, Int128.MinValue];
+
+    foreach (var a in values)
+    foreach (var b in values)
+      Assert.That(a * b, Is.EqualTo(ByShifting(a, b)), $"{a} * {b}");
+
+    static Int128 ByShifting(Int128 a, Int128 b) {
+      Int128 sum = 0;
+      for (var bit = 0; bit < 128; ++bit)
+        if (((b >> bit) & 1) != 0)
+          sum += a << bit;
+
+      return sum;
+    }
+  }
+
 }

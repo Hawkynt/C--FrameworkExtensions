@@ -44,6 +44,21 @@ public static partial class StringPolyfills {
     }
 
     /// <summary>
+    /// Concatenates a range of an array of strings, using the specified separator between each member.
+    /// </summary>
+    /// <param name="separator">The character to use as a separator.</param>
+    /// <param name="value">An array that contains the strings to concatenate.</param>
+    /// <param name="startIndex">The first item in <paramref name="value"/> to concatenate.</param>
+    /// <param name="count">The number of elements from <paramref name="value"/> to concatenate.</param>
+    /// <returns>A string that consists of <paramref name="count"/> elements of <paramref name="value"/> starting at <paramref name="startIndex"/>, delimited by the <paramref name="separator"/> character.</returns>
+    /// <remarks>Without this overload the call would mean the one for objects, and join the array's type name with both numbers.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Join(char separator, string?[] value, int startIndex, int count) {
+      ArgumentNullException.ThrowIfNull(value);
+      return string.Join(separator.ToString(), value!, startIndex, count);
+    }
+
+    /// <summary>
     /// Concatenates the members of a collection, using the specified separator between each member.
     /// </summary>
     /// <typeparam name="T">The type of the members of <paramref name="values"/>.</typeparam>

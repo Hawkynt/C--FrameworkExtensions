@@ -152,7 +152,7 @@ public readonly struct UInt96 : IComparable, IComparable<UInt96>, IEquatable<UIn
   /// Rotates a value left by the specified amount.
   /// </summary>
   public static UInt96 RotateLeft(UInt96 value, int rotateAmount) {
-    rotateAmount &= 95;
+    rotateAmount = _WithinWidth(rotateAmount);
     if (rotateAmount == 0)
       return value;
     return (value << rotateAmount) | (value >> (96 - rotateAmount));
@@ -162,7 +162,7 @@ public readonly struct UInt96 : IComparable, IComparable<UInt96>, IEquatable<UIn
   /// Rotates a value right by the specified amount.
   /// </summary>
   public static UInt96 RotateRight(UInt96 value, int rotateAmount) {
-    rotateAmount &= 95;
+    rotateAmount = _WithinWidth(rotateAmount);
     if (rotateAmount == 0)
       return value;
     return (value >> rotateAmount) | (value << (96 - rotateAmount));
@@ -324,13 +324,15 @@ public readonly struct UInt96 : IComparable, IComparable<UInt96>, IEquatable<UIn
     var b2 = right.Upper;
 
     var r0 = (ulong)a0 * b0;
-    var r1 = (ulong)a0 * b1 + (ulong)a1 * b0;
     var r2 = (ulong)a0 * b2 + (ulong)a1 * b1 + (ulong)a2 * b0;
 
     var c0 = (uint)r0;
-    r1 += r0 >> 32;
-    var c1 = (uint)r1;
+    // The two middle products do not fit into 64 bits together, so each hands its own carry on.
+    var r1 = (ulong)a0 * b1 + (r0 >> 32);
     r2 += r1 >> 32;
+    r1 = (ulong)a1 * b0 + (uint)r1;
+    r2 += r1 >> 32;
+    var c1 = (uint)r1;
     var c2 = (uint)r2;
 
     return new(c2, ((ulong)c1 << 32) | c0);
@@ -395,22 +397,25 @@ public readonly struct UInt96 : IComparable, IComparable<UInt96>, IEquatable<UIn
   public static UInt96 operator ^(UInt96 left, UInt96 right) => new(left.Upper ^ right.Upper, left.Lower ^ right.Lower);
   public static UInt96 operator ~(UInt96 value) => new(~value.Upper, ~value.Lower);
 
+  /// <summary>A shift by the width or more starts over, as for the built-in types; 96 is no power of two, so no mask does that.</summary>
+  private static int _WithinWidth(int shiftAmount) => (shiftAmount % 96 + 96) % 96;
+
   public static UInt96 operator <<(UInt96 value, int shiftAmount) {
-    shiftAmount &= 95;
+    shiftAmount = _WithinWidth(shiftAmount);
     if (shiftAmount == 0)
       return value;
     if (shiftAmount >= 64)
       return new((uint)(value.Lower << (shiftAmount - 64)), 0);
-    return new((value.Upper << shiftAmount) | (uint)(value.Lower >> (64 - shiftAmount)), value.Lower << shiftAmount);
+    return new((shiftAmount >= 32 ? 0 : value.Upper << shiftAmount) | (uint)(value.Lower >> (64 - shiftAmount)), value.Lower << shiftAmount);
   }
 
   public static UInt96 operator >>(UInt96 value, int shiftAmount) {
-    shiftAmount &= 95;
+    shiftAmount = _WithinWidth(shiftAmount);
     if (shiftAmount == 0)
       return value;
     if (shiftAmount >= 64)
       return new(0, (ulong)value.Upper >> (shiftAmount - 64));
-    return new(value.Upper >> shiftAmount, (value.Lower >> shiftAmount) | ((ulong)value.Upper << (64 - shiftAmount)));
+    return new(shiftAmount >= 32 ? 0 : value.Upper >> shiftAmount, (value.Lower >> shiftAmount) | ((ulong)value.Upper << (64 - shiftAmount)));
   }
 
   public static UInt96 operator >>>(UInt96 value, int shiftAmount) => value >> shiftAmount;
