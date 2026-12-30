@@ -262,4 +262,22 @@ public class UInt128Tests {
     Assert.That(result > a, Is.True);
   }
 
+  [Test]
+  public void UInt128_Multiplication_CarriesBetweenTheMiddleProducts() {
+    UInt128[] values = [0, 1, 2, uint.MaxValue, ulong.MaxValue, new UInt128(0x0123456789ABCDEF, 0xFEDCBA9876543210), new UInt128(ulong.MaxValue, 1), UInt128.MaxValue];
+
+    foreach (var a in values)
+    foreach (var b in values)
+      Assert.That(a * b, Is.EqualTo(ByShifting(a, b)), $"{a} * {b}");
+
+    static UInt128 ByShifting(UInt128 a, UInt128 b) {
+      UInt128 sum = 0;
+      for (var bit = 0; bit < 128; ++bit)
+        if (((b >> bit) & 1) != 0)
+          sum += a << bit;
+
+      return sum;
+    }
+  }
+
 }

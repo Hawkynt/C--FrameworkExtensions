@@ -403,13 +403,15 @@ public readonly struct Int96 : IComparable, IComparable<Int96>, IEquatable<Int96
     var b2 = right.Upper;
 
     var r0 = (ulong)a0 * b0;
-    var r1 = (ulong)a0 * b1 + (ulong)a1 * b0;
     var r2 = (ulong)a0 * b2 + (ulong)a1 * b1 + (ulong)a2 * b0;
 
     var c0 = (uint)r0;
-    r1 += r0 >> 32;
-    var c1 = (uint)r1;
+    // The two middle products do not fit into 64 bits together, so each hands its own carry on.
+    var r1 = (ulong)a0 * b1 + (r0 >> 32);
     r2 += r1 >> 32;
+    r1 = (ulong)a1 * b0 + (uint)r1;
+    r2 += r1 >> 32;
+    var c1 = (uint)r1;
     var c2 = (uint)r2;
 
     return new(c2, ((ulong)c1 << 32) | c0);

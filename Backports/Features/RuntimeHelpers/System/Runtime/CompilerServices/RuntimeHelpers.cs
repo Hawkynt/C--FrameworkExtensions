@@ -31,6 +31,12 @@ namespace System.Runtime.CompilerServices;
 /// </summary>
 public static partial class RuntimeHelpersPolyfills {
 
+  // The framework's own method: the class of that name in this package hides the framework's from the compiler.
+  private static readonly Func<object?, int> _identityHash = (Func<object?, int>)Delegate.CreateDelegate(
+    typeof(Func<object?, int>),
+    typeof(object).Assembly.GetType("System.Runtime.CompilerServices.RuntimeHelpers", true)!.GetMethod("GetHashCode", [typeof(object)])!
+  );
+
   extension(RuntimeHelpers) {
 
     /// <summary>
@@ -48,13 +54,8 @@ public static partial class RuntimeHelpersPolyfills {
     /// method non-virtually, even if the object's type has overridden the <see cref="object.GetHashCode"/>
     /// method.
     /// </para>
-    /// <para>
-    /// This polyfill implementation uses <see cref="object.GetHashCode"/> which may be overridden.
-    /// However, this is acceptable for use cases like <see cref="ConditionalWeakTable{TKey,TValue}"/>
-    /// where reference equality is confirmed after hash comparison.
-    /// </para>
     /// </remarks>
-    public static int GetHashCode(object? o) => o?.GetHashCode() ?? 0;
+    public static int GetHashCode(object? o) => _identityHash(o);
 
   }
 

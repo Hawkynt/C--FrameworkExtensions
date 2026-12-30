@@ -358,14 +358,16 @@ public readonly struct UInt128 : IComparable, IComparable<UInt128>, IEquatable<U
     var b3 = (uint)(right._upper >> 32);
 
     var r0 = (ulong)a0 * b0;
-    var r1 = (ulong)a0 * b1 + (ulong)a1 * b0;
     var r2 = (ulong)a0 * b2 + (ulong)a1 * b1 + (ulong)a2 * b0;
     var r3 = (ulong)a0 * b3 + (ulong)a1 * b2 + (ulong)a2 * b1 + (ulong)a3 * b0;
 
     var c0 = (uint)r0;
-    r1 += r0 >> 32;
-    var c1 = (uint)r1;
+    // The two middle products do not fit into 64 bits together, so each hands its own carry on.
+    var r1 = (ulong)a0 * b1 + (r0 >> 32);
     r2 += r1 >> 32;
+    r1 = (ulong)a1 * b0 + (uint)r1;
+    r2 += r1 >> 32;
+    var c1 = (uint)r1;
     var c2 = (uint)r2;
     r3 += r2 >> 32;
     var c3 = (uint)r3;
