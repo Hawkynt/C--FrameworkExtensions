@@ -166,6 +166,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)&lt;TKey, TValue&gt;
   - [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)&lt;T&gt;
   - [IReadOnlySet](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlyset-1)&lt;T&gt;
+  - `ReadOnlyCollectionBuilder` (lets collection expressions create `IReadOnlyList<T>` and `IReadOnlyCollection<T>` before .NET 4.5)
   - [ISet](https://learn.microsoft.com/dotnet/api/system.collections.generic.iset-1)&lt;T&gt;
 
 - System.Runtime.CompilerServices

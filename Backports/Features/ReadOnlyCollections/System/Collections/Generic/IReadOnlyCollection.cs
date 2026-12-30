@@ -29,6 +29,7 @@ namespace System.Collections.Generic;
 /// Note: Covariant (out T) from .NET 4.0, where <see cref="IEnumerable{T}"/> itself is;
 /// on .NET 2.0/3.5 the base interface is invariant, so this one has to be too. On .NET 4.0+, use the BCL version.
 /// </remarks>
+[System.Runtime.CompilerServices.CollectionBuilder(typeof(ReadOnlyCollectionBuilder), nameof(ReadOnlyCollectionBuilder.CreateCollection))]
 #if NET40_OR_GREATER
 public interface IReadOnlyCollection<out T> : IEnumerable<T> {
 #else
