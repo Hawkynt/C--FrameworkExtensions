@@ -37,7 +37,7 @@ public static partial class TaskFromCanceledPolyfill {
     /// <returns>The canceled task.</returns>
     public static Task FromCanceled(CancellationToken cancellationToken) {
       var tcs = new TaskCompletionSource<object?>();
-      tcs.SetCanceled();
+      tcs.TrySetCanceled(cancellationToken);
       return tcs.Task;
     }
 
@@ -49,7 +49,7 @@ public static partial class TaskFromCanceledPolyfill {
     /// <returns>The canceled task.</returns>
     public static Task<TResult> FromCanceled<TResult>(CancellationToken cancellationToken) {
       var tcs = new TaskCompletionSource<TResult>();
-      tcs.SetCanceled();
+      tcs.TrySetCanceled(cancellationToken);
       return tcs.Task;
     }
 

@@ -85,7 +85,7 @@ public static partial class TaskPolyfills {
       ArgumentOutOfRangeException.ThrowIfLessThan(millisecondsDelay, -1);
 
       if (cancellationToken.IsCancellationRequested)
-        return _CreateCanceledTask();
+        return _CreateCanceledTask(cancellationToken);
 
       if (millisecondsDelay == 0)
         return _CompletedTask;
@@ -94,7 +94,7 @@ public static partial class TaskPolyfills {
       if (millisecondsDelay == Timeout.Infinite) {
         var tcs = new TaskCompletionSource<object?>();
         if (cancellationToken.CanBeCanceled)
-          cancellationToken.Register(() => tcs.TrySetCanceled());
+          cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken));
         return tcs.Task;
       }
 
@@ -114,7 +114,7 @@ public static partial class TaskPolyfills {
 
           while (remaining > 0) {
             if (cancellationToken.IsCancellationRequested) {
-              tcs.TrySetCanceled();
+              tcs.TrySetCanceled(cancellationToken);
               return;
             }
 
@@ -372,9 +372,9 @@ public static partial class TaskPolyfills {
     return tcs.Task;
   }
 
-  private static Task _CreateCanceledTask() {
+  private static Task _CreateCanceledTask(CancellationToken cancellationToken) {
     var tcs = new TaskCompletionSource<object?>();
-    tcs.SetCanceled();
+    tcs.TrySetCanceled(cancellationToken);
     return tcs.Task;
   }
 

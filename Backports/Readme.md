@@ -905,6 +905,10 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - void [ThrowIf](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception.throwif)(bool condition, object instance)
   - void [ThrowIf](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception.throwif)(bool condition, Type type)
 
+- System.OperationCanceledException
+  - CancellationToken [CancellationToken](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception.cancellationtoken) (instance property)
+  - .NET Framework 2.0 and 3.5 have no constructor that takes a token and C# cannot add one: throw with `token.ThrowIfCancellationRequested()`, which attaches it; the exceptions of canceled tasks and waits carry theirs too
+
 - System.Threading.Tasks.ParallelAsync
   - Task [ForAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.parallel.forasync#system-threading-tasks-parallel-forasync%28system-int32-system-int32-system-func%28%28system-int32-system-threading-cancellationtoken-system-threading-tasks-valuetask%29%29%29)(int fromInclusive, int toExclusive, Func&lt;int, CancellationToken, ValueTask&gt; body)
   - Task [ForAsync](https://learn.microsoft.com/dotnet/api/system.threading.tasks.parallel.forasync#system-threading-tasks-parallel-forasync%28system-int32-system-int32-system-threading-tasks-paralleloptions-system-func%28%28system-int32-system-threading-cancellationtoken-system-threading-tasks-valuetask%29%29%29)(int fromInclusive, int toExclusive, ParallelOptions parallelOptions, Func&lt;int, CancellationToken, ValueTask&gt; body)

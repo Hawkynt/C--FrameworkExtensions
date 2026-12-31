@@ -48,7 +48,7 @@ public static partial class StreamPolyfills {
       static Task<int> Invoke(Stream stream, byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
         var tcs = new TaskCompletionSource<int>();
         if (cancellationToken.IsCancellationRequested) {
-          tcs.TrySetCanceled();
+          tcs.TrySetCanceled(cancellationToken);
           return tcs.Task;
         }
 
@@ -63,7 +63,7 @@ public static partial class StreamPolyfills {
 
         void OnCancellationRequested() {
           try {
-            tcs.TrySetCanceled();
+            tcs.TrySetCanceled(cancellationToken);
           } catch (Exception ex) {
             tcs.TrySetException(ex);
           }
@@ -100,7 +100,7 @@ public static partial class StreamPolyfills {
       static Task Invoke(Stream stream, byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
         var tcs = new TaskCompletionSource<bool>();
         if (cancellationToken.IsCancellationRequested) {
-          tcs.TrySetCanceled();
+          tcs.TrySetCanceled(cancellationToken);
           return tcs.Task;
         }
 
@@ -115,7 +115,7 @@ public static partial class StreamPolyfills {
 
         void OnCancellationRequested() {
           try {
-            tcs.TrySetCanceled();
+            tcs.TrySetCanceled(cancellationToken);
           } catch (Exception ex) {
             tcs.TrySetException(ex);
           }

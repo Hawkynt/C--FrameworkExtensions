@@ -429,7 +429,7 @@ public static class SemaphoreSlimPolyfills {
             return;
 
           registeredHandle?.Unregister(null);
-          tcs.TrySetCanceled();
+          tcs.TrySetCanceled(cancellationToken);
         });
 
       RegisterWait(millisecondsTimeout);
