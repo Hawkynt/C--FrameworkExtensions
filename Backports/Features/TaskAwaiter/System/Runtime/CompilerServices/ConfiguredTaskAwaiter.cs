@@ -20,6 +20,7 @@
 #if !SUPPORTS_TASK_AWAITER && !OFFICIAL_TASK_AWAITER
 using System.Threading.Tasks;
 using Guard;
+using Utilities;
 
 namespace System.Runtime.CompilerServices;
 
@@ -47,7 +48,7 @@ public readonly struct ConfiguredTaskAwaitable(Task task, bool continueOnCapture
         throw this._task.Exception!.InnerException!;
 
       if (this._task.IsCanceled)
-        throw new TaskCanceledException(this._task);
+        throw TaskCancellation.GetException(this._task);
     }
   }
 }
@@ -76,7 +77,7 @@ public readonly struct ConfiguredTaskAwaitable<TResult>(Task<TResult> task, bool
         throw this._task.Exception!.InnerException!;
 
       if (this._task.IsCanceled)
-        throw new TaskCanceledException(this._task);
+        throw TaskCancellation.GetException(this._task);
 
       return this._task.Result;
     }

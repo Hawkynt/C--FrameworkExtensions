@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks.Sources;
+using Utilities;
 
 namespace System.Threading.Tasks;
 
@@ -179,7 +180,7 @@ public readonly struct ValueTask : IEquatable<ValueTask> {
         source.GetResult(token);
         completion.TrySetResult(null);
       } catch (OperationCanceledException e) {
-        completion.TrySetCanceled(e.CancellationToken);
+        TaskCancellation.TryCancel(completion, e.CancellationToken, e);
       } catch (Exception e) {
         completion.TrySetException(e);
       }
@@ -359,7 +360,7 @@ public readonly struct ValueTask<TResult> : IEquatable<ValueTask<TResult>> {
       try {
         completion.TrySetResult(source.GetResult(token));
       } catch (OperationCanceledException e) {
-        completion.TrySetCanceled(e.CancellationToken);
+        TaskCancellation.TryCancel(completion, e.CancellationToken, e);
       } catch (Exception e) {
         completion.TrySetException(e);
       }

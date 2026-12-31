@@ -102,12 +102,14 @@ public class TaskCompletionSource<TResult> {
   public bool TrySetCanceled() => this.TrySetCanceled(CancellationToken.None);
 
   // Internal, as .NET Framework 4.0 and 4.5 do not have it: other assemblies use the extension method of the same name
-  internal bool TrySetCanceled(CancellationToken cancellationToken) {
+  internal bool TrySetCanceled(CancellationToken cancellationToken) => this.TrySetCanceled(cancellationToken, null);
+
+  internal bool TrySetCanceled(CancellationToken cancellationToken, OperationCanceledException? reason) {
     lock (this._lock) {
       if (this.Task.IsCompleted)
         return false;
 
-      this.Task.SetCanceled(cancellationToken);
+      this.Task.SetCanceled(cancellationToken, reason);
       return true;
     }
   }

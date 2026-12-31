@@ -19,6 +19,7 @@
 
 #if !SUPPORTS_TASK_AWAITER && !OFFICIAL_TASK_AWAITER
 using System.Threading.Tasks;
+using Utilities;
 
 namespace System.Runtime.CompilerServices;
 
@@ -30,7 +31,12 @@ public struct AsyncTaskMethodBuilder {
 
   public static AsyncTaskMethodBuilder Create() => new() { _tcs = new() };
 
-  public void SetException(Exception exception) => this._tcs.SetException(exception);
+  public void SetException(Exception exception) {
+    if (exception is OperationCanceledException canceled)
+      TaskCancellation.TryCancel(this._tcs, canceled.CancellationToken, canceled);
+    else
+      this._tcs.SetException(exception);
+  }
 
   public void SetResult() => this._tcs.SetResult(null);
 
@@ -74,7 +80,12 @@ public struct AsyncTaskMethodBuilder<TResult> {
 
   public static AsyncTaskMethodBuilder<TResult> Create() => new() { _tcs = new() };
 
-  public void SetException(Exception exception) => this._tcs.SetException(exception);
+  public void SetException(Exception exception) {
+    if (exception is OperationCanceledException canceled)
+      TaskCancellation.TryCancel(this._tcs, canceled.CancellationToken, canceled);
+    else
+      this._tcs.SetException(exception);
+  }
 
   public void SetResult(TResult result) => this._tcs.SetResult(result);
 

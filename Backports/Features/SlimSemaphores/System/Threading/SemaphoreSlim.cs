@@ -355,7 +355,9 @@ public static class SemaphoreSlimPolyfills {
     /// <returns>A task that will complete with a result of <see langword="true"/> if the current thread successfully entered the <see cref="SemaphoreSlim"/>, otherwise with a result of <see langword="false"/>.</returns>
     public Task<bool> WaitAsync(int millisecondsTimeout, CancellationToken cancellationToken) {
       ArgumentOutOfRangeException.ThrowIfLessThan(millisecondsTimeout, -1);
-      cancellationToken.ThrowIfCancellationRequested();
+
+      if (cancellationToken.IsCancellationRequested)
+        return Task.FromCanceled<bool>(cancellationToken);
 
       // Try to acquire synchronously first
       if (@this.Wait(0))
