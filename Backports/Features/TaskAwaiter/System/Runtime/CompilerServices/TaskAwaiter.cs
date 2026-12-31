@@ -20,6 +20,7 @@
 #if !SUPPORTS_TASK_AWAITER && !OFFICIAL_TASK_AWAITER
 using Guard;
 using System.Threading.Tasks;
+using Utilities;
 
 namespace System.Runtime.CompilerServices;
 
@@ -41,9 +42,11 @@ public readonly struct TaskAwaiter(Task task) : ICriticalNotifyCompletion {
     // Wait for the task to complete if it hasn't already
     try {
       this._task.Wait();
+    } catch (AggregateException) when (this._task.IsCanceled) {
+      throw TaskCancellation.GetException(this._task);
     } catch (AggregateException ae) {
       // Unwrap the AggregateException to match BCL behavior - throw the first inner exception
-      throw ae.InnerExceptions.Count == 1 ? ae.InnerExceptions[0] : ae;
+      throw ae.InnerExceptions[0];
     }
   }
 }
@@ -66,9 +69,11 @@ public readonly struct TaskAwaiter<TResult>(Task<TResult> task) : ICriticalNotif
     // Wait for the task to complete if it hasn't already
     try {
       this._task.Wait();
+    } catch (AggregateException) when (this._task.IsCanceled) {
+      throw TaskCancellation.GetException(this._task);
     } catch (AggregateException ae) {
       // Unwrap the AggregateException to match BCL behavior - throw the first inner exception
-      throw ae.InnerExceptions.Count == 1 ? ae.InnerExceptions[0] : ae;
+      throw ae.InnerExceptions[0];
     }
 
     return this._task.Result;

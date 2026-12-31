@@ -139,7 +139,7 @@ public class OperationCanceledExceptionTests {
     var token = this._Canceled();
     var endless = new TaskCompletionSource<int>().Task;
 
-    var exception = Assert.Throws<OperationCanceledException>(() => endless.Wait(50, token));
+    var exception = Assert.Throws<OperationCanceledException>(() => endless.Wait(5000, token));
 
     Assert.That(exception.CancellationToken, Is.EqualTo(token));
   }

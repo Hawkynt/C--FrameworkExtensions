@@ -22,6 +22,7 @@
 // Also works on .NET 2.0/3.5 with our Task polyfill
 #if !SUPPORTS_TASK_RUN
 
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
@@ -190,26 +191,16 @@ public static partial class TaskPolyfills {
       if (tasks.Length == 0)
         return _CompletedTask;
 
+      // The caller may change its array while the tasks run
+      var all = (Task[])tasks.Clone();
       var tcs = new TaskCompletionSource<object?>();
-      var remaining = tasks.Length;
-      var exceptions = new Collections.Generic.List<Exception>();
-      var lockObj = new object();
+      var remaining = all.Length;
 
-      foreach (var task in tasks)
+      foreach (var task in all)
         task.ContinueWith(
-          t => {
-            lock (lockObj) {
-              if (t is { IsFaulted: true, Exception: not null })
-                exceptions.AddRange(t.Exception.InnerExceptions);
-
-              if (Interlocked.Decrement(ref remaining) != 0)
-                return;
-              
-              if (exceptions.Count > 0)
-                tcs.TrySetException(exceptions);
-              else
-                tcs.TrySetResult(null);
-            }
+          _ => {
+            if (Interlocked.Decrement(ref remaining) == 0 && !_TryFailLike(tcs, all))
+              tcs.TrySetResult(null);
           },
           CancellationToken.None,
           TaskContinuationOptions.ExecuteSynchronously,
@@ -231,36 +222,21 @@ public static partial class TaskPolyfills {
       if (tasks.Length == 0)
         return FromResult(Array.Empty<TResult>());
 
+      // The caller may change its array while the tasks run
+      var all = (Task<TResult>[])tasks.Clone();
       var tcs = new TaskCompletionSource<TResult[]>();
-      var results = new TResult[tasks.Length];
-      var remaining = tasks.Length;
-      var exceptions = new Collections.Generic.List<Exception>();
-      var lockObj = new object();
+      var remaining = all.Length;
 
-      for (var i = 0; i < tasks.Length; ++i) {
-        var index = i;
-        tasks[i].ContinueWith(
-          t => {
-            lock (lockObj) {
-              if (t is { IsFaulted: true, Exception: not null })
-                exceptions.AddRange(t.Exception.InnerExceptions);
-              else if (t.Status == TaskStatus.RanToCompletion)
-                results[index] = t.Result;
-
-              if (Interlocked.Decrement(ref remaining) != 0)
-                return;
-
-              if (exceptions.Count > 0)
-                tcs.TrySetException(exceptions);
-              else
-                tcs.TrySetResult(results);
-            }
+      foreach (var task in all)
+        task.ContinueWith(
+          _ => {
+            if (Interlocked.Decrement(ref remaining) == 0 && !_TryFailLike(tcs, all))
+              tcs.TrySetResult(Array.ConvertAll(all, t => t.Result));
           },
           CancellationToken.None,
           TaskContinuationOptions.ExecuteSynchronously,
           TaskScheduler.Default
         );
-      }
 
       return tcs.Task;
     }
@@ -337,7 +313,8 @@ public static partial class TaskPolyfills {
     public static Task Run(Func<Task> function, CancellationToken cancellationToken) {
       ArgumentNullException.ThrowIfNull(function);
 
-      return Task.Factory.StartNew(function, cancellationToken, TaskCreationOptions.None, TaskScheduler.Default).Unwrap();
+      var starter = Task.Factory.StartNew(function, cancellationToken, TaskCreationOptions.None, TaskScheduler.Default);
+      return _Follow<object?>(starter, () => starter.Result, _ => null);
     }
 
     /// <summary>
@@ -359,9 +336,68 @@ public static partial class TaskPolyfills {
     public static Task<TResult> Run<TResult>(Func<Task<TResult>> function, CancellationToken cancellationToken) {
       ArgumentNullException.ThrowIfNull(function);
 
-      return Task.Factory.StartNew(function, cancellationToken, TaskCreationOptions.None, TaskScheduler.Default).Unwrap();
+      var starter = Task.Factory.StartNew(function, cancellationToken, TaskCreationOptions.None, TaskScheduler.Default);
+      return _Follow(starter, () => starter.Result, task => ((Task<TResult>)task).Result);
     }
 
+  }
+
+  /// <summary>
+  /// Creates a task that ends like the one the starter returns. Unlike <c>Unwrap</c> of .NET Framework 4.0 it keeps the token and the exception of a cancellation.
+  /// </summary>
+  private static Task<TResult> _Follow<TResult>(Task starter, Func<Task?> getStarted, Func<Task, TResult> getResult) {
+    var source = new TaskCompletionSource<TResult>();
+    starter.ContinueWith(
+      _ => {
+        // A cancellation counts as one even if it is thrown before there is a task
+        if (starter.IsFaulted && starter.Exception!.InnerException is OperationCanceledException reason) {
+          Utilities.TaskCancellation.TryCancel(source, reason.CancellationToken, reason);
+          return;
+        }
+
+        if (_TryFailLike(source, [starter]))
+          return;
+
+        var started = getStarted();
+        if (started == null) {
+          source.TrySetCanceled();
+          return;
+        }
+
+        started.ContinueWith(
+          _ => {
+            if (!_TryFailLike(source, [started]))
+              source.TrySetResult(getResult(started));
+          },
+          CancellationToken.None,
+          TaskContinuationOptions.ExecuteSynchronously,
+          TaskScheduler.Default
+        );
+      },
+      CancellationToken.None,
+      TaskContinuationOptions.ExecuteSynchronously,
+      TaskScheduler.Default
+    );
+
+    return source.Task;
+  }
+
+  /// <summary>
+  /// Ends the source like the completed tasks if any of them failed: a fault goes before a cancellation, both in the order of the tasks.
+  /// </summary>
+  private static bool _TryFailLike<TResult>(TaskCompletionSource<TResult> source, Task[] tasks) {
+    List<Exception>? exceptions = null;
+    Task? canceled = null;
+    foreach (var task in tasks)
+      if (task.IsFaulted)
+        (exceptions ??= []).AddRange(task.Exception!.InnerExceptions);
+      else if (task.IsCanceled)
+        canceled ??= task;
+
+    if (exceptions != null)
+      return source.TrySetException(exceptions);
+
+    return canceled != null && Utilities.TaskCancellation.TryCancelLike(source, canceled);
   }
 
   private static readonly Task _CompletedTask = _CreateCompletedTask();
