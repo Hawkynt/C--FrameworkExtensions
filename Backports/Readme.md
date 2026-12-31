@@ -447,6 +447,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.Text
   - [CompositeFormat](https://learn.microsoft.com/dotnet/api/system.text.compositeformat)
 
+- System.Text.RegularExpressions
+  - [RegexMatchTimeoutException](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regexmatchtimeoutexception)
+
 - System.Text.Json (uses official package for net462+/netstandard2.0+/netcoreapp3.0+, polyfill for others)
   - [JsonDocument](https://learn.microsoft.com/dotnet/api/system.text.json.jsondocument)
   - [JsonElement](https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement)
@@ -1437,6 +1440,16 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - int [Count](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.count)(this Regex @this, string input)
   - int [Count](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.count)(this Regex @this, ReadOnlySpan&lt;char&gt; input)
   - int [Count](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.count)(this Regex @this, string input, int startAt)
+  - int [Count](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.count)(ReadOnlySpan&lt;char&gt; input, string pattern, RegexOptions options, TimeSpan matchTimeout)
+  - bool [IsMatch](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.ismatch)(string input, string pattern, RegexOptions options, TimeSpan matchTimeout)
+  - Match [Match](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.match)(string input, string pattern, RegexOptions options, TimeSpan matchTimeout)
+  - MatchCollection [Matches](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.matches)(string input, string pattern, RegexOptions options, TimeSpan matchTimeout)
+  - string [Replace](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.replace)(string input, string pattern, string replacement, RegexOptions options, TimeSpan matchTimeout)
+  - string [Replace](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.replace)(string input, string pattern, MatchEvaluator evaluator, RegexOptions options, TimeSpan matchTimeout)
+  - string[] [Split](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.split)(string input, string pattern, RegexOptions options, TimeSpan matchTimeout)
+  - TimeSpan [InfiniteMatchTimeout](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.infinitematchtimeout) (static extension property)
+  - TimeSpan [MatchTimeout](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regex.matchtimeout) (extension property; always infinite before .NET Framework 4.5)
+  - before .NET Framework 4.5 each match is searched for on a worker thread, which is aborted after the time-out but not before 50 ms; `NextMatch()` and a `MatchCollection` keep the time-out. The constructor `Regex(string, RegexOptions, TimeSpan)` cannot be added there: use the static methods, which cache the expression
 
 - System.Collections.Generic.List
   - void [AddRange](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1.addrange)&lt;T&gt;(this List&lt;T&gt; @this, ReadOnlySpan&lt;T&gt; source)

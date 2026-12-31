@@ -127,15 +127,13 @@ public static partial class RegexPolyfills {
       return Regex.Matches(input.ToString(), pattern, options).Count;
     }
 
-#if SUPPORTS_REGEX_MATCHTIMEOUT
-
     /// <summary>
     /// Searches an input string for all occurrences of a regular expression and returns the number of matches.
     /// </summary>
     /// <param name="input">The span to search for a match.</param>
     /// <param name="pattern">The regular expression pattern to match.</param>
     /// <param name="options">A bitwise combination of the enumeration values that provide options for matching.</param>
-    /// <param name="matchTimeout">A time-out interval, or <see cref="Regex.InfiniteMatchTimeout"/> to indicate that the method should not time out.</param>
+    /// <param name="matchTimeout">A time-out interval, or <c>Regex.InfiniteMatchTimeout</c> to indicate that the method should not time out.</param>
     /// <returns>The number of matches.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pattern"/> is <see langword="null"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -143,8 +141,6 @@ public static partial class RegexPolyfills {
       ArgumentNullException.ThrowIfNull(pattern);
       return Regex.Matches(input.ToString(), pattern, options, matchTimeout).Count;
     }
-
-#endif
 
   }
 
