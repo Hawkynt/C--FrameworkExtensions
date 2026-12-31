@@ -242,6 +242,52 @@ public class LinqTests {
     Assert.Throws<InvalidOperationException>(() => source.Max());
   }
 
+  [Test]
+  [Category("Regression")]
+  public void MinAndMax_LeaveNullsOut_AndAreNullForNothing() {
+    Assert.That(new int?[] { null, 3, null, 2 }.Min(), Is.EqualTo(2));
+    Assert.That(new int?[] { null, 2, null, 3 }.Max(), Is.EqualTo(3));
+    Assert.That(new[] { "b", null, "a" }.Min(), Is.EqualTo("a"));
+    Assert.That(new[] { null, "b", "a" }.Max(), Is.EqualTo("b"));
+    Assert.That(new int?[] { null }.Min(), Is.Null);
+    Assert.That(new int?[0].Max(), Is.Null);
+    Assert.That(new string[0].Min(), Is.Null);
+    Assert.That(new string[0].Max(), Is.Null);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void MinAndMax_WithSelector_CompareTheSelectedValues() {
+    var source = new[] { "bb", "a", "ccc" };
+    Assert.That(source.Min(x => x.Length), Is.EqualTo(1));
+    Assert.That(source.Max(x => x.Length), Is.EqualTo(3));
+    Assert.That(source.Min(x => (long)x.Length), Is.EqualTo(1L));
+    Assert.That(source.Max(x => x.Length / 2f), Is.EqualTo(1.5f));
+    Assert.That(source.Min(x => x.Length / 2d), Is.EqualTo(0.5d));
+    Assert.That(source.Max(x => (decimal)x.Length), Is.EqualTo(3m));
+    Assert.That(source.Min(x => x.Length == 1 ? null : (int?)x.Length), Is.EqualTo(2));
+    Assert.That(source.Max(x => (string)null), Is.Null);
+    Assert.That(source.Max(x => x.Substring(1)), Is.EqualTo("cc"));
+    Assert.That(source.Max<string>(x => x.Length), Is.EqualTo(3));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void MinAndMax_NotANumber_IsLessThanEverything() {
+    Assert.That(new[] { 1d, double.NaN, 0d }.Min(), Is.NaN);
+    Assert.That(new[] { double.NaN, 1d, double.NaN }.Max(), Is.EqualTo(1d));
+    Assert.That(new[] { float.NaN }.Max(), Is.NaN);
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void MinAndMax_WithSelector_EmptyOrNull_Throws() {
+    Assert.Throws<InvalidOperationException>(() => new string[0].Min(x => x.Length));
+    Assert.Throws<InvalidOperationException>(() => new string[0].Max(x => x.Length));
+    Assert.Throws<ArgumentNullException>(() => ((string[])null).Max(x => x.Length));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.Min((Func<int, int>)null));
+  }
+
   #endregion
 
   #region OrderBy
@@ -471,6 +517,276 @@ public class LinqTests {
     var source = new[] { 1, 2, 3, 4, 5, 6 };
     var result = source.GroupBy(x => x % 2).ToArray();
     Assert.That(result.Length, Is.EqualTo(2));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void GroupBy_WithElementAndResultSelectors_AppliesThem() {
+    var source = new[] { "a", "bb", "c", "dd", "B" };
+    var ignoreCase = StringComparer.OrdinalIgnoreCase;
+    Assert.That(source.GroupBy(x => x.Length, x => x + "!").Select(g => g.Key + string.Join("", g.ToArray())).ToArray(), Is.EqualTo(new[] { "1a!c!B!", "2bb!dd!" }));
+    Assert.That(source.GroupBy(x => x.Length, (k, g) => k * 10 + g.Count()).ToArray(), Is.EqualTo(new[] { 13, 22 }));
+    Assert.That(source.GroupBy(x => x.Length, x => x[0], (k, g) => k + new string(g.ToArray())).ToArray(), Is.EqualTo(new[] { "1acB", "2bd" }));
+    Assert.That(source.GroupBy(x => x.Substring(0, 1), x => x.Length, ignoreCase).Select(g => g.Key + g.Sum()).ToArray(), Is.EqualTo(new[] { "a1", "b3", "c1", "d2" }));
+    Assert.That(source.GroupBy(x => x.Substring(0, 1), (k, g) => k + g.Count(), ignoreCase).ToArray(), Is.EqualTo(new[] { "a1", "b2", "c1", "d1" }));
+    Assert.That(source.GroupBy(x => x.Substring(0, 1), x => x.Length, (k, g) => k + g.Max(), ignoreCase).ToArray(), Is.EqualTo(new[] { "a1", "b2", "c1", "d2" }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void GroupClause_WithElement_Groups() {
+    var result = from x in new[] { 1, 2, 3, 4 } group x * 10 by x % 2 into g select g.Key + g.Sum();
+    Assert.That(result.ToArray(), Is.EqualTo(new[] { 41, 60 }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void GroupBy_NullArguments_ThrowAtTheCall() {
+    IEnumerable<int> source = null;
+    Func<int, int> noKey = null;
+    Assert.Throws<ArgumentNullException>(() => source.GroupBy(x => x));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.GroupBy(noKey));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.GroupBy(noKey, x => x));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.GroupBy(x => x, noKey));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.GroupBy(x => x, (Func<int, IEnumerable<int>, int>)null));
+  }
+
+  #endregion
+
+  #region Except
+
+  [Test]
+  [Category("Regression")]
+  public void Except_RepeatedElements_AreReturnedOnce() {
+    Assert.That(new[] { 1, 1, 2, 3, 3 }.Except(new[] { 2 }).ToArray(), Is.EqualTo(new[] { 1, 3 }));
+    Assert.That(new[] { "a", null, "A", "b", null }.Except(new[] { "B" }, StringComparer.OrdinalIgnoreCase).ToArray(), Is.EqualTo(new[] { "a", null }));
+  }
+
+  #endregion
+
+  #region Sum/Average
+
+  [Test]
+  [Category("Regression")]
+  public void Sum_BeyondTheRangeOfTheType_ThrowsOverflowException() {
+    Assert.Throws<OverflowException>(() => new[] { int.MaxValue, 1 }.Sum());
+    Assert.Throws<OverflowException>(() => new int?[] { int.MinValue, null, -1 }.Sum());
+    Assert.Throws<OverflowException>(() => new[] { long.MaxValue, 1 }.Sum());
+    Assert.Throws<OverflowException>(() => new long?[] { long.MinValue, null, -1 }.Sum());
+    Assert.Throws<OverflowException>(() => new[] { int.MaxValue, 1 }.Sum(x => x));
+    Assert.Throws<OverflowException>(() => new[] { int.MaxValue, 1 }.Sum(x => (int?)x));
+    Assert.Throws<OverflowException>(() => new[] { long.MaxValue, 1 }.Sum(x => x));
+    Assert.Throws<OverflowException>(() => new[] { long.MaxValue, 1 }.Sum(x => (long?)x));
+    Assert.That(new[] { int.MaxValue, 1, -1 }.Sum(x => (long)x), Is.EqualTo((long)int.MaxValue));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void Sum_OfSingle_AddsWithDoublePrecision() {
+    var source = new[] { 16777216f, 1f, 1f };
+    Assert.That(source.Sum(), Is.EqualTo(16777218f));
+    Assert.That(source.Sum(x => x), Is.EqualTo(16777218f));
+    Assert.That(source.Select(x => (float?)x).Sum(), Is.EqualTo(16777218f));
+    Assert.That(source.Sum(x => (float?)x), Is.EqualTo(16777218f));
+    Assert.That(new[] { float.MaxValue, float.MaxValue, -float.MaxValue }.Sum(), Is.EqualTo(float.MaxValue));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Average_OfEveryType_IsTheMean() {
+    var source = new[] { 1, 2, 4, 3 };
+    Assert.That(source.Average(), Is.EqualTo(2.5d));
+    Assert.That(source.Select(x => (long)x).Average(), Is.EqualTo(2.5d));
+    Assert.That(source.Select(x => (float)x).Average(), Is.EqualTo(2.5f));
+    Assert.That(source.Select(x => (double)x).Average(), Is.EqualTo(2.5d));
+    Assert.That(source.Select(x => (decimal)x).Average(), Is.EqualTo(2.5m));
+    Assert.That(source.Average(x => x * 2), Is.EqualTo(5d));
+    Assert.That(source.Average(x => (long)x), Is.EqualTo(2.5d));
+    Assert.That(source.Average(x => (float)x), Is.EqualTo(2.5f));
+    Assert.That(source.Average(x => (double)x), Is.EqualTo(2.5d));
+    Assert.That(source.Average(x => (decimal)x), Is.EqualTo(2.5m));
+    Assert.That(new[] { int.MaxValue, int.MaxValue }.Average(), Is.EqualTo((double)int.MaxValue));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Average_OfNullables_LeavesNullsOut() {
+    var source = new[] { 1, 0, 2 };
+    Assert.That(source.Average(x => x == 0 ? null : (int?)x), Is.EqualTo(1.5d));
+    Assert.That(source.Average(x => x == 0 ? null : (long?)x), Is.EqualTo(1.5d));
+    Assert.That(source.Average(x => x == 0 ? null : (float?)x), Is.EqualTo(1.5f));
+    Assert.That(source.Average(x => x == 0 ? null : (double?)x), Is.EqualTo(1.5d));
+    Assert.That(source.Average(x => x == 0 ? null : (decimal?)x), Is.EqualTo(1.5m));
+    Assert.That(new int?[] { null, null }.Average(), Is.Null);
+    Assert.That(new long?[0].Average(), Is.Null);
+    Assert.That(new float?[0].Average(), Is.Null);
+    Assert.That(new double?[] { null }.Average(), Is.Null);
+    Assert.That(new decimal?[0].Average(), Is.Null);
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void Average_EmptyNullOrTooLarge_Throws() {
+    IEnumerable<int> source = null;
+    Assert.Throws<ArgumentNullException>(() => source.Average());
+    Assert.Throws<ArgumentNullException>(() => source.Average(x => x));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.Average((Func<int, int>)null));
+    Assert.Throws<InvalidOperationException>(() => new int[0].Average());
+    Assert.Throws<InvalidOperationException>(() => new decimal[0].Average());
+    Assert.Throws<InvalidOperationException>(() => new int[0].Average(x => (double)x));
+    Assert.Throws<OverflowException>(() => new[] { long.MaxValue, 1 }.Average());
+  }
+
+  #endregion
+
+  #region LongCount/SequenceEqual/AsEnumerable
+
+  [Test]
+  [Category("HappyPath")]
+  public void LongCount_CountsAllOrTheMatchingElements() {
+    Assert.That(new[] { 1, 2, 3 }.LongCount(), Is.EqualTo(3L));
+    Assert.That(new[] { 1, 2, 3 }.LongCount(x => x > 1), Is.EqualTo(2L));
+    Assert.That(new int[0].LongCount(), Is.Zero);
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.LongCount(null));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void SequenceEqual_ComparesElementsAndLength() {
+    // not as arrays: those bind to the method for spans
+    IEnumerable<string> source = new List<string> { "a", null, "b" };
+    Assert.That(source.SequenceEqual(new List<string> { "a", null, "b" }), Is.True);
+    Assert.That(source.SequenceEqual(source.Take(2)), Is.False);
+    Assert.That(source.Take(2).SequenceEqual(source), Is.False);
+    Assert.That(source.SequenceEqual(new[] { "a", "b", null }), Is.False);
+    Assert.That(source.SequenceEqual(new[] { "A", null, "B" }), Is.False);
+    Assert.That(source.SequenceEqual(new[] { "A", null, "B" }, StringComparer.OrdinalIgnoreCase), Is.True);
+    Assert.That(source.SequenceEqual(source, null), Is.True);
+    Assert.That(Enumerable.Empty<int>().SequenceEqual(new int[0]), Is.True);
+    Assert.Throws<ArgumentNullException>(() => source.SequenceEqual(null));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void AsEnumerable_ReturnsTheSameObject() {
+    var source = new List<int> { 1 };
+    Assert.That(source.AsEnumerable(), Is.SameAs(source));
+  }
+
+  #endregion
+
+  #region Join/GroupJoin
+
+  [Test]
+  [Category("HappyPath")]
+  public void Join_ReturnsEveryPairInTheOrderOfBothSequences() {
+    var outer = new[] { "b1", "a1", "x", "a2" };
+    var inner = new[] { "a-", "b-", "a+", "y" };
+    Assert.That(outer.Join(inner, o => o[0], i => i[0], (o, i) => o + i).ToArray(), Is.EqualTo(new[] { "b1b-", "a1a-", "a1a+", "a2a-", "a2a+" }));
+    Assert.That((from o in outer join i in inner on o[0] equals i[0] where o != "a1" select i + o).ToArray(), Is.EqualTo(new[] { "b-b1", "a-a2", "a+a2" }));
+    Assert.That(outer.Join(new[] { "A" }, o => o.Substring(0, 1), i => i, (o, i) => o + i, StringComparer.OrdinalIgnoreCase).ToArray(), Is.EqualTo(new[] { "a1A", "a2A" }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void GroupJoin_ReturnsEveryOuterElementOnce() {
+    var outer = new[] { "b", "x", "a" };
+    var inner = new[] { "a1", "b1", "a2" };
+    Assert.That(outer.GroupJoin(inner, o => o[0], i => i[0], (o, g) => o + g.Count()).ToArray(), Is.EqualTo(new[] { "b1", "x0", "a2" }));
+    Assert.That((from o in outer join i in inner on o[0] equals i[0] into g from i in g.DefaultIfEmpty("-") select o + i).ToArray(), Is.EqualTo(new[] { "bb1", "x-", "aa1", "aa2" }));
+    Assert.That(new[] { "A" }.GroupJoin(inner, o => o, i => i.Substring(0, 1), (o, g) => o + g.Last(), StringComparer.OrdinalIgnoreCase).ToArray(), Is.EqualTo(new[] { "Aa2" }));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void JoinAndGroupJoin_NullKeys_MatchNothing() {
+    var source = new[] { "a", null };
+    Assert.That(source.Join(source, o => o, i => i, (o, i) => o + "/" + i).ToArray(), Is.EqualTo(new[] { "a/a" }));
+    Assert.That(source.GroupJoin(source, o => o, i => i, (o, g) => g.Count()).ToArray(), Is.EqualTo(new[] { 1, 0 }));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void JoinAndGroupJoin_NullArguments_ThrowAtTheCall() {
+    var source = new[] { 1 };
+    IEnumerable<int> none = null;
+    Func<int, int> noKey = null;
+    Assert.Throws<ArgumentNullException>(() => none.Join(source, x => x, x => x, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.Join(none, x => x, x => x, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.Join(source, noKey, x => x, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.Join(source, x => x, noKey, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.Join(source, x => x, x => x, (Func<int, int, int>)null));
+    Assert.Throws<ArgumentNullException>(() => none.GroupJoin(source, x => x, x => x, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.GroupJoin(source, x => x, noKey, (x, y) => x));
+    Assert.Throws<ArgumentNullException>(() => source.GroupJoin(source, x => x, x => x, (Func<int, IEnumerable<int>, int>)null));
+  }
+
+  #endregion
+
+  #region SelectMany/SkipWhile/TakeWhile with an index
+
+  [Test]
+  [Category("HappyPath")]
+  public void SelectMany_WithIndex_PassesThePosition() {
+    var source = new[] { "ab", "", "c" };
+    Assert.That(source.SelectMany((x, i) => x.Select(c => c + i.ToString())).ToArray(), Is.EqualTo(new[] { "a0", "b0", "c2" }));
+    Assert.That(source.SelectMany((x, i) => Enumerable.Repeat(i, x.Length), (x, i) => x + i).ToArray(), Is.EqualTo(new[] { "ab0", "ab0", "c2" }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void SkipWhileAndTakeWhile_WithIndex_StopAtTheFirstMismatch() {
+    var source = new[] { 0, 1, 5, 3, 4 };
+    Assert.That(source.SkipWhile((x, i) => x == i).ToArray(), Is.EqualTo(new[] { 5, 3, 4 }));
+    Assert.That(source.TakeWhile((x, i) => x == i).ToArray(), Is.EqualTo(new[] { 0, 1 }));
+    Assert.Throws<ArgumentNullException>(() => source.SkipWhile((Func<int, int, bool>)null));
+    Assert.Throws<ArgumentNullException>(() => source.TakeWhile((Func<int, int, bool>)null));
+  }
+
+  #endregion
+
+  #region Take/ElementAt/Contains/Cast
+
+  [Test]
+  [Category("Regression")]
+  public void TakeAndElementAt_ReadNoMoreThanTheyNeed() {
+    var read = 0;
+    var source = new[] { 1, 2, 3 }.Select(x => { ++read; return x; });
+    Assert.That(source.Take(2).ToArray(), Is.EqualTo(new[] { 1, 2 }));
+    Assert.That(read, Is.EqualTo(2));
+    Assert.That(source.Take(0).ToArray(), Is.Empty);
+    Assert.Throws<ArgumentOutOfRangeException>(() => source.ElementAt(-1));
+    Assert.That(source.ElementAtOrDefault(-1), Is.Zero);
+    Assert.That(read, Is.EqualTo(2));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void Contains_AsksTheCollectionItself() {
+    IEnumerable<string> source = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { { "A", 1 } }.Keys;
+    Assert.That(source.Contains("a"), Is.True);
+    Assert.That(source.Contains("a", null), Is.False);
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void Cast_ToTheTypeItHas_ReturnsTheSameObject() {
+    IEnumerable source = new List<int> { 1 };
+    Assert.That(source.Cast<int>(), Is.SameAs(source));
+  }
+
+  [TestCase(0)]
+  [TestCase(1)]
+  [TestCase(63)]
+  [TestCase(64)]
+  [TestCase(65)]
+  [TestCase(1000)]
+  [Category("EdgeCase")]
+  public void ToArray_LazySequenceOfAnyLength_ReturnsAllElements(int count) {
+    var result = Enumerable.Range(0, count).Where(x => true).ToArray();
+    Assert.That(result.Length, Is.EqualTo(count));
+    for (var i = 0; i < count; ++i)
+      Assert.That(result[i], Is.EqualTo(i));
   }
 
   #endregion

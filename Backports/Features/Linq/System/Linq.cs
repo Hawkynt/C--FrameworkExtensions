@@ -43,7 +43,7 @@ public static partial class Enumerable {
   public static IEnumerable<TResult> Cast<TResult>(IEnumerable source) {
     ArgumentNullException.ThrowIfNull(source);
 
-    return Invoke(source);
+    return source as IEnumerable<TResult> ?? Invoke(source);
 
     static IEnumerable<TResult> Invoke(IEnumerable items) {
       foreach (var item in items)
@@ -113,16 +113,7 @@ public static partial class EnumerablePolyfills {
 
   extension(IEnumerable @this) {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TResult> Cast<TResult>() {
-      ArgumentNullException.ThrowIfNull(@this);
-
-      return Invoke(@this);
-
-      static IEnumerable<TResult> Invoke(IEnumerable source) {
-        foreach (var item in source)
-          yield return (TResult)item;
-      }
-    }
+    public IEnumerable<TResult> Cast<TResult>() => Enumerable.Cast<TResult>(@this);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IEnumerable<TResult> OfType<TResult>() => Enumerable.OfType<TResult>(@this);
@@ -134,7 +125,7 @@ public static partial class EnumerablePolyfills {
       ArgumentNullException.ThrowIfNull(@this);
       var result = 0;
       foreach (var item in @this)
-        result += item;
+        result = checked(result + item);
       return result;
     }
   }
@@ -142,9 +133,9 @@ public static partial class EnumerablePolyfills {
   extension(IEnumerable<int?> @this) {
     public int? Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      int? result = 0;
+      var result = 0;
       foreach (var item in @this)
-        result += item.GetValueOrDefault();
+        result = checked(result + item.GetValueOrDefault());
       return result;
     }
   }
@@ -154,7 +145,7 @@ public static partial class EnumerablePolyfills {
       ArgumentNullException.ThrowIfNull(@this);
       var result = 0L;
       foreach (var item in @this)
-        result += item;
+        result = checked(result + item);
       return result;
     }
   }
@@ -162,9 +153,9 @@ public static partial class EnumerablePolyfills {
   extension(IEnumerable<long?> @this) {
     public long? Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      long? result = 0L;
+      var result = 0L;
       foreach (var item in @this)
-        result += item.GetValueOrDefault();
+        result = checked(result + item.GetValueOrDefault());
       return result;
     }
   }
@@ -172,20 +163,20 @@ public static partial class EnumerablePolyfills {
   extension(IEnumerable<float> @this) {
     public float Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      var result = 0f;
+      var result = 0d;
       foreach (var item in @this)
         result += item;
-      return result;
+      return (float)result;
     }
   }
 
   extension(IEnumerable<float?> @this) {
     public float? Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      float? result = 0f;
+      var result = 0d;
       foreach (var item in @this)
         result += item.GetValueOrDefault();
-      return result;
+      return (float)result;
     }
   }
 
@@ -202,7 +193,7 @@ public static partial class EnumerablePolyfills {
   extension(IEnumerable<double?> @this) {
     public double? Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      double? result = 0d;
+      var result = 0d;
       foreach (var item in @this)
         result += item.GetValueOrDefault();
       return result;
@@ -222,7 +213,7 @@ public static partial class EnumerablePolyfills {
   extension(IEnumerable<decimal?> @this) {
     public decimal? Sum() {
       ArgumentNullException.ThrowIfNull(@this);
-      decimal? result = 0m;
+      var result = 0m;
       foreach (var item in @this)
         result += item.GetValueOrDefault();
       return result;
@@ -235,16 +226,16 @@ public static partial class EnumerablePolyfills {
       ArgumentNullException.ThrowIfNull(selector);
       var result = 0;
       foreach (var item in @this)
-        result += selector(item);
+        result = checked(result + selector(item));
       return result;
     }
 
     public int? Sum(Func<TSource, int?> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      int? result = 0;
+      var result = 0;
       foreach (var item in @this)
-        result += selector(item).GetValueOrDefault();
+        result = checked(result + selector(item).GetValueOrDefault());
       return result;
     }
 
@@ -253,35 +244,35 @@ public static partial class EnumerablePolyfills {
       ArgumentNullException.ThrowIfNull(selector);
       var result = 0L;
       foreach (var item in @this)
-        result += selector(item);
+        result = checked(result + selector(item));
       return result;
     }
 
     public long? Sum(Func<TSource, long?> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      long? result = 0L;
+      var result = 0L;
       foreach (var item in @this)
-        result += selector(item).GetValueOrDefault();
+        result = checked(result + selector(item).GetValueOrDefault());
       return result;
     }
 
     public float Sum(Func<TSource, float> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      var result = 0f;
+      var result = 0d;
       foreach (var item in @this)
         result += selector(item);
-      return result;
+      return (float)result;
     }
 
     public float? Sum(Func<TSource, float?> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      float? result = 0f;
+      var result = 0d;
       foreach (var item in @this)
         result += selector(item).GetValueOrDefault();
-      return result;
+      return (float)result;
     }
 
     public double Sum(Func<TSource, double> selector) {
@@ -296,7 +287,7 @@ public static partial class EnumerablePolyfills {
     public double? Sum(Func<TSource, double?> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      double? result = 0d;
+      var result = 0d;
       foreach (var item in @this)
         result += selector(item).GetValueOrDefault();
       return result;
@@ -314,7 +305,7 @@ public static partial class EnumerablePolyfills {
     public decimal? Sum(Func<TSource, decimal?> selector) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(selector);
-      decimal? result = 0m;
+      var result = 0m;
       foreach (var item in @this)
         result += selector(item).GetValueOrDefault();
       return result;
@@ -331,31 +322,8 @@ public static partial class EnumerablePolyfills {
           collection.CopyTo(result, 0);
           return result;
         }
-        default: {
-          var result = new TSource[64];
-          var length = 0;
-
-          foreach (var item in @this) {
-            if (result.Length == length) {
-              var next = new TSource[length + 128];
-              Array.Copy(result, 0, next, 0, length);
-              result = next;
-            }
-
-            result[length++] = item;
-          }
-
-          if (length == result.Length)
-            return result;
-
-          {
-            var next = new TSource[length];
-            Array.Copy(result, 0, next, 0, length);
-            result = next;
-          }
-
-          return result;
-        }
+        default:
+          return new List<TSource>(@this).ToArray();
       }
     }
 
@@ -589,12 +557,30 @@ public static partial class EnumerablePolyfills {
 
       var comparer = Comparer<TSource>.Default;
       using var enumerator = @this.GetEnumerator();
-      if (!enumerator.MoveNext()) {
-        _ThrowNoElements();
-        return default;
+
+      // types that have a null leave it out, and get it when there is nothing else
+      TSource min = default;
+      if (min == null) {
+        do {
+          if (!enumerator.MoveNext())
+            return min;
+
+          min = enumerator.Current;
+        } while (min == null);
+
+        while (enumerator.MoveNext()) {
+          var current = enumerator.Current;
+          if (current != null && comparer.Compare(current, min) < 0)
+            min = current;
+        }
+
+        return min;
       }
 
-      var min = enumerator.Current;
+      if (!enumerator.MoveNext())
+        _ThrowNoElements();
+
+      min = enumerator.Current;
       while (enumerator.MoveNext()) {
         var current = enumerator.Current;
         if (comparer.Compare(current, min) < 0)
@@ -608,14 +594,31 @@ public static partial class EnumerablePolyfills {
       ArgumentNullException.ThrowIfNull(@this);
 
       var comparer = Comparer<TSource>.Default;
-
       using var enumerator = @this.GetEnumerator();
-      if (!enumerator.MoveNext()) {
-        _ThrowNoElements();
-        return default;
+
+      // types that have a null leave it out, and get it when there is nothing else
+      TSource max = default;
+      if (max == null) {
+        do {
+          if (!enumerator.MoveNext())
+            return max;
+
+          max = enumerator.Current;
+        } while (max == null);
+
+        while (enumerator.MoveNext()) {
+          var current = enumerator.Current;
+          if (current != null && comparer.Compare(current, max) > 0)
+            max = current;
+        }
+
+        return max;
       }
 
-      var max = enumerator.Current;
+      if (!enumerator.MoveNext())
+        _ThrowNoElements();
+
+      max = enumerator.Current;
       while (enumerator.MoveNext()) {
         var current = enumerator.Current;
         if (comparer.Compare(current, max) > 0)
@@ -798,8 +801,11 @@ public static partial class EnumerablePolyfills {
 
         foreach (var item in first) {
           var wrapper = new Wrapper<TSource>(item, comparer);
-          if (!set.ContainsKey(wrapper))
-            yield return item;
+          if (set.ContainsKey(wrapper))
+            continue;
+
+          set[wrapper] = true;
+          yield return item;
         }
       }
     }
@@ -861,7 +867,7 @@ public static partial class EnumerablePolyfills {
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Contains(TSource value)
-      => @this.Contains(value, EqualityComparer<TSource>.Default);
+      => @this is ICollection<TSource> collection ? collection.Contains(value) : @this.Contains(value, EqualityComparer<TSource>.Default);
 
     public bool Contains(TSource value, IEqualityComparer<TSource> comparer) {
       ArgumentNullException.ThrowIfNull(@this);
@@ -899,12 +905,13 @@ public static partial class EnumerablePolyfills {
       return Invoke(@this, count);
 
       static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, int count) {
-        var taken = 0;
+        if (count <= 0)
+          yield break;
+
         foreach (var item in source) {
-          if (taken >= count)
-            yield break;
-          ++taken;
           yield return item;
+          if (--count <= 0)
+            yield break;
         }
       }
     }
@@ -948,6 +955,8 @@ public static partial class EnumerablePolyfills {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TSource ElementAt(int index) {
       ArgumentNullException.ThrowIfNull(@this);
+      if (index < 0)
+        AlwaysThrow.ArgumentOutOfRangeException(nameof(index));
 
       var currentIndex = 0;
       foreach (var item in @this) {
@@ -963,6 +972,8 @@ public static partial class EnumerablePolyfills {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TSource? ElementAtOrDefault(int index) {
       ArgumentNullException.ThrowIfNull(@this);
+      if (index < 0)
+        return default;
 
       var currentIndex = 0;
       foreach (var item in @this) {
@@ -1033,21 +1044,12 @@ public static partial class EnumerablePolyfills {
     ArgumentNullException.ThrowIfNull(source);
     ArgumentNullException.ThrowIfNull(keySelector);
 
-    var groups = new Dictionary<Wrapper<TKey>, Grouping<TKey, TSource>>(new WrapperComparer<TKey>());
-    var orderedGroups = new List<Grouping<TKey, TSource>>();
-    foreach (var element in source) {
-      var key = keySelector(element);
-      var wrapper = new Wrapper<TKey>(key, comparer);
-      if (!groups.TryGetValue(wrapper, out var group)) {
-        group = new Grouping<TKey, TSource>(key);
-        groups[wrapper] = group;
-        orderedGroups.Add(group);
-      }
-      group.Add(element);
-    }
+    return Invoke(source, keySelector, comparer);
 
-    foreach (var group in orderedGroups)
-      yield return group;
+    static IEnumerable<IGrouping<TKey, TSource>> Invoke(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey> comparer) {
+      foreach (var group in source.ToLookup(keySelector, comparer))
+        yield return group;
+    }
   }
 
   private sealed class WrapperComparer<T> : IEqualityComparer<Wrapper<T>> {
