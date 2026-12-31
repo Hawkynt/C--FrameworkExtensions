@@ -458,8 +458,10 @@ public class ComponentModelComprehensiveTest {
 
   #region Performance Tests
 
+  // Qualified on purpose: in this namespace [Category] is System.ComponentModel.CategoryAttribute, which NUnit and the test filters ignore.
+
   [Test]
-  [Category("Performance")]
+  [NUnit.Framework.Category("Performance")]
   public void BindingListExtensions_Any_PerformanceTest_LargeList() {
     var list = new BindingList<int>(Enumerable.Range(1, 100000).ToList());
 
@@ -472,7 +474,7 @@ public class ComponentModelComprehensiveTest {
   }
 
   [Test]
-  [Category("Performance")]
+  [NUnit.Framework.Category("Performance")]
   public void BindingListExtensions_ToArray_PerformanceTest_LargeList() {
     var sourceArray = Enumerable.Range(1, 50000).ToArray();
     var list = new BindingList<int>(sourceArray);
@@ -486,7 +488,7 @@ public class ComponentModelComprehensiveTest {
   }
 
   [Test]
-  [Category("Performance")]
+  [NUnit.Framework.Category("Performance")]
   public void BindingListExtensions_AddRange_PerformanceTest_LargeRange() {
     var list = new BindingList<int>();
     var itemsToAdd = Enumerable.Range(1, 10000).ToArray();
