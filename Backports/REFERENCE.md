@@ -57,6 +57,19 @@ _No public or protected members._
 | --- | --- | --- |
 | `Replace` | `static string Replace(this string @this, string oldValue, string newValue, StringComparison comparisonType)` | Returns a new string in which all occurrences of a specified string in the current instance are replaced with another specified string, using the provided comparison type. |
 
+### Namespace `System.Collections.Generic`
+
+[`ReadOnlyViewPolyfills`](#readonlyviewpolyfills)
+
+#### `ReadOnlyViewPolyfills`
+
+Hands out arrays, lists and other collections as `IReadOnlyList` and `IReadOnlyCollection`.
+
+| Member | Signature | Summary |
+| --- | --- | --- |
+| `AsReadOnlyCollection` | `static IReadOnlyCollection<T> AsReadOnlyCollection<T>(this ICollection<T> @this)` | Returns a view of the collection as an `IReadOnlyCollection`, without copying the items. |
+| `AsReadOnlyList` | `static IReadOnlyList<T> AsReadOnlyList<T>(this IList<T> @this)` | Returns a view of the list as an `IReadOnlyList`, without copying the items. |
+
 ### Namespace `System.Collections.ObjectModel`
 
 [`ReadOnlyList<T>`](#readonlylistt)
