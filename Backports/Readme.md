@@ -265,6 +265,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [PriorityQueue](https://learn.microsoft.com/dotnet/api/system.collections.generic.priorityqueue-2)&lt;TElement, TPriority&gt;
   - [ReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlydictionary-2)&lt;TKey, TValue&gt;
 
+- System.Collections.Specialized (.NET Framework 3.5 has these in `WindowsBase`: a project for it that names them references that assembly itself)
+  - [INotifyCollectionChanged](https://learn.microsoft.com/dotnet/api/system.collections.specialized.inotifycollectionchanged)
+  - [NotifyCollectionChangedAction](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedaction)
+  - [NotifyCollectionChangedEventArgs](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedeventargs)
+  - [NotifyCollectionChangedEventHandler](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedeventhandler)
+
 - System.IO.Compression
   - [CompressionLevel](https://learn.microsoft.com/dotnet/api/system.io.compression.compressionlevel)
   - [ZipArchive](https://learn.microsoft.com/dotnet/api/system.io.compression.ziparchive)

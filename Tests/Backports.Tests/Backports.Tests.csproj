@@ -108,6 +108,11 @@
     <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
 
+  <!-- WindowsBase - Where .NET Framework 3.5 has INotifyCollectionChanged; Backports forwards to it there -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net35'">
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+
   <!-- System.Runtime.CompilerServices.Unsafe - Explicit reference for test project -->
   <!-- Required for Unsafe.IsNullRef tests on frameworks where it comes from NuGet -->
   <!-- Use version 5.0.0 for net45/net46 (6.0.0 requires net461+), version 6.0.0 for net461+ -->

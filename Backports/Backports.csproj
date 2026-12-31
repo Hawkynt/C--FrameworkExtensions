@@ -281,6 +281,15 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
 
+  <!--
+    WindowsBase - Where .NET Framework 3.5 has INotifyCollectionChanged, for the forwards to it. Not packed: as a
+    dependency it would reach every consumer, and its System.Windows.Point, Size and Rect would hide the
+    System.Drawing types from code in a System.Windows.* namespace.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net35'">
+    <Reference Include="WindowsBase" Pack="false" />
+  </ItemGroup>
+
   <!-- System.Reflection.Emit.Lightweight - Provides DynamicMethod for netstandard2.0 -->
   <!-- Required for CollectionsMarshal polyfill -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
