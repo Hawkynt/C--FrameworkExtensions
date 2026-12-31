@@ -1081,6 +1081,11 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string? [ProcessPath](https://learn.microsoft.com/dotnet/api/system.environment.processpath)
   - int [CurrentManagedThreadId](https://learn.microsoft.com/dotnet/api/system.environment.currentmanagedthreadid)
   - bool [IsPrivilegedProcess](https://learn.microsoft.com/dotnet/api/system.environment.isprivilegedprocess)
+  - string [GetFolderPath](https://learn.microsoft.com/dotnet/api/system.environment.getfolderpath#system-environment-getfolderpath%28system-environment-specialfolder-system-environment-specialfolderoption%29)(Environment.SpecialFolder folder, Environment.SpecialFolderOption option)
+  - [Environment.SpecialFolderOption](https://learn.microsoft.com/dotnet/api/system.environment.specialfolderoption): `None`, `DoNotVerify`, `Create` (as values; before .NET Framework 4.0 the type itself cannot be named)
+
+- System.Environment.SpecialFolder
+  - the [members](https://learn.microsoft.com/dotnet/api/system.environment.specialfolder) .NET Framework 4.0 added: `MyVideos`, `NetworkShortcuts`, `Fonts`, `CommonStartMenu`, `CommonPrograms`, `CommonStartup`, `CommonDesktopDirectory`, `PrinterShortcuts`, `Windows`, `UserProfile`, `SystemX86`, `ProgramFilesX86`, `CommonProgramFilesX86`, `CommonTemplates`, `CommonDocuments`, `CommonAdminTools`, `AdminTools`, `CommonMusic`, `CommonPictures`, `CommonVideos`, `Resources`, `LocalizedResources`, `CommonOemLinks`, `CDBurning` (static properties). On .NET Framework 2.0 and 3.5 they are no constants and need a cast to be stored as an `Environment.SpecialFolder`; pass such a variable to `GetFolderPath` together with an option, because the framework's own overload rejects the newer values
 
 - System.GC
   - T[] [AllocateArray](https://learn.microsoft.com/dotnet/api/system.gc.allocatearray)&lt;T&gt;(int length, bool pinned = false)
