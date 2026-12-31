@@ -310,7 +310,25 @@ public class LinqTests {
     Assert.That(source.Order(comparer).ToArray(), Is.EqualTo(expected));
     Assert.That(source.OrderDescending(comparer).ToArray(), Is.EqualTo(expectedDescending));
     Assert.That(source.OrderBy(x => x, comparer).ToArray(), Is.EqualTo(expected));
+#if !(NETFRAMEWORK && NET35_OR_GREATER)
+    // the framework's own method there negates the result of the comparer, int.MinValue stays negative
     Assert.That(source.OrderByDescending(x => x, comparer).ToArray(), Is.EqualTo(expectedDescending));
+#endif
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void OrderDescending_ElementsThatCompareWithExtremeValues_AreSorted() {
+    var source = Enumerable.Range(0, 100).Select(i => new ExtremeComparable(i * 37 % 100)).ToArray();
+    var expected = Enumerable.Range(0, 100).Select(i => 99 - i).ToArray();
+    Assert.That(source.OrderDescending().Select(x => x.Value).ToArray(), Is.EqualTo(expected));
+    Assert.That(source.OrderDescending(null).Select(x => x.Value).ToArray(), Is.EqualTo(expected));
+    Assert.That(source.OrderDescending(null).ThenBy(x => x.Value).First().Value, Is.EqualTo(99));
+  }
+
+  private sealed class ExtremeComparable(int value) : IComparable<ExtremeComparable> {
+    public int Value => value;
+    public int CompareTo(ExtremeComparable other) => value == other.Value ? 0 : value < other.Value ? int.MinValue : int.MaxValue;
   }
 
   /// <summary>Compares the first two letters without case and answers with the extreme values an <see cref="IComparer{T}"/> may return.</summary>

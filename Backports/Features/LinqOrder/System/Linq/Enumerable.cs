@@ -27,6 +27,28 @@ namespace System.Linq;
 
 public static partial class EnumerablePolyfills {
 
+#if NETFRAMEWORK && SUPPORTS_LINQ || NETSTANDARD
+
+  /// <summary>
+  /// Answers with -1, 0 or 1 only: .NET Framework sorts in descending order by negating the result of the comparer,
+  /// which keeps <see cref="int.MinValue"/> negative and gives a wrong order.
+  /// </summary>
+  private sealed class SignComparer<T>(IComparer<T> comparer) : IComparer<T> {
+    public int Compare(T x, T y) {
+      var result = comparer.Compare(x, y);
+      return result > 0 ? 1 : result >> 31;
+    }
+  }
+
+  private static IComparer<T> _ForDescending<T>(IComparer<T> comparer) => new SignComparer<T>(comparer ?? Comparer<T>.Default);
+
+#else
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static IComparer<T> _ForDescending<T>(IComparer<T> comparer) => comparer;
+
+#endif
+
   extension<T>(IEnumerable<T> @this) {
 
     /// <summary>
@@ -63,7 +85,7 @@ public static partial class EnumerablePolyfills {
     public IOrderedEnumerable<T> OrderDescending() {
       ArgumentNullException.ThrowIfNull(@this);
 
-      return @this.OrderByDescending(x => x);
+      return @this.OrderByDescending(x => x, _ForDescending<T>(null));
     }
 
     /// <summary>
@@ -76,7 +98,7 @@ public static partial class EnumerablePolyfills {
     public IOrderedEnumerable<T> OrderDescending(IComparer<T> comparer) {
       ArgumentNullException.ThrowIfNull(@this);
 
-      return @this.OrderByDescending(x => x, comparer);
+      return @this.OrderByDescending(x => x, _ForDescending(comparer));
     }
 
   }
