@@ -320,6 +320,42 @@ public class TimeSpanComprehensiveTest {
     Assert.That(result, Is.LessThan(timeSpan));
   }
 
+  [TestCase(1L)]
+  [TestCase(7L)]
+  [TestCase(TimeSpan.TicksPerMillisecond)]
+  [TestCase(TimeSpan.TicksPerSecond * 9 / 10)]
+  [TestCase(TimeSpan.TicksPerSecond)]
+  [TestCase(TimeSpan.TicksPerSecond * 3)]
+  [TestCase(TimeSpan.TicksPerHour)]
+  [TestCase(TimeSpan.TicksPerDay * 36500)]
+  [TestCase(long.MaxValue)]
+  public void TimeSpanExtensions_CurrentDrift_AnyTimeSpan_IsTimePassedInCurrentIteration(long ticks) {
+    var timeSpan = TimeSpan.FromTicks(ticks);
+
+    for (var i = 0; i < 1000; ++i) {
+      var before = ElapsedTicks();
+      var drift = timeSpan.CurrenDrift().Ticks;
+      var after = ElapsedTicks();
+
+      Assert.That(drift, Is.GreaterThanOrEqualTo(0L).And.LessThan(ticks));
+
+      // the drift moved on from the one before the call by no more than the call took, even if an iteration ended meanwhile
+      var moved = drift - before % ticks;
+      if (moved < 0)
+        moved += ticks;
+
+      Assert.That(moved, Is.LessThanOrEqualTo(after - before));
+    }
+
+    return;
+
+    static long ElapsedTicks() => (long)(Stopwatch.GetTimestamp() * (decimal)TimeSpan.TicksPerSecond / Stopwatch.Frequency);
+  }
+
+  [Test]
+  public void TimeSpanExtensions_CurrentDrift_ZeroTimeSpan_Throws()
+    => Assert.That(() => TimeSpan.Zero.CurrenDrift(), Throws.InstanceOf<ArithmeticException>());
+
   #endregion
 
   #region Performance Tests

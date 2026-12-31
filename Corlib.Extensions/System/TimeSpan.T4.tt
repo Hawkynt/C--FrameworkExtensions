@@ -159,12 +159,15 @@ public static partial class TimeSpanExtensions {
   /// Returns the current drift.
   /// </summary>
   /// <param name="this">This TimeSpan</param>
-  /// <returns>The time passed since start of the current iteration</returns>
+  /// <returns>The time passed since start of the current iteration, always shorter than the given timespan</returns>
+  /// <exception cref="DivideByZeroException">When the given timespan is <see cref="TimeSpan.Zero"/></exception>
   public static TimeSpan CurrenDrift(this TimeSpan @this) {
-    var currentSecond = Stopwatch.GetTimestamp() / (double) Stopwatch.Frequency;
-    var iteration = currentSecond / @this.TotalSeconds;
-    var result = iteration - (int) iteration;
-    return TimeSpan.FromSeconds(result);
+    var timestamp = Stopwatch.GetTimestamp();
+    var frequency = Stopwatch.Frequency;
+
+    // whole seconds and the rest are converted apart, because timestamp * TicksPerSecond exceeds 64 bits
+    var elapsedTicks = timestamp / frequency * TimeSpan.TicksPerSecond + timestamp % frequency * TimeSpan.TicksPerSecond / frequency;
+    return TimeSpan.FromTicks(elapsedTicks % @this.Ticks);
   }
 
 }
