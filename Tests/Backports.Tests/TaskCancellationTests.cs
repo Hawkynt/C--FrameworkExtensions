@@ -156,7 +156,25 @@ public class TaskCancellationTests {
     var token = source.Token;
     source.Dispose();
 
-    Assert.That(_Endless().Wait(20, token), Is.False);
+    if (_FrameworkRefuses(token))
+      Assert.Throws<ObjectDisposedException>(() => _Endless().Wait(20, token));
+    else
+      Assert.That(_Endless().Wait(20, token), Is.False);
+  }
+
+  /// <summary>
+  /// Programs built for .NET Framework 4.0 to 4.5.2 get the tasks of the framework, and those take no token of a disposed source.
+  /// </summary>
+  private static bool _FrameworkRefuses(CancellationToken token) {
+    if (typeof(Task).Assembly != typeof(object).Assembly)
+      return false;
+
+    try {
+      token.Register(() => { }).Dispose();
+      return false;
+    } catch (ObjectDisposedException) {
+      return true;
+    }
   }
 
   [TestCase(-2)]
