@@ -262,6 +262,159 @@ public class LinqTests {
     Assert.That(result, Is.EqualTo(new[] { "a", "bb", "ccc" }));
   }
 
+  [Test]
+  [Category("Regression")]
+  public void ThenBy_KeepsTheOrderOfThePrimaryKey() {
+    var source = new[] { "bb", "c", "aa", "a", "ccc", "b" };
+    Assert.That(source.OrderBy(x => x.Length).ThenBy(x => x).ToArray(), Is.EqualTo(new[] { "a", "b", "c", "aa", "bb", "ccc" }));
+    Assert.That(source.OrderByDescending(x => x.Length).ThenBy(x => x).ToArray(), Is.EqualTo(new[] { "ccc", "aa", "bb", "a", "b", "c" }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void OrderBy_SortsWhenEnumerated_NotWhenCalled() {
+    var source = new List<int> { 3, 1 };
+    var keysRead = 0;
+    var ascending = source.OrderBy(x => { ++keysRead; return x; });
+    var descending = source.OrderByDescending(x => x);
+    var order = source.Order();
+    var orderDescending = source.OrderDescending();
+    Assert.That(keysRead, Is.Zero);
+
+    source.Add(2);
+    Assert.That(ascending.ToArray(), Is.EqualTo(new[] { 1, 2, 3 }));
+    Assert.That(descending.ToArray(), Is.EqualTo(new[] { 3, 2, 1 }));
+    Assert.That(order.ToArray(), Is.EqualTo(new[] { 1, 2, 3 }));
+    Assert.That(orderDescending.ToArray(), Is.EqualTo(new[] { 3, 2, 1 }));
+    Assert.That(keysRead, Is.EqualTo(3));
+
+    source.Add(0);
+    Assert.That(ascending.ToArray(), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void OrderBy_NullComparer_UsesTheDefaultOne() {
+    var source = new[] { 2, 3, 1 };
+    Assert.That(source.OrderBy(x => x, null).ToArray(), Is.EqualTo(new[] { 1, 2, 3 }));
+    Assert.That(source.OrderByDescending(x => x, null).ToArray(), Is.EqualTo(new[] { 3, 2, 1 }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void Order_EqualElements_KeepTheirOrder() {
+    var source = Enumerable.Range(0, 200).Select(i => (i % 2 == 0 ? "k" : "K") + (i % 5) + new string(' ', i)).ToArray();
+    var comparer = new FirstTwoLettersComparer();
+    var expected = Enumerable.Range(0, 5).SelectMany(k => source.Where(s => s[1] == '0' + k)).ToArray();
+    var expectedDescending = Enumerable.Range(0, 5).SelectMany(k => source.Where(s => s[1] == '4' - k)).ToArray();
+    Assert.That(source.Order(comparer).ToArray(), Is.EqualTo(expected));
+    Assert.That(source.OrderDescending(comparer).ToArray(), Is.EqualTo(expectedDescending));
+    Assert.That(source.OrderBy(x => x, comparer).ToArray(), Is.EqualTo(expected));
+#if !(NETFRAMEWORK && NET35_OR_GREATER)
+    // the framework's own method there negates the result of the comparer, int.MinValue stays negative
+    Assert.That(source.OrderByDescending(x => x, comparer).ToArray(), Is.EqualTo(expectedDescending));
+#endif
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void OrderDescending_ElementsThatCompareWithExtremeValues_AreSorted() {
+    var source = Enumerable.Range(0, 100).Select(i => new ExtremeComparable(i * 37 % 100)).ToArray();
+    var expected = Enumerable.Range(0, 100).Select(i => 99 - i).ToArray();
+    Assert.That(source.OrderDescending().Select(x => x.Value).ToArray(), Is.EqualTo(expected));
+    Assert.That(source.OrderDescending(null).Select(x => x.Value).ToArray(), Is.EqualTo(expected));
+    Assert.That(source.OrderDescending(null).ThenBy(x => x.Value).First().Value, Is.EqualTo(99));
+  }
+
+  private sealed class ExtremeComparable(int value) : IComparable<ExtremeComparable> {
+    public int Value => value;
+    public int CompareTo(ExtremeComparable other) => value == other.Value ? 0 : value < other.Value ? int.MinValue : int.MaxValue;
+  }
+
+  /// <summary>Compares the first two letters without case and answers with the extreme values an <see cref="IComparer{T}"/> may return.</summary>
+  private sealed class FirstTwoLettersComparer : IComparer<string> {
+    public int Compare(string x, string y) {
+      var result = string.Compare(x, 0, y, 0, 2, StringComparison.OrdinalIgnoreCase);
+      return result == 0 ? 0 : result < 0 ? int.MinValue : int.MaxValue;
+    }
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void ThenByDescending_SortsOnlyWithinEqualKeys() {
+    var source = new[] { "bb", "c", "aa", "a", "ccc", "b" };
+    Assert.That(source.OrderBy(x => x.Length).ThenByDescending(x => x).ToArray(), Is.EqualTo(new[] { "c", "b", "a", "bb", "aa", "ccc" }));
+    Assert.That(source.Order(new FirstTwoLettersComparer()).ThenByDescending(x => x, null).First(), Is.EqualTo("a"));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void OrderByClause_WithSeveralKeys_SortsByAllOfThem() {
+    var result = (
+      from i in Enumerable.Range(0, 60)
+      orderby i % 3 descending, i % 4, i % 5 descending
+      select i
+    ).ToArray();
+
+    var expected = new List<int>();
+    for (var a = 2; a >= 0; --a)
+    for (var b = 0; b < 4; ++b)
+    for (var c = 4; c >= 0; --c)
+      expected.Add(Enumerable.Range(0, 60).Single(i => i % 3 == a && i % 4 == b && i % 5 == c));
+
+    Assert.That(result, Is.EqualTo(expected.ToArray()));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void ThenBy_TwiceOnTheSameSequence_LeavesItUnchanged() {
+    var byLength = new[] { "bb", "b", "aa", "a" }.OrderBy(x => x.Length);
+    Assert.That(byLength.ThenBy(x => x).ToArray(), Is.EqualTo(new[] { "a", "b", "aa", "bb" }));
+    Assert.That(byLength.ThenByDescending(x => x).ToArray(), Is.EqualTo(new[] { "b", "a", "bb", "aa" }));
+    Assert.That(byLength.ToArray(), Is.EqualTo(new[] { "b", "a", "bb", "aa" }));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void OrderBy_NullKeys_ComeFirst() {
+    var source = new[] { "b", null, "a", null };
+    Assert.That(source.OrderBy(x => x).ToArray(), Is.EqualTo(new[] { null, null, "a", "b" }));
+    Assert.That(source.OrderByDescending(x => x).ToArray(), Is.EqualTo(new[] { "b", "a", null, null }));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void ThenBy_EmptyOrSingleElement_ReturnsIt() {
+    Assert.That(new int[0].OrderBy(x => x).ThenBy(x => -x).ToArray(), Is.Empty);
+    Assert.That(new[] { 42 }.OrderBy(x => x).ThenBy(x => -x).ToArray(), Is.EqualTo(new[] { 42 }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void CreateOrderedEnumerable_AddsAKey() {
+    IOrderedEnumerable<string> byLength = Enumerable.OrderBy(new[] { "bb", "b", "aa", "a" }, x => x.Length);
+    Assert.That(byLength.CreateOrderedEnumerable(x => x, null, false).ToArray(), Is.EqualTo(new[] { "a", "b", "aa", "bb" }));
+    Assert.That(byLength.CreateOrderedEnumerable(x => x, Comparer<string>.Default, true).ToArray(), Is.EqualTo(new[] { "b", "a", "bb", "aa" }));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void OrderByAndThenBy_NullArguments_ThrowAtTheCall() {
+    IEnumerable<int> source = null;
+    IOrderedEnumerable<int> ordered = null;
+    Func<int, int> noKey = null;
+    var sorted = new[] { 1 }.OrderBy(x => x);
+    Assert.Throws<ArgumentNullException>(() => source.OrderBy(x => x));
+    Assert.Throws<ArgumentNullException>(() => source.OrderByDescending(x => x));
+    Assert.Throws<ArgumentNullException>(() => ordered.ThenBy(x => x));
+    Assert.Throws<ArgumentNullException>(() => ordered.ThenByDescending(x => x));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.OrderBy(noKey));
+    Assert.Throws<ArgumentNullException>(() => new[] { 1 }.OrderByDescending(noKey));
+    Assert.Throws<ArgumentNullException>(() => sorted.ThenBy(noKey));
+    Assert.Throws<ArgumentNullException>(() => sorted.ThenByDescending(noKey));
+    Assert.Throws<ArgumentNullException>(() => sorted.CreateOrderedEnumerable(noKey, null, false));
+  }
+
   #endregion
 
   #region Cast
