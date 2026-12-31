@@ -449,40 +449,6 @@ public static partial class EnumerablePolyfills {
       }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderBy<TKey>(Func<TSource, TKey> keySelector)
-      => @this.OrderBy(keySelector, Comparer<TKey>.Default);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderBy<TKey>(Func<TSource, TKey> keySelector, IComparer<TKey> comparer) {
-      ArgumentNullException.ThrowIfNull(@this);
-      ArgumentNullException.ThrowIfNull(keySelector);
-      ArgumentNullException.ThrowIfNull(comparer);
-
-      return Invoke(@this, keySelector, Compare);
-
-      int Compare((int, TKey, TSource) x, (int, TKey, TSource) y) {
-        var result = comparer.Compare(x.Item2, y.Item2);
-        return result != 0 ? result : x.Item1.CompareTo(y.Item1);
-      }
-
-      static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, Comparison<(int, TKey, TSource)> compare) {
-        var sortedList = new List<(int, TKey, TSource)>(source.Select((v, i) => (i, keySelector(v), v)));
-        sortedList.Sort(compare);
-        return sortedList.Select(i => i.Item3);
-      }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> ThenBy<TKey>(Func<TSource, TKey> keySelector)
-      // Assuming source is already sorted by a previous OrderBy or ThenBy
-      => @this.OrderBy(keySelector, Comparer<TKey>.Default);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> ThenBy<TKey>(Func<TSource, TKey> keySelector, IComparer<TKey> comparer)
-      // Assuming source is already sorted by a previous OrderBy or ThenBy
-      => @this.OrderBy(keySelector, comparer);
-
     public TSource First() {
       ArgumentNullException.ThrowIfNull(@this);
 
@@ -1055,40 +1021,6 @@ public static partial class EnumerablePolyfills {
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> Order()
-      => @this.Order(Comparer<TSource>.Default);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> Order(IComparer<TSource>? comparer) {
-      ArgumentNullException.ThrowIfNull(@this);
-
-      return Invoke(@this, comparer ?? Comparer<TSource>.Default);
-
-      static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, IComparer<TSource> comparer) {
-        var list = source.ToList();
-        list.Sort(comparer);
-        return list;
-      }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderDescending()
-      => @this.OrderDescending(Comparer<TSource>.Default);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderDescending(IComparer<TSource>? comparer) {
-      ArgumentNullException.ThrowIfNull(@this);
-
-      return Invoke(@this, comparer ?? Comparer<TSource>.Default);
-
-      static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, IComparer<TSource> comparer) {
-        var list = source.ToList();
-        list.Sort((x, y) => comparer.Compare(y, x));
-        return list;
-      }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IEnumerable<IGrouping<TKey, TSource>> GroupBy<TKey>(Func<TSource, TKey> keySelector)
       => _GroupByCore(@this, keySelector, EqualityComparer<TKey>.Default);
 
@@ -1182,30 +1114,6 @@ public static partial class EnumerablePolyfills {
             yield break;
           yield return item;
         }
-      }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderByDescending<TKey>(Func<TSource, TKey> keySelector)
-      => @this.OrderByDescending(keySelector, Comparer<TKey>.Default);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerable<TSource> OrderByDescending<TKey>(Func<TSource, TKey> keySelector, IComparer<TKey> comparer) {
-      ArgumentNullException.ThrowIfNull(@this);
-      ArgumentNullException.ThrowIfNull(keySelector);
-      ArgumentNullException.ThrowIfNull(comparer);
-
-      return Invoke(@this, keySelector, Compare);
-
-      int Compare((int, TKey, TSource) x, (int, TKey, TSource) y) {
-        var result = comparer.Compare(y.Item2, x.Item2);
-        return result != 0 ? result : x.Item1.CompareTo(y.Item1);
-      }
-
-      static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, Comparison<(int, TKey, TSource)> compare) {
-        var sortedList = new List<(int, TKey, TSource)>(source.Select((v, i) => (i, keySelector(v), v)));
-        sortedList.Sort(compare);
-        return sortedList.Select(i => i.Item3);
       }
     }
   }

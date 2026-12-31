@@ -19,8 +19,6 @@
 
 #if !SUPPORTS_ENUMERABLE_ORDER
 
-#if SUPPORTS_LINQ
-
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
@@ -84,7 +82,5 @@ public static partial class EnumerablePolyfills {
   }
 
 }
-
-#endif
 
 #endif

@@ -8,13 +8,6 @@ M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.Re
 M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.RegularExpressions.Regex,String,Int32):System.Collections.Generic.IEnumerable`1<System.Text.RegularExpressions.ValueMatch>
 M:System.Text.RegularExpressions.RegexPolyfills::EnumerateMatches(System.Text.RegularExpressions.Regex,System.ReadOnlySpan`1<Char>):System.Collections.Generic.IEnumerable`1<System.Text.RegularExpressions.ValueMatch>
 
-# Order/OrderDescending: the .NET 2.0 LINQ polyfill returns IEnumerable<T>, every later asset the
-# framework's IOrderedEnumerable<T> for the same parameters; one class cannot hold both.
-M:System.Linq.EnumerablePolyfills::Order`1(System.Collections.Generic.IEnumerable`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
-M:System.Linq.EnumerablePolyfills::Order`1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IComparer`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
-M:System.Linq.EnumerablePolyfills::OrderDescending`1(System.Collections.Generic.IEnumerable`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
-M:System.Linq.EnumerablePolyfills::OrderDescending`1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IComparer`1<!!0>):System.Collections.Generic.IEnumerable`1<!!0>
-
 # Expression trees: .NET 2.0 gets the whole System.Linq.Expressions from Backports; .NET 3.5 has the
 # framework's, whose Expression and ExpressionType predate the .NET 4.0 node types below: a Backports
 # node cannot derive from the framework's Expression there, and the ExpressionVisitor polyfill of the
