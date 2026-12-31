@@ -141,11 +141,14 @@ public class CultureInfoTests {
   [Category("EdgeCase")]
   public void DefaultThreadCurrentCulture_Neutral_FollowsTheRunningFramework() {
     var neutral = new CultureInfo("de");
+#if NETFRAMEWORK
+    // .NET Core 3.1 reports 3.1 here, so the number alone does not tell the runtime of .NET Framework 2.0 and 3.5
     if (Environment.Version.Major < 4) {
       Assert.Throws<NotSupportedException>(() => CultureInfo.DefaultThreadCurrentCulture = neutral);
       Assert.That(CultureInfo.DefaultThreadCurrentCulture, Is.Null);
       return;
     }
+#endif
 
     CultureInfo.DefaultThreadCurrentCulture = neutral;
     Assert.That(_NewCulture(), Is.EqualTo("de"));
