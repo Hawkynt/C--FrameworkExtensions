@@ -35,11 +35,8 @@ public static partial class TaskFromCanceledPolyfill {
     /// </summary>
     /// <param name="cancellationToken">The cancellation token with which to complete the task.</param>
     /// <returns>The canceled task.</returns>
-    public static Task FromCanceled(CancellationToken cancellationToken) {
-      var tcs = new TaskCompletionSource<object?>();
-      tcs.TrySetCanceled(cancellationToken);
-      return tcs.Task;
-    }
+    /// <exception cref="ArgumentOutOfRangeException">Cancellation has not been requested for <paramref name="cancellationToken"/>.</exception>
+    public static Task FromCanceled(CancellationToken cancellationToken) => FromCanceled<object?>(cancellationToken);
 
     /// <summary>
     /// Creates a <see cref="Task{TResult}"/> that's completed due to cancellation with a specified cancellation token.
@@ -47,7 +44,11 @@ public static partial class TaskFromCanceledPolyfill {
     /// <typeparam name="TResult">The type of the result returned by the task.</typeparam>
     /// <param name="cancellationToken">The cancellation token with which to complete the task.</param>
     /// <returns>The canceled task.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Cancellation has not been requested for <paramref name="cancellationToken"/>.</exception>
     public static Task<TResult> FromCanceled<TResult>(CancellationToken cancellationToken) {
+      if (!cancellationToken.IsCancellationRequested)
+        throw new ArgumentOutOfRangeException(nameof(cancellationToken));
+
       var tcs = new TaskCompletionSource<TResult>();
       tcs.TrySetCanceled(cancellationToken);
       return tcs.Task;
