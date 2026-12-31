@@ -276,6 +276,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 
 - System.IO.Compression
   - [CompressionLevel](https://learn.microsoft.com/dotnet/api/system.io.compression.compressionlevel)
+  - [ZLibStream](https://learn.microsoft.com/dotnet/api/system.io.compression.zlibstream) (.NET Framework before 4.5 compresses the same way at every level but `NoCompression`; on every .NET Framework `Flush` cannot force out what its `DeflateStream` still holds back)
   - [ZipArchive](https://learn.microsoft.com/dotnet/api/system.io.compression.ziparchive)
   - [ZipArchiveEntry](https://learn.microsoft.com/dotnet/api/system.io.compression.ziparchiveentry)
   - [ZipArchiveMode](https://learn.microsoft.com/dotnet/api/system.io.compression.ziparchivemode)
@@ -1087,6 +1088,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.Environment.SpecialFolder
   - the [members](https://learn.microsoft.com/dotnet/api/system.environment.specialfolder) .NET Framework 4.0 added: `MyVideos`, `NetworkShortcuts`, `Fonts`, `CommonStartMenu`, `CommonPrograms`, `CommonStartup`, `CommonDesktopDirectory`, `PrinterShortcuts`, `Windows`, `UserProfile`, `SystemX86`, `ProgramFilesX86`, `CommonProgramFilesX86`, `CommonTemplates`, `CommonDocuments`, `CommonAdminTools`, `AdminTools`, `CommonMusic`, `CommonPictures`, `CommonVideos`, `Resources`, `LocalizedResources`, `CommonOemLinks`, `CDBurning` (static properties). On .NET Framework 2.0 and 3.5 they are no constants and need a cast to be stored as an `Environment.SpecialFolder`; pass such a variable to `GetFolderPath` together with an option, because the framework's own overload rejects the newer values
 
+- System.IO.Compression.CompressionLevel
+  - CompressionLevel [SmallestSize](https://learn.microsoft.com/dotnet/api/system.io.compression.compressionlevel) (static property; the value of `Optimal` from .NET Framework 4.5 on, because the streams and archives before .NET 6 reject the newer value)
+
 - System.GC
   - T[] [AllocateArray](https://learn.microsoft.com/dotnet/api/system.gc.allocatearray)&lt;T&gt;(int length, bool pinned = false)
   - T[] [AllocateUninitializedArray](https://learn.microsoft.com/dotnet/api/system.gc.allocateuninitializedarray)&lt;T&gt;(int length, bool pinned = false)
@@ -1824,6 +1828,7 @@ The goal is to make Backports __compiler-complete__ for older targets with the s
 
 ## Known Issues
 
+- __DeflateStream and GZipStream with a CompressionLevel__ - The constructors .NET Framework 4.5 added cannot be polyfilled before it, as C# has no extension constructors; pass `CompressionMode.Compress`, or use `ZLibStream` where the zlib format will do
 - __net2.0__ - Unit-tested using Hawkynt's custom nUnit-Runner.
 - __netstandard2.0/2.1 test targets__ - These are API specifications, not runtimes. Tests compile but cannot execute directly; functionality is verified via compatible runtimes (netcoreapp3.1, net5.0+)
 - __.NET SDK 10.0 test platform__ - VSTest 18.x has compatibility issues with older .NET Core runtimes when running from CLI; Visual Studio Test Explorer handles this better
