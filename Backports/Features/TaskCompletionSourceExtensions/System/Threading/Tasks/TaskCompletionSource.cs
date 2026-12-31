@@ -39,12 +39,35 @@ public static partial class TaskCompletionSourcePolyfills {
     public bool TrySetCanceled(CancellationToken cancellationToken) {
       Against.ThisIsNull(@this);
 
-      // On older frameworks, just delegate to the parameterless version
-      // The cancellation token is not actually used in the underlying implementation
-      return @this.TrySetCanceled();
+#if SUPPORTS_ASYNC
+      // The framework's own source: 4.0 and 4.5 cannot take the token, but the running framework may be 4.6 or later.
+      return NativeCancel<TResult>.TrySetCanceled?.Invoke(@this, cancellationToken) ?? @this.TrySetCanceled();
+#else
+      return @this.TrySetCanceled(cancellationToken);
+#endif
     }
 
   }
+
+#if SUPPORTS_ASYNC
+
+  private static class NativeCancel<TResult> {
+
+    /// <summary>
+    /// The method of the running framework, or <see langword="null"/> before .NET Framework 4.6.
+    /// </summary>
+    public static readonly Func<TaskCompletionSource<TResult>, CancellationToken, bool>? TrySetCanceled = _Find();
+
+    private static Func<TaskCompletionSource<TResult>, CancellationToken, bool>? _Find() {
+      var method = typeof(TaskCompletionSource<TResult>).GetMethod("TrySetCanceled", [typeof(CancellationToken)]);
+      return method == null
+        ? null
+        : (Func<TaskCompletionSource<TResult>, CancellationToken, bool>)Delegate.CreateDelegate(typeof(Func<TaskCompletionSource<TResult>, CancellationToken, bool>), method);
+    }
+
+  }
+
+#endif
 
 }
 

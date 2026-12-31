@@ -134,10 +134,10 @@ public sealed class PeriodicTimer : IDisposable {
 
       if (cancellationToken.CanBeCanceled)
         this._ctr = cancellationToken.Register(
-          static state => {
+          static (state, token) => {
             var s = (PeriodicTimer)state!;
             lock (s._lock) {
-              s._waitingTcs?.TrySetCanceled();
+              s._waitingTcs?.TrySetCanceled(token);
               s._waitingTcs = null;
             }
           },

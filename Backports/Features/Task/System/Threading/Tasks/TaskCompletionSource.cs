@@ -99,12 +99,15 @@ public class TaskCompletionSource<TResult> {
   /// Attempts to transition the underlying <see cref="Task{TResult}"/> into the <see cref="TaskStatus.Canceled"/> state.
   /// </summary>
   /// <returns><see langword="true"/> if the operation was successful; otherwise, <see langword="false"/>.</returns>
-  public bool TrySetCanceled() {
+  public bool TrySetCanceled() => this.TrySetCanceled(CancellationToken.None);
+
+  // Internal, as .NET Framework 4.0 and 4.5 do not have it: other assemblies use the extension method of the same name
+  internal bool TrySetCanceled(CancellationToken cancellationToken) {
     lock (this._lock) {
       if (this.Task.IsCompleted)
         return false;
 
-      this.Task.SetCanceled();
+      this.Task.SetCanceled(cancellationToken);
       return true;
     }
   }

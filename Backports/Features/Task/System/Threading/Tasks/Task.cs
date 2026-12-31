@@ -31,7 +31,7 @@ public class Task : IDisposable {
   private readonly Action? _action;
   private readonly Action<object?>? _actionWithState;
   private readonly object? _state;
-  private readonly CancellationToken _cancellationToken;
+  private CancellationToken _cancellationToken;
   private readonly TaskCreationOptions _creationOptions;
 
   private volatile TaskStatus _status = TaskStatus.Created;
@@ -39,6 +39,11 @@ public class Task : IDisposable {
   private AggregateException? _exception;
   private readonly List<Action<Task>> _continuations = [];
   private readonly object _lock = new();
+
+  /// <summary>
+  /// Gets the token this task was created or canceled with.
+  /// </summary>
+  internal CancellationToken CancellationToken => this._cancellationToken;
 
   /// <summary>
   /// Gets the <see cref="TaskStatus"/> of this task.
@@ -250,7 +255,7 @@ public class Task : IDisposable {
       var result = this._completionEvent.WaitOne(millisecondsTimeout);
 
       if (cancellationToken.IsCancellationRequested)
-        throw new OperationCanceledException("The operation was canceled.");
+        throw OperationCanceledExceptionPolyfills._Create(cancellationToken);
 
       if (!result)
         return false;
@@ -416,6 +421,11 @@ public class Task : IDisposable {
     this._RunContinuations();
   }
 
+  internal void SetCanceled(CancellationToken cancellationToken) {
+    this._cancellationToken = cancellationToken;
+    this.SetCanceled();
+  }
+
   internal void SetCanceled() {
     this._status = TaskStatus.Canceled;
     this._completionEvent.Set();
@@ -458,14 +468,14 @@ public static class TaskExtensions {
         if (outer.IsFaulted)
           tcs.SetException(outer.Exception!.InnerExceptions);
         else if (outer.IsCanceled)
-          tcs.SetCanceled();
+          tcs.TrySetCanceled(outer.CancellationToken);
         else
           outer.Result.ContinueWith(
             inner => {
               if (inner.IsFaulted)
                 tcs.SetException(inner.Exception!.InnerExceptions);
               else if (inner.IsCanceled)
-                tcs.SetCanceled();
+                tcs.TrySetCanceled(inner.CancellationToken);
               else
                 tcs.SetResult(null);
             },
@@ -498,14 +508,14 @@ public static class TaskExtensions {
         if (outer.IsFaulted)
           tcs.SetException(outer.Exception!.InnerExceptions);
         else if (outer.IsCanceled)
-          tcs.SetCanceled();
+          tcs.TrySetCanceled(outer.CancellationToken);
         else
           outer.Result.ContinueWith(
             inner => {
               if (inner.IsFaulted)
                 tcs.SetException(inner.Exception!.InnerExceptions);
               else if (inner.IsCanceled)
-                tcs.SetCanceled();
+                tcs.TrySetCanceled(inner.CancellationToken);
               else
                 tcs.SetResult(inner.Result);
             },

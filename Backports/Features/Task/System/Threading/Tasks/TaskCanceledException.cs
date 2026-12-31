@@ -31,6 +31,9 @@ public class TaskCanceledException : OperationCanceledException {
   /// </summary>
   public Task? Task { get; }
 
+  // Read by OperationCanceledException.CancellationToken
+  internal readonly CancellationToken _cancellationToken;
+
   /// <summary>
   /// Initializes a new instance of the <see cref="TaskCanceledException"/> class.
   /// </summary>
@@ -57,8 +60,10 @@ public class TaskCanceledException : OperationCanceledException {
   /// </summary>
   /// <param name="task">A task that has been canceled.</param>
   public TaskCanceledException(Task task)
-    : base("A task was canceled.")
-    => this.Task = task;
+    : base("A task was canceled.") {
+    this.Task = task;
+    this._cancellationToken = task?.CancellationToken ?? default;
+  }
 
 }
 

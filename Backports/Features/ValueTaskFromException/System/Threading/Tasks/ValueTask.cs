@@ -73,7 +73,7 @@ public static partial class ValueTaskPolyfills {
       throw new ArgumentOutOfRangeException(nameof(cancellationToken));
 
     var source = new TaskCompletionSource<TResult>();
-    source.SetCanceled();
+    source.TrySetCanceled(cancellationToken);
     return source.Task;
   }
 }

@@ -40,7 +40,7 @@ public static partial class TextReaderPolyfills {
     public async ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken) {
       Against.ThisIsNull(@this);
       if (cancellationToken.IsCancellationRequested)
-        throw new TaskCanceledException();
+        return await Task.FromCanceled<string?>(cancellationToken).ConfigureAwait(false);
       
       // ReSharper disable once MethodSupportsCancellation
       return await @this.ReadLineAsync().ConfigureAwait(false);
@@ -55,7 +55,7 @@ public static partial class TextReaderPolyfills {
     public async ValueTask<string> ReadToEndAsync(CancellationToken cancellationToken) {
       Against.ThisIsNull(@this);
       if (cancellationToken.IsCancellationRequested)
-        throw new TaskCanceledException();
+        return await Task.FromCanceled<string>(cancellationToken).ConfigureAwait(false);
       
       // ReSharper disable once MethodSupportsCancellation
       return await @this.ReadToEndAsync().ConfigureAwait(false);

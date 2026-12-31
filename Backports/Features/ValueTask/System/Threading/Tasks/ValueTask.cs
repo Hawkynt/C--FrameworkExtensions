@@ -178,8 +178,8 @@ public readonly struct ValueTask : IEquatable<ValueTask> {
       try {
         source.GetResult(token);
         completion.TrySetResult(null);
-      } catch (OperationCanceledException) {
-        completion.TrySetCanceled();
+      } catch (OperationCanceledException e) {
+        completion.TrySetCanceled(e.CancellationToken);
       } catch (Exception e) {
         completion.TrySetException(e);
       }
@@ -358,8 +358,8 @@ public readonly struct ValueTask<TResult> : IEquatable<ValueTask<TResult>> {
     public void Complete() {
       try {
         completion.TrySetResult(source.GetResult(token));
-      } catch (OperationCanceledException) {
-        completion.TrySetCanceled();
+      } catch (OperationCanceledException e) {
+        completion.TrySetCanceled(e.CancellationToken);
       } catch (Exception e) {
         completion.TrySetException(e);
       }

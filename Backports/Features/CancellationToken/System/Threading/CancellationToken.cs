@@ -57,7 +57,7 @@ public readonly struct CancellationToken {
   /// </summary>
   public void ThrowIfCancellationRequested() {
     if (this.IsCancellationRequested)
-      throw new OperationCanceledException("The operation was canceled.");
+      throw OperationCanceledExceptionPolyfills._Create(this);
   }
 
   /// <summary>
