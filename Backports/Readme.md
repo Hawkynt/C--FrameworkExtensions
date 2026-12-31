@@ -271,6 +271,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [NotifyCollectionChangedEventArgs](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedeventargs)
   - [NotifyCollectionChangedEventHandler](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedeventhandler)
 
+- System.Globalization
+  - [CultureNotFoundException](https://learn.microsoft.com/dotnet/api/system.globalization.culturenotfoundexception) (.NET Framework 2.0 and 3.5 still throw its base `ArgumentException` for an unknown culture themselves: catch that to cover both)
+
 - System.IO.Compression
   - [CompressionLevel](https://learn.microsoft.com/dotnet/api/system.io.compression.compressionlevel)
   - [ZipArchive](https://learn.microsoft.com/dotnet/api/system.io.compression.ziparchive)
@@ -771,6 +774,11 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 
 - System.Threading.Tasks.ValueTask
   - ValueTask [FromException](https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask.fromexception)(Exception exception), FromException&lt;TResult&gt;, FromCanceled, FromResult&lt;TResult&gt; and CompletedTask
+
+- System.Globalization.CultureInfo
+  - CultureInfo? [DefaultThreadCurrentCulture](https://learn.microsoft.com/dotnet/api/system.globalization.cultureinfo.defaultthreadcurrentculture) (static property)
+  - CultureInfo? [DefaultThreadCurrentUICulture](https://learn.microsoft.com/dotnet/api/system.globalization.cultureinfo.defaultthreadcurrentuiculture) (static property)
+  - before .NET Framework 4.5 both replace the user default the framework keeps in a private field, so `ClearCachedData()` removes them there and they have to be set again; .NET Framework 2.0 and 3.5 cannot format with a neutral culture, `DefaultThreadCurrentCulture` rejects one with a `NotSupportedException` like `Thread.CurrentCulture` does
 
 - System.Globalization.StringInfo
   - int [GetNextTextElementLength](https://learn.microsoft.com/dotnet/api/system.globalization.stringinfo.getnexttextelementlength)(string str, int index = 0)
