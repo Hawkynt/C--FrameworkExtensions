@@ -23,6 +23,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using Utilities;
 
 namespace System.Runtime.CompilerServices;
 
@@ -86,7 +87,7 @@ public readonly struct ConfiguredValueTaskAwaitable {
       if (task.IsFaulted)
         _ThrowException(task.Exception!.InnerException!);
       if (task.IsCanceled)
-        _ThrowException(new TaskCanceledException(task));
+        _ThrowException(TaskCancellation.GetException(task));
     }
 
     [DoesNotReturn]
@@ -167,7 +168,7 @@ public readonly struct ConfiguredValueTaskAwaitable<TResult> {
       if (task.IsFaulted)
         _ThrowException(task.Exception!.InnerException!);
       if (task.IsCanceled)
-        _ThrowException(new TaskCanceledException(task));
+        _ThrowException(TaskCancellation.GetException(task));
 
       return task.Result;
     }

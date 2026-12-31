@@ -110,19 +110,11 @@ public class Task<TResult> : Task {
   // Internal constructor for TaskCompletionSource
   internal Task() { }
 
-  internal override void ExecuteEntry() {
-    try {
-      if (this._function != null)
-        this._result = this._function();
-      else if (this._functionWithState != null)
-        this._result = this._functionWithState(this._state);
-
-      this.SetResult();
-    } catch (OperationCanceledException) {
-      this.SetCanceled();
-    } catch (Exception ex) {
-      this.SetException(ex);
-    }
+  internal override void InvokeWork() {
+    if (this._function != null)
+      this._result = this._function();
+    else if (this._functionWithState != null)
+      this._result = this._functionWithState(this._state);
   }
 
   internal void SetResult(TResult result) {
