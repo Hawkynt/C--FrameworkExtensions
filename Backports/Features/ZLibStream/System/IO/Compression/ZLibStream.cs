@@ -369,9 +369,10 @@ public sealed class ZLibStream : Stream {
 
 #else
 
+  // Before .NET Framework 4.5 no repetition reaches beyond the bytes of one Write, so single bytes would only make the data larger
   private Stream _CreateDeflater(Stream stream) => this._level == CompressionLevel.NoCompression
     ? new StoredBlockStream(stream)
-    : new DeflateStream(stream, CompressionMode.Compress, true);
+    : new BufferedStream(new DeflateStream(stream, CompressionMode.Compress, true), _BUFFER_SIZE);
 
 #endif
 

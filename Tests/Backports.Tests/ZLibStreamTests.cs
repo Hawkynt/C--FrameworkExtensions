@@ -152,6 +152,22 @@ public class ZLibStreamTests {
   }
 
   [Test]
+  [Category("EdgeCase")]
+  [TestCase(10)]
+  [TestCase(8191)]
+  [TestCase(8193)]
+  public void ZLibStream_WritesInPieces_StillCompresses(int size) {
+    var data = _Data(200000, false);
+    using var target = new MemoryStream();
+    using (var stream = new ZLibStream(target, CompressionMode.Compress, true))
+      for (var i = 0; i < data.Length; i += size)
+        stream.Write(data, i, Math.Min(size, data.Length - i));
+
+    Assert.That(target.Length, Is.LessThan(data.Length / 2));
+    Assert.That(_Decompress(target.ToArray()), Is.EqualTo(data));
+  }
+
+  [Test]
   [Category("HappyPath")]
   [TestCase(CompressionLevel.Optimal)]
   [TestCase(CompressionLevel.NoCompression)]
