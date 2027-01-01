@@ -791,6 +791,65 @@ public class LinqTests {
 
   #endregion
 
+  #region Element access of lists
+
+  // counts what is asked of a list; walking through it is not allowed
+  private sealed class IndexedOnlyList(params int[] items) : IList<int> {
+    public int Reads { get; private set; }
+
+    public int this[int index] {
+      get {
+        ++this.Reads;
+        return items[index];
+      }
+      set => throw new NotSupportedException();
+    }
+
+    public int Count => items.Length;
+    public bool IsReadOnly => true;
+    public int IndexOf(int item) => Array.IndexOf(items, item);
+    public bool Contains(int item) => this.IndexOf(item) >= 0;
+    public void CopyTo(int[] array, int arrayIndex) => items.CopyTo(array, arrayIndex);
+    public void Add(int item) => throw new NotSupportedException();
+    public void Insert(int index, int item) => throw new NotSupportedException();
+    public bool Remove(int item) => throw new NotSupportedException();
+    public void RemoveAt(int index) => throw new NotSupportedException();
+    public void Clear() => throw new NotSupportedException();
+    public IEnumerator<int> GetEnumerator() => throw new InvalidOperationException("The list was walked through.");
+    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void ElementAt_IndexFromTheEndOfALazySequence_ReturnsTheElement() {
+    var source = new[] { 1, 2, 3 }.Where(x => true);
+    Assert.That(source.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(source.ElementAt(^3), Is.EqualTo(1));
+    Assert.That(source.ElementAtOrDefault(^2), Is.EqualTo(2));
+    Assert.That(source.ElementAtOrDefault(^4), Is.Zero);
+    Assert.That(source.ElementAtOrDefault(^0), Is.Zero);
+    Assert.That(source.ElementAtOrDefault(^int.MaxValue), Is.Zero);
+    foreach (var index in new[] { ^0, ^4, ^int.MaxValue })
+      Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => source.ElementAt(index)).ParamName, Is.EqualTo("index"));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void ElementAt_IndexFromTheEndOfACollection_ReturnsTheElement() {
+    var list = new IndexedOnlyList(1, 2, 3);
+    Assert.That(list.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(list.ElementAtOrDefault(^3), Is.EqualTo(1));
+    Assert.That(list.ElementAtOrDefault(^4), Is.Zero);
+    Assert.Throws<ArgumentOutOfRangeException>(() => new List<int> { 1 }.ElementAt(^2));
+
+    var queue = new Queue<int>(new[] { 1, 2, 3 });
+    Assert.That(queue.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(queue.ElementAtOrDefault(^4), Is.Zero);
+    Assert.Throws<ArgumentOutOfRangeException>(() => queue.ElementAt(^4));
+  }
+
+  #endregion
+
   #region Called on Enumerable itself
 
   [Test]

@@ -19,6 +19,7 @@
 
 #if !SUPPORTS_LINQ_ELEMENTAT_INDEX
 
+using Guard;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
@@ -43,28 +44,13 @@ public static partial class EnumerablePolyfills {
       if (!index.IsFromEnd)
         return @this.ElementAt(index.Value);
 
-      if (@this is not IList<TSource> list)
-        return ElementAtFromEnd(@this, index.Value);
+      if (@this.TryGetNonEnumeratedCount(out var count))
+        return @this.ElementAt(count - index.Value);
 
-      var actualIndex = list.Count - index.Value;
-      ArgumentOutOfRangeException.ThrowIfNegative(actualIndex);
-      ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(actualIndex, list.Count);
+      if (!_TryGetElementFromEnd(@this, index.Value, out var result))
+        AlwaysThrow.ArgumentOutOfRangeException(nameof(index));
 
-      return list[actualIndex];
-
-      static TSource ElementAtFromEnd(IEnumerable<TSource> source, int offset) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(offset);
-
-        var queue = new Queue<TSource>(offset);
-        foreach (var item in source) {
-          if (queue.Count == offset)
-            queue.Dequeue();
-          queue.Enqueue(item);
-        }
-
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, queue.Count);
-        return queue.Dequeue();
-      }
+      return result;
     }
 
     /// <summary>
@@ -82,33 +68,34 @@ public static partial class EnumerablePolyfills {
       if (!index.IsFromEnd)
         return @this.ElementAtOrDefault(index.Value);
 
-      if (@this is IList<TSource> list) {
-        var actualIndex = list.Count - index.Value;
-        if (actualIndex < 0 || actualIndex >= list.Count)
-          return default;
-        return list[actualIndex];
-      }
+      if (@this.TryGetNonEnumeratedCount(out var count))
+        return @this.ElementAtOrDefault(count - index.Value);
 
-      return ElementAtOrDefaultFromEnd(@this, index.Value);
-
-      static TSource? ElementAtOrDefaultFromEnd(IEnumerable<TSource> source, int offset) {
-        if (offset <= 0)
-          return default;
-
-        var queue = new Queue<TSource>(offset);
-        foreach (var item in source) {
-          if (queue.Count == offset)
-            queue.Dequeue();
-          queue.Enqueue(item);
-        }
-
-        if (queue.Count < offset)
-          return default;
-
-        return queue.Dequeue();
-      }
+      return _TryGetElementFromEnd(@this, index.Value, out var result) ? result : default;
     }
 
+  }
+
+  // follows TryGetElementFromEnd of https://github.com/dotnet/runtime (MIT, .NET Foundation and Contributors)
+  private static bool _TryGetElementFromEnd<TSource>(IEnumerable<TSource> source, int offset, out TSource result) {
+    result = default!;
+    if (offset <= 0)
+      return false;
+
+    // grows with the sequence, as the offset may be far beyond its length
+    var queue = new Queue<TSource>();
+    foreach (var item in source) {
+      if (queue.Count == offset)
+        queue.Dequeue();
+
+      queue.Enqueue(item);
+    }
+
+    if (queue.Count != offset)
+      return false;
+
+    result = queue.Dequeue();
+    return true;
   }
 
 }
