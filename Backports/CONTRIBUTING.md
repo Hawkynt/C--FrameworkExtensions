@@ -51,10 +51,10 @@ Feature flags follow the naming pattern: `SUPPORTS_<FEATURE_NAME>`
 | `SUPPORTS_SPAN` | Native `Span<T>` support | .NET Core 2.1, .NET Standard 2.1 |
 | `SUPPORTS_MEMORY` | Native `Memory<T>` support | .NET Core 2.1, .NET Standard 2.1 |
 | `SUPPORTS_RANGE_AND_INDEX` | Native `Index` and `Range` | .NET Core 3.0, .NET Standard 2.1 |
-| `SUPPORTS_MATHF` | Native `MathF` class | .NET Core 2.0, .NET Standard 2.1 |
-| `SUPPORTS_VECTOR_128` | Native `Vector128<T>` | .NET Core 3.0 |
-| `SUPPORTS_VECTOR_256` | Native `Vector256<T>` | .NET Core 3.0 |
-| `SUPPORTS_VECTOR_512` | Native `Vector512<T>` | .NET 8.0 |
+| `SUPPORTS_MATHF_WAVE1` | Native `MathF` class | .NET Core 2.0, .NET Standard 2.1 |
+| `SUPPORTS_VECTOR128_WAVE1` | Native `Vector128<T>` | .NET Core 3.0 |
+| `SUPPORTS_VECTOR256_WAVE1` | Native `Vector256<T>` | .NET Core 3.0 |
+| `SUPPORTS_VECTOR512_WAVE1` | Native `Vector512<T>` | .NET 8.0 |
 
 ### Official Package Flags
 
@@ -70,12 +70,13 @@ When we reference official Microsoft NuGet packages, we use `OFFICIAL_` flags:
 
 Use feature flags to describe **runtime/API capability**, not "where the code lives". Two patterns:
 
-- **All-or-nothing features**: use a single flag like `SUPPORTS_MATHF`. Either the runtime provides the full type/API or it doesn't.
+- **All-or-nothing features**: use a single flag like `SUPPORTS_LOCK`. Either the runtime provides the full type/API or it doesn't.
 - **Layered features**: use **waves** (`SUPPORTS_<NAME>_WAVE1`, `SUPPORTS_<NAME>_WAVE2`, ...) for features that evolve across multiple .NET versions. See [Feature Waves](#feature-waves) below.
 - **Never combine support flags to describe partial APIs**. If it’s partial, it’s a wave. If it’s not partial, it’s a single flag.
 
 Key rules:
 
+- **Every flag is defined**: a `SUPPORTS_*` or `DEPRECATED_*` flag an `#if` asks for has to be in `VersionSpecificSymbols.Common.prop`. One that is defined nowhere keeps the polyfill beside the framework's own member, where a call may be ambiguous (CS0121). The build of all targets fails on it (BCC0007).
 - **Flags are monotonic**: newer runtimes define *all* relevant flags for a feature (WAVE1 + WAVE2 + ...), never just the latest one.
 - **Polyfill logic**:
   - Base type polyfill is guarded by `#if !SUPPORTS_<NAME>_WAVE1`.
@@ -300,7 +301,7 @@ In practice, feature flags are named after **logical capability blocks**. The un
 
 1. **Single flags (all-or-nothing)**
    A flag covers a *cluster* of related members that conceptually belong together and should either all exist or all be missing.
-   - Example: `SUPPORTS_MATHF` means "we have the full `MathF` class".
+   - Example: `SUPPORTS_LOCK` means "we have the full `Lock` class".
    - Example: `SUPPORTS_STRING_ISNULLORWHITESPACE` means "this particular API is present".
 
    Rule of thumb: if consumers would reasonably say "either I have this feature or I don't", it gets a single flag.
