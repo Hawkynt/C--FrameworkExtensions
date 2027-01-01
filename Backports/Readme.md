@@ -266,6 +266,10 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [PriorityQueue](https://learn.microsoft.com/dotnet/api/system.collections.generic.priorityqueue-2)&lt;TElement, TPriority&gt;
   - [ReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlydictionary-2)&lt;TKey, TValue&gt;
 
+- System.Collections.ObjectModel (.NET Framework 3.5 has these in `WindowsBase`: a project for it that names them references that assembly itself)
+  - [ObservableCollection](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1)&lt;T&gt;
+  - [ReadOnlyObservableCollection](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlyobservablecollection-1)&lt;T&gt;
+
 - System.Collections.Specialized (.NET Framework 3.5 has these in `WindowsBase`: a project for it that names them references that assembly itself)
   - [INotifyCollectionChanged](https://learn.microsoft.com/dotnet/api/system.collections.specialized.inotifycollectionchanged)
   - [NotifyCollectionChangedAction](https://learn.microsoft.com/dotnet/api/system.collections.specialized.notifycollectionchangedaction)
@@ -654,6 +658,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 
 - System.Collections.ObjectModel.ReadOnlyDictionary&lt;TKey,TValue&gt;
   - ReadOnlyDictionary&lt;TKey,TValue&gt; [Empty](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlydictionary-2.empty) (static property)
+
+- System.Collections.ObjectModel.ReadOnlyObservableCollection&lt;T&gt;
+  - ReadOnlyObservableCollection&lt;T&gt; [Empty](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlyobservablecollection-1.empty) (static property, from .NET Framework 4.0 on)
 
 - System.Convert
   - string [ToHexString](https://learn.microsoft.com/dotnet/api/system.convert.tohexstring)(byte[] inArray)
