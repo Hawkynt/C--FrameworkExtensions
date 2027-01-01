@@ -19,9 +19,6 @@
 
 #if !SUPPORTS_PATH_COMBINE_ARRAYS
 
-using System.Runtime.CompilerServices;
-using MethodImplOptions = Utilities.MethodImplOptions;
-
 namespace System.IO;
 
 public static partial class PathPolyfills {
@@ -41,9 +38,13 @@ public static partial class PathPolyfills {
     /// <exception cref="ArgumentNullException">
     /// <paramref name="path1"/>, <paramref name="path2"/>, or <paramref name="path3"/> is <see langword="null"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string Combine(string path1, string path2, string path3)
-      => Path.Combine(Path.Combine(path1, path2), path3);
+    public static string Combine(string path1, string path2, string path3) {
+      ArgumentNullException.ThrowIfNull(path1);
+      ArgumentNullException.ThrowIfNull(path2);
+      ArgumentNullException.ThrowIfNull(path3);
+
+      return Path.Combine(Path.Combine(path1, path2), path3);
+    }
 
     /// <summary>
     /// Combines four strings into a path.
@@ -60,9 +61,14 @@ public static partial class PathPolyfills {
     /// <exception cref="ArgumentNullException">
     /// <paramref name="path1"/>, <paramref name="path2"/>, <paramref name="path3"/>, or <paramref name="path4"/> is <see langword="null"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string Combine(string path1, string path2, string path3, string path4)
-      => Path.Combine(Path.Combine(path1, path2), Path.Combine(path3, path4));
+    public static string Combine(string path1, string path2, string path3, string path4) {
+      ArgumentNullException.ThrowIfNull(path1);
+      ArgumentNullException.ThrowIfNull(path2);
+      ArgumentNullException.ThrowIfNull(path3);
+      ArgumentNullException.ThrowIfNull(path4);
+
+      return Path.Combine(Path.Combine(path1, path2), Path.Combine(path3, path4));
+    }
 
     /// <summary>
     /// Combines an array of strings into a path.
@@ -77,6 +83,8 @@ public static partial class PathPolyfills {
     /// </exception>
     public static string Combine(params string[] paths) {
       ArgumentNullException.ThrowIfNull(paths);
+      foreach (var path in paths)
+        ArgumentNullException.ThrowIfNull(path, nameof(paths));
 
       if (paths.Length == 0)
         return string.Empty;

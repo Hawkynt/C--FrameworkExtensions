@@ -17,6 +17,10 @@
 
 #endregion
 
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the MIT license.
+// Path.GetRelativePath ported from https://github.com/dotnet/runtime (release/10.0), System.IO.Path
+
 using System.Runtime.CompilerServices;
 using MethodImplOptions = Utilities.MethodImplOptions;
 
@@ -40,8 +44,7 @@ public static partial class PathPolyfills {
     if (string.IsNullOrEmpty(path2))
       return path1;
 
-    var c = path1[^1];
-    return c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar || c == Path.VolumeSeparatorChar
+    return PathSyntax.IsSeparator(path1[^1]) || PathSyntax.IsSeparator(path2[0])
       ? path1 + path2
       : path1 + Path.DirectorySeparatorChar + path2;
   }
@@ -53,9 +56,8 @@ public static partial class PathPolyfills {
   /// <param name="path2">The second path to join.</param>
   /// <param name="path3">The third path to join.</param>
   /// <returns>The concatenated path.</returns>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static string Join(string path1, string path2, string path3)
-    => Join(Join(path1, path2), path3);
+    => PathSyntax.Join(path1, path2, path3);
 
   /// <summary>
   /// Concatenates four paths into a single path.
@@ -65,9 +67,8 @@ public static partial class PathPolyfills {
   /// <param name="path3">The third path to join.</param>
   /// <param name="path4">The fourth path to join.</param>
   /// <returns>The concatenated path.</returns>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static string Join(string path1, string path2, string path3, string path4)
-    => Join(Join(path1, path2), Join(path3, path4));
+    => PathSyntax.Join(path1, path2, path3, path4);
 
   /// <summary>
   /// Concatenates an array of paths into a single path.
@@ -76,14 +77,7 @@ public static partial class PathPolyfills {
   /// <returns>The concatenated path.</returns>
   public static string Join(params string[] paths) {
     ArgumentNullException.ThrowIfNull(paths);
-    if (paths.Length == 0)
-      return string.Empty;
-
-    var result = paths[0] ?? string.Empty;
-    for (var i = 1; i < paths.Length; ++i)
-      result = Join(result, paths[i]);
-
-    return result;
+    return PathSyntax.Join(paths);
   }
 
   /// <summary>
@@ -130,11 +124,12 @@ public static partial class PathPolyfills {
   /// <returns><see langword="true"/> if the path exists as a file or directory; otherwise, <see langword="false"/>.</returns>
   /// <remarks>
   /// This method returns <see langword="false"/> if <paramref name="path"/> is <see langword="null"/> or empty.
+  /// A path that ends in a directory separator names a directory, never a file.
   /// Unlike <see cref="File.Exists"/> and <see cref="Directory.Exists"/>, this method checks for both files and directories.
   /// </remarks>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static bool Exists(string? path)
-    => !string.IsNullOrEmpty(path) && (File.Exists(path) || Directory.Exists(path));
+    => !string.IsNullOrEmpty(path) && (Directory.Exists(path) || (!PathSyntax.IsSeparator(path![^1]) && File.Exists(path)));
 
 #endif
 
@@ -171,92 +166,53 @@ public static partial class PathPolyfills {
 #if !SUPPORTS_PATH_TRIMENDINGDIRECTORYSEPARATOR
 
   /// <summary>
-  /// Trims one trailing directory separator character from the specified path.
+  /// Trims one trailing directory separator character from the specified path, unless it belongs to the root.
   /// </summary>
   /// <param name="path">The path to trim.</param>
-  /// <returns>The path with any trailing directory separator removed.</returns>
+  /// <returns>The path without its last directory separator.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static string TrimEndingDirectorySeparator(string? path) {
-    if (string.IsNullOrEmpty(path))
-      return path ?? string.Empty;
-    return EndsInDirectorySeparator(path!) && !IsPathRoot(path!)
-      ? path![..^1]
+  public static string TrimEndingDirectorySeparator(string? path)
+    => !string.IsNullOrEmpty(path) && PathSyntax.IsSeparator(path![^1]) && PathSyntax.GetRootLength(path.AsSpan()) != path.Length
+      ? path[..^1]
       : path!;
-  }
 
   /// <summary>
-  /// Trims one trailing directory separator character from the specified path.
+  /// Trims one trailing directory separator character from the specified path, unless it belongs to the root.
   /// </summary>
   /// <param name="path">The path to trim.</param>
-  /// <returns>The path with any trailing directory separator removed.</returns>
+  /// <returns>The path without its last directory separator.</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static ReadOnlySpan<char> TrimEndingDirectorySeparator(ReadOnlySpan<char> path) {
-    if (path.IsEmpty)
-      return path;
-    return EndsInDirectorySeparator(path) && !IsPathRoot(path)
+  public static ReadOnlySpan<char> TrimEndingDirectorySeparator(ReadOnlySpan<char> path)
+    => !path.IsEmpty && PathSyntax.IsSeparator(path[^1]) && PathSyntax.GetRootLength(path) != path.Length
       ? path[..^1]
       : path;
-  }
-
-  private static bool IsPathRoot(string path) {
-    // Root paths like "C:\" or "/" should not have their separator trimmed
-    if (path.Length <= 1)
-      return true;
-    // Windows drive root like "C:\" or "C:/"
-    if (path.Length == 3 && path[1] == Path.VolumeSeparatorChar)
-      return true;
-    // UNC root like "\\" or "//"
-    if (path.Length == 2 && (path[0] == Path.DirectorySeparatorChar || path[0] == Path.AltDirectorySeparatorChar))
-      return path[1] == path[0];
-    return false;
-  }
-
-  private static bool IsPathRoot(ReadOnlySpan<char> path) => path.Length switch {
-    <= 1 => true,
-    3 when path[1] == Path.VolumeSeparatorChar => true,
-    2 when (path[0] == Path.DirectorySeparatorChar || path[0] == Path.AltDirectorySeparatorChar) => path[1] == path[0],
-    _ => false
-  };
 
 #endif
 
 #if !SUPPORTS_PATH_ISPATHFULLYQUALIFIED
 
   /// <summary>
-  /// Returns a value that indicates whether a file path is fully qualified.
+  /// Returns a value that indicates whether a file path is fixed to a specific drive or UNC path.
   /// </summary>
   /// <param name="path">A file path.</param>
-  /// <returns><see langword="true"/> if the path is fully qualified; otherwise, <see langword="false"/>.</returns>
+  /// <returns><see langword="true"/> if the path is fixed to a specific drive or UNC path; <see langword="false"/> if it is relative to the current drive or working directory.</returns>
+  /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
   /// <remarks>
-  /// This method handles paths that use either forward slash or backslash as separator.
-  /// A path is fully qualified if it starts with a drive letter and colon on Windows,
-  /// or with a directory separator on any platform.
+  /// On Windows "C:\a" and "\\server\share" are fully qualified, "\a" and "C:a" are not. Elsewhere every path that starts
+  /// with a slash is.
   /// </remarks>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static bool IsPathFullyQualified(string? path) => !string.IsNullOrEmpty(path) && IsPathFullyQualified(path!.AsSpan());
+  public static bool IsPathFullyQualified(string path) {
+    ArgumentNullException.ThrowIfNull(path);
+
+    return PathSyntax.IsFullyQualified(path.AsSpan());
+  }
 
   /// <summary>
-  /// Returns a value that indicates whether a file path is fully qualified.
+  /// Returns a value that indicates whether a file path is fixed to a specific drive or UNC path.
   /// </summary>
   /// <param name="path">A file path.</param>
-  /// <returns><see langword="true"/> if the path is fully qualified; otherwise, <see langword="false"/>.</returns>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static bool IsPathFullyQualified(ReadOnlySpan<char> path) {
-    if (path.IsEmpty)
-      return false;
-
-    // Unix-style rooted path
-    if (path[0] == Path.DirectorySeparatorChar || path[0] == Path.AltDirectorySeparatorChar)
-      // UNC paths (\\server\share or //server/share) are always fully qualified
-      // Single slash is also fully qualified on Unix
-      return path.Length == 1 || path[1] != path[0] || true;
-
-    // Windows drive letter path (e.g., C:\ or C:/)
-    if (path.Length >= 3 && path[1] == Path.VolumeSeparatorChar && (path[2] == Path.DirectorySeparatorChar || path[2] == Path.AltDirectorySeparatorChar))
-      return true;
-
-    return false;
-  }
+  /// <returns><see langword="true"/> if the path is fixed to a specific drive or UNC path; <see langword="false"/> if it is relative to the current drive or working directory.</returns>
+  public static bool IsPathFullyQualified(ReadOnlySpan<char> path) => PathSyntax.IsFullyQualified(path);
 
 #endif
 
@@ -269,44 +225,48 @@ public static partial class PathPolyfills {
   /// <param name="path">The destination path.</param>
   /// <returns>The relative path, or <paramref name="path"/> if the paths don't share the same root.</returns>
   /// <exception cref="ArgumentNullException"><paramref name="relativeTo"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
-  /// <exception cref="ArgumentException"><paramref name="relativeTo"/> or <paramref name="path"/> is empty.</exception>
+  /// <exception cref="ArgumentException"><paramref name="relativeTo"/> or <paramref name="path"/> is effectively empty.</exception>
+  /// <remarks>Names are compared as the platform does: without case on Windows and macOS, with case elsewhere.</remarks>
   public static string GetRelativePath(string relativeTo, string path) {
-    ArgumentException.ThrowIfNullOrEmpty(relativeTo);
-    ArgumentException.ThrowIfNullOrEmpty(path);
+    ArgumentNullException.ThrowIfNull(relativeTo);
+    ArgumentNullException.ThrowIfNull(path);
+    if (PathSyntax.IsEffectivelyEmpty(relativeTo))
+      throw new ArgumentException("The path is empty.", nameof(relativeTo));
+    if (PathSyntax.IsEffectivelyEmpty(path))
+      throw new ArgumentException("The path is empty.", nameof(path));
 
     relativeTo = Path.GetFullPath(relativeTo);
     path = Path.GetFullPath(path);
+    if (!PathSyntax.AreRootsEqual(relativeTo, path))
+      return path;
 
-    var separators = new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
-    var relativeToParts = relativeTo.Split(separators, StringSplitOptions.RemoveEmptyEntries);
-    var pathParts = path.Split(separators, StringSplitOptions.RemoveEmptyEntries);
-
-    var commonLength = 0;
-    var minLength = Math.Min(relativeToParts.Length, pathParts.Length);
-
-    for (var i = 0; i < minLength; ++i) {
-      if (!string.Equals(relativeToParts[i], pathParts[i], StringComparison.OrdinalIgnoreCase))
-        break;
-      ++commonLength;
-    }
-
+    var commonLength = PathSyntax.GetCommonLength(relativeTo, path);
     if (commonLength == 0)
       return path;
 
-    var sb = new System.Text.StringBuilder();
-    for (var i = commonLength; i < relativeToParts.Length; ++i) {
-      if (sb.Length > 0)
-        sb.Append(Path.DirectorySeparatorChar);
-      sb.Append("..");
-    }
+    // a trailing separator does not matter for the comparison, but the one of the destination is kept
+    var relativeToLength = PathSyntax.IsSeparator(relativeTo[^1]) ? relativeTo.Length - 1 : relativeTo.Length;
+    var pathLength = PathSyntax.IsSeparator(path[^1]) ? path.Length - 1 : path.Length;
+    if (relativeToLength == pathLength && commonLength >= relativeToLength)
+      return ".";
 
-    for (var i = commonLength; i < pathParts.Length; ++i) {
-      if (sb.Length > 0)
-        sb.Append(Path.DirectorySeparatorChar);
-      sb.Append(pathParts[i]);
-    }
+    System.Text.StringBuilder result = new(Math.Max(relativeTo.Length, path.Length));
+    if (commonLength < relativeToLength) {
+      result.Append("..");
+      for (var i = commonLength + 1; i < relativeToLength; ++i)
+        if (PathSyntax.IsSeparator(relativeTo[i]))
+          result.Append(Path.DirectorySeparatorChar).Append("..");
 
-    return sb.Length == 0 ? "." : sb.ToString();
+    } else if (PathSyntax.IsSeparator(path[commonLength]))
+      ++commonLength;
+
+    if (commonLength >= path.Length)
+      return result.ToString();
+
+    if (result.Length > 0)
+      result.Append(Path.DirectorySeparatorChar);
+
+    return result.Append(path, commonLength, path.Length - commonLength).ToString();
   }
 
 #endif

@@ -115,10 +115,7 @@ Provides extension methods for `BinaryReader` ReadExactly methods.
 
 #### `PathPolyfills`
 
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `IsPathFullyQualified` | `static bool IsPathFullyQualified(ReadOnlySpan<char> path)` | Returns a value that indicates whether a file path is fully qualified. |
-| `IsPathFullyQualified` | `static bool IsPathFullyQualified(string path)` | Returns a value that indicates whether a file path is fully qualified. |
+_No public or protected members._
 
 ### Namespace `System.Linq`
 
