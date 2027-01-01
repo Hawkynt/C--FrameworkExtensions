@@ -18,6 +18,7 @@
 #endregion
 
 using System;
+using System.Globalization;
 using NUnit.Framework;
 
 namespace Backports.Tests;
@@ -413,6 +414,82 @@ public class StringTests {
   public void Replace_WithEmptyOldValue_ThrowsArgumentException() {
     var source = "Hello World";
     Assert.Throws<ArgumentException>(() => source.Replace("", "bar", StringComparison.Ordinal));
+  }
+
+  // The text found may be longer or shorter than the text searched for: a soft hyphen has no weight, and a letter with a
+  // mark of its own equals the composed letter.
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase("1a\u00ADb2", "ab", "<1x2>")]
+  [TestCase("1ab2", "a\u00ADb", "<1x2>")]
+  [TestCase("1a\u03082", "\u00E4", "<1x2>")]
+  [TestCase("1\u00E42", "a\u0308", "<1x2>")]
+  [TestCase("1\u00E4", "a\u0308", "<1x>")]
+  [TestCase("\u00E4\u00E4", "a\u0308", "<xx>")]
+  [TestCase("a\u00ADba\u00ADb", "ab", "<xx>")]
+  public void Replace_WithCulture_ReplacesTheWholeMatch(string source, string oldValue, string expected) {
+    if ((source + oldValue).IndexOf('\u00AD') >= 0)
+      _AssumeSoftHyphenHasNoWeight();
+
+    source = "<" + source + ">";
+    Assert.That(source.Replace(oldValue, "x", StringComparison.InvariantCulture), Is.EqualTo(expected));
+    Assert.That(source.Replace(oldValue.ToUpperInvariant(), "x", StringComparison.InvariantCultureIgnoreCase), Is.EqualTo(expected));
+    Assert.That(source.Replace(oldValue, "x", false, CultureInfo.InvariantCulture), Is.EqualTo(expected));
+    Assert.That(source.Replace(oldValue.ToUpperInvariant(), "x", true, CultureInfo.InvariantCulture), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase("abc")]
+  [TestCase("a\u00ADbc")]
+  [TestCase("")]
+  public void Replace_WithCulture_OldValueWithoutWeight_ReturnsSameInstance(string source) {
+    _AssumeSoftHyphenHasNoWeight();
+    Assert.That(source.Replace("\u00AD", "x", StringComparison.InvariantCulture), Is.SameAs(source));
+  }
+
+  // true on Windows and with ICU, but not for the collation of Mono
+  private static void _AssumeSoftHyphenHasNoWeight()
+    => Assume.That(string.Compare("\u00AD", string.Empty, StringComparison.InvariantCulture), Is.Zero);
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Replace_WithOrdinalIgnoreCase_TakesSoftHyphenLiterally()
+    => Assert.That("a\u00ADb\u00AD".Replace("\u00AD", "-", StringComparison.OrdinalIgnoreCase), Is.EqualTo("a-b-"));
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(StringComparison.CurrentCulture)]
+  [TestCase(StringComparison.CurrentCultureIgnoreCase)]
+  [TestCase(StringComparison.InvariantCulture)]
+  [TestCase(StringComparison.InvariantCultureIgnoreCase)]
+  [TestCase(StringComparison.OrdinalIgnoreCase)]
+  public void Replace_WithComparison_NoMatch_ReturnsSameInstance(StringComparison comparison) {
+    var source = "Hello World";
+    Assert.That(source.Replace("foo", "bar", comparison), Is.SameAs(source));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Replace_WithCultureInfo_UsesItsCasing() {
+    var turkish = CultureInfo.GetCultureInfo("tr-TR");
+    Assert.That("TITLE".Replace("i", "-", true, CultureInfo.InvariantCulture), Is.EqualTo("T-TLE"));
+    Assert.That("TITLE".Replace("i", "-", true, turkish), Is.EqualTo("TITLE"));
+    Assert.That("TITLE title".Replace("title", null, false, null), Is.EqualTo("TITLE "));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void Replace_WithUnknownComparison_ThrowsArgumentException() {
+    Assert.That(() => "a".Replace("a", "b", (StringComparison)6), Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("comparisonType"));
+    Assert.That(() => "a".Replace(null!, "b", (StringComparison)(-1)), Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("comparisonType"));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void Replace_WithCultureInfo_InvalidOldValue_Throws() {
+    Assert.That(() => "a".Replace(null!, "b", false, null), Throws.TypeOf<ArgumentNullException>().With.Property("ParamName").EqualTo("oldValue"));
+    Assert.That(() => "a".Replace("", "b", true, null), Throws.TypeOf<ArgumentException>().With.Property("ParamName").EqualTo("oldValue"));
   }
 
   #endregion
