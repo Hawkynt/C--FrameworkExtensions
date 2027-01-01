@@ -1420,6 +1420,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - string [TrimStart](https://learn.microsoft.com/dotnet/api/system.string.trimstart#system-string-trimstart%28system-char%29)(this string @this, char trimChar)
   - string [TrimEnd](https://learn.microsoft.com/dotnet/api/system.string.trimend#system-string-trimend%28system-char%29)(this string @this, char trimChar)
   - string [Replace](https://learn.microsoft.com/dotnet/api/system.string.replace#system-string-replace%28system-string-system-string-system-stringcomparison%29)(this string @this, string oldValue, string? newValue, StringComparison comparisonType)
+  - string [Replace](https://learn.microsoft.com/dotnet/api/system.string.replace#system-string-replace%28system-string-system-string-system-boolean-system-globalization-cultureinfo%29)(this string @this, string oldValue, string? newValue, bool ignoreCase, CultureInfo? culture)
   - string [ReplaceLineEndings](https://learn.microsoft.com/dotnet/api/system.string.replacelineendings#system-string-replacelineendings)(this string @this)
   - string [ReplaceLineEndings](https://learn.microsoft.com/dotnet/api/system.string.replacelineendings#system-string-replacelineendings%28system-string%29)(this string @this, string replacementText)
   - LineSplitEnumerator [EnumerateLines](https://learn.microsoft.com/dotnet/api/system.string.enumeratelines)(this string @this)

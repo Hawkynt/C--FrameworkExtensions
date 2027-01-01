@@ -598,4 +598,77 @@ public class MathTests {
 
   #endregion
 
+  #region Math.Cbrt
+
+  /// <summary>The steps between neighbouring numbers a result may be off; only the C library behind .NET needs any.</summary>
+#if NETFRAMEWORK || NETSTANDARD2_0
+  private const int _CBRT_TOLERANCE = 0;
+#else
+  private const int _CBRT_TOLERANCE = 4;
+#endif
+
+  [Test]
+  [Category("HappyPath")]
+  public void Cbrt_Double_Cubes_ReturnTheirRoot() {
+    for (var i = 1; i <= 208063; i += i < 2000 ? 1 : 97) {
+      var root = (double)i;
+      var result = Math.Cbrt(root * root * root);
+      if (Math.Abs(BitConverter.DoubleToInt64Bits(result) - BitConverter.DoubleToInt64Bits(root)) > _CBRT_TOLERANCE || Math.Cbrt(-root * root * root) != -result)
+        Assert.Fail($"The cube root of {i}^3 is {result:R}");
+    }
+  }
+
+  // the nearest double to the cube root, calculated with exact integers
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(0x4050000000000000L, 0x4010000000000000L)] // 64
+  [TestCase(0x0000000000000001L, 0x2990000000000000L)] // the smallest number
+  [TestCase(0x000FFFFFFFFFFFFFL, 0x2AA428A2F98D728AL)] // the largest subnormal
+  [TestCase(0x0010000000000000L, 0x2AA428A2F98D728BL)] // the smallest normal
+  [TestCase(0x7FEFFFFFFFFFFFFFL, 0x554428A2F98D728BL)] // the largest number
+  [TestCase(0x4000000000000000L, 0x3FF428A2F98D728BL)] // 2
+  [TestCase(0x3FB999999999999AL, 0x3FDDB4C7760BCFF3L)] // 0.1
+  [TestCase(0x401FFFFFFFFFFFFFL, 0x4000000000000000L)] // 8, one step down
+  [TestCase(0x401FFFFFFFFFFFFEL, 0x3FFFFFFFFFFFFFFFL)] // 8, two steps down
+  [TestCase(0x3FEFFFFFFFFFFFFFL, 0x3FF0000000000000L)] // 1, one step down
+  [TestCase(0x3FEFFFFFFFFFFFFEL, 0x3FEFFFFFFFFFFFFFL)] // 1, two steps down
+  [TestCase(0x3FF0000000000001L, 0x3FF0000000000000L)] // 1, one step up
+  [TestCase(0x7E37E43C8800759CL, 0x54B249AD2594C37DL)] // 1e300
+  [TestCase(0x01A56E1FC2F8F359L, 0x2B2BFF2EE48E0530L)] // 1e-300
+  public void Cbrt_Double_IsRoundedToNearest(long bits, long expected) {
+    var x = BitConverter.Int64BitsToDouble(bits);
+    Assert.That(Math.Abs(BitConverter.DoubleToInt64Bits(Math.Cbrt(x)) - expected), Is.LessThanOrEqualTo(_CBRT_TOLERANCE), $"{x:R}");
+    Assert.That(Math.Cbrt(-x), Is.EqualTo(-Math.Cbrt(x)));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(0.0)]
+  [TestCase(-0.0)]
+  [TestCase(double.PositiveInfinity)]
+  [TestCase(double.NegativeInfinity)]
+  public void Cbrt_SpecialValues_AreReturned(double x) {
+    Assert.That(BitConverter.DoubleToInt64Bits(Math.Cbrt(x)), Is.EqualTo(BitConverter.DoubleToInt64Bits(x)));
+    Assert.That(BitConverter.DoubleToInt64Bits(MathF.Cbrt((float)x)), Is.EqualTo(BitConverter.DoubleToInt64Bits((float)x)));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Cbrt_NaN_ReturnsNaN() {
+    Assert.That(double.IsNaN(Math.Cbrt(double.NaN)), Is.True);
+    Assert.That(float.IsNaN(MathF.Cbrt(float.NaN)), Is.True);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Cbrt_Single_Cubes_ReturnTheirRoot() {
+    for (var root = 1f; root <= 256f; ++root) {
+      var result = MathF.Cbrt(root * root * root);
+      if (Math.Abs(result - root) > _CBRT_TOLERANCE * root / (1 << 23) || MathF.Cbrt(-root * root * root) != -result)
+        Assert.Fail($"The cube root of {root}^3 is {result:R}");
+    }
+  }
+
+  #endregion
+
 }
