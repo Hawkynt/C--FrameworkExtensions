@@ -48,8 +48,6 @@ public static partial class MathPolyfills {
 }
 
 // MathF.Cbrt polyfill
-#if !SUPPORTS_MATHF
-
 public static partial class MathFPolyfills {
   extension(MathF) {
 
@@ -71,31 +69,5 @@ public static partial class MathFPolyfills {
 
   }
 }
-
-#else
-
-public static partial class MathFPolyfills {
-  extension(MathF) {
-
-  /// <summary>
-  /// Returns the cube root of a specified number.
-  /// </summary>
-  /// <param name="x">The number whose cube root is to be found.</param>
-  /// <returns>The cube root of <paramref name="x"/>.</returns>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static float Cbrt(float x)
-    => x switch {
-      0 => x, // Preserve signed zero
-      float.PositiveInfinity => float.PositiveInfinity,
-      float.NegativeInfinity => float.NegativeInfinity,
-      _ when float.IsNaN(x) => x,
-      >= 0 => MathF.Pow(x, 1.0f / 3.0f),
-      _ => -MathF.Pow(-x, 1.0f / 3.0f)
-    };
-
-  }
-}
-
-#endif
 
 #endif

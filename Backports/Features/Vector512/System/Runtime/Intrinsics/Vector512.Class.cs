@@ -1439,8 +1439,6 @@ public static partial class Vector512AdvancedPolyfills {
 }
 
 
-#if !SUPPORTS_VECTOR512STATIC_WAVE5
-
 namespace System.Runtime.Intrinsics {
 
 public static partial class Vector512AdvancedPolyfills {
@@ -1943,5 +1941,4 @@ public static partial class Vector512AdvancedPolyfills {
 }
 
 }
-#endif
 #endif
