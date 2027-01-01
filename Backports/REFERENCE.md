@@ -9,29 +9,13 @@
 
 ### Namespace `System`
 
-[`ArrayPolyfills`](#arraypolyfills) · [`BitConverterPolyfills`](#bitconverterpolyfills) · [`ConvertPolyfills`](#convertpolyfills) · [`DateTimePolyfills`](#datetimepolyfills) · [`DoublePolyfills`](#doublepolyfills) · [`HalfPolyfills`](#halfpolyfills) · [`SinglePolyfills`](#singlepolyfills) · [`StringPolyfills`](#stringpolyfills)
-
-#### `ArrayPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Clear` | `static void Clear(Array array)` | Clears the contents of an array. |
-| `FindLastIndex` | `static int FindLastIndex<T>(T[] array, Predicate<T> match)` | Searches for an element that matches the conditions defined by the specified predicate, and returns the zero-based index of the last occurrence within the entire `Array`. |
-| `FindLast` | `static T FindLast<T>(T[] array, Predicate<T> match)` | Searches for an element that matches the conditions defined by the specified predicate, and returns the last occurrence within the entire `Array`. |
+[`BitConverterPolyfills`](#bitconverterpolyfills) · [`DateTimePolyfills`](#datetimepolyfills) · [`DoublePolyfills`](#doublepolyfills) · [`SinglePolyfills`](#singlepolyfills)
 
 #### `BitConverterPolyfills`
 
 Polyfills for BitConverter methods missing in older frameworks.
 
 _No public or protected members._
-
-#### `ConvertPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `ToHexStringLower` | `static string ToHexStringLower(ReadOnlySpan<byte> bytes)` | Converts a span of 8-bit unsigned integers to its equivalent string representation that is encoded with lowercase hexadecimal characters. |
-| `ToHexStringLower` | `static string ToHexStringLower(byte[] inArray)` | Converts an array of 8-bit unsigned integers to its equivalent string representation that is encoded with lowercase hexadecimal characters. |
-| `ToHexStringLower` | `static string ToHexStringLower(byte[] inArray, int offset, int length)` | Converts a subset of an array of 8-bit unsigned integers to its equivalent string representation that is encoded with lowercase hexadecimal characters. |
 
 #### `DateTimePolyfills`
 
@@ -41,21 +25,9 @@ _No public or protected members._
 
 _No public or protected members._
 
-#### `HalfPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Clamp` | `static Half Clamp(Half value, Half min, Half max)` | Returns value clamped to the inclusive range of min and max. |
-
 #### `SinglePolyfills`
 
 _No public or protected members._
-
-#### `StringPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Replace` | `static string Replace(this string @this, string oldValue, string newValue, StringComparison comparisonType)` | Returns a new string in which all occurrences of a specified string in the current instance are replaced with another specified string, using the provided comparison type. |
 
 ### Namespace `System.Collections.Generic`
 
@@ -117,17 +89,6 @@ Provides extension methods for `BinaryReader` ReadExactly methods.
 
 _No public or protected members._
 
-### Namespace `System.Linq`
-
-[`EnumerablePolyfills`](#enumerablepolyfills)
-
-#### `EnumerablePolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond, TThird>> Zip<TFirst, TSecond, TThird>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second, IEnumerable<TThird> third)` | Produces a sequence of tuples with elements from the three specified sequences. |
-| `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond>> Zip<TFirst, TSecond>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second)` | Produces a sequence of tuples with elements from the two specified sequences. |
-
 ### Namespace `System.Numerics`
 
 [`Matrix3x2Polyfills`](#matrix3x2polyfills) · [`Matrix4x4Polyfills`](#matrix4x4polyfills)
@@ -152,26 +113,6 @@ Polyfills for Matrix4x4 factory methods and row accessors added in .NET 10.
 | `WithX` | `static Matrix4x4 WithX(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the first row replaced. |
 | `WithY` | `static Matrix4x4 WithY(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the second row replaced. |
 | `WithZ` | `static Matrix4x4 WithZ(this Matrix4x4 @this, Vector4 value)` | Creates a new Matrix4x4 with the third row replaced. |
-
-### Namespace `System.Text`
-
-[`ChunkEnumerator`](#chunkenumerator) · [`StringBuilderPolyfills`](#stringbuilderpolyfills)
-
-#### `ChunkEnumerator`
-
-Supports iteration over the chunks of a `StringBuilder`.
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `Current` | `ReadOnlyMemory<char> Current { get; }` | Gets the current chunk. |
-| `GetEnumerator` | `ChunkEnumerator GetEnumerator()` | Gets the enumerator. |
-| `MoveNext` | `bool MoveNext()` | Advances the enumerator to the next chunk. |
-
-#### `StringBuilderPolyfills`
-
-| Member | Signature | Summary |
-| --- | --- | --- |
-| `GetChunks` | `static ChunkEnumerator GetChunks(this StringBuilder @this)` | Returns an object that can be used to iterate through the chunks of characters represented in a `ReadOnlyMemory` created from this `StringBuilder` object. |
 
 ### Namespace `System.Web`
 

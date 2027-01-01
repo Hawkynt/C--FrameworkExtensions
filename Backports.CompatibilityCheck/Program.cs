@@ -22,6 +22,8 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using NuGet.Frameworks;
 
 // Checks that every asset of a multi-targeted assembly is a binary superset of each older asset NuGet
@@ -29,6 +31,7 @@ using NuGet.Frameworks;
 //
 // usage: Backports.CompatibilityCheck <output dir with one folder per framework> <assembly file name> <exceptions file> <framework;framework;...> [<intermediate dir> [<legacy file>]]
 //        Backports.CompatibilityCheck strip <assembly> <legacy file> <reference surface to write>
+//        Backports.CompatibilityCheck switches <source dir> <definition file> [<definition file> ...]
 // The intermediate dir holds one folder per framework with BackportsReferences.txt, the asset's compile
 // references; without it forwarded types are taken on trust. Beside each asset, ref/<framework>/ may hold
 // its reference surface, what a library compiles against.
@@ -48,6 +51,11 @@ using NuGet.Frameworks;
 // it) and when a reference surface still has such a member.
 // Compiler-generated types (C# 14 extension block metadata) are not bound to by calls and are skipped.
 // Entries listed in the exceptions file (one per line, '#' starts a comment) are accepted.
+//
+// "switches" mode checks the sources instead: every SUPPORTS_* and DEPRECATED_* switch an #if or #elif
+// asks for has to be defined by a DefineConstants of a definition file. One that is defined nowhere
+// compiles the polyfill beside the framework's own member, where a call may be ambiguous. An OFFICIAL_*
+// switch may be undefined: Backports does without that package.
 
 // Marks a legacy entry that is a twin (see Backports.SourceGenerators/BinaryCompatibilityGenerator.Twins.cs).
 const string TwinTag = "\ttwin";
@@ -55,9 +63,13 @@ const string TwinTag = "\ttwin";
 if (args.Length == 4 && args[0] == "strip")
   return Strip(args[1], args[2], args[3]);
 
+if (args.Length >= 3 && args[0] == "switches")
+  return CheckSwitches(args[1], args[2..]);
+
 if (args.Length is not (4 or 5 or 6)) {
   Console.Error.WriteLine("usage: Backports.CompatibilityCheck <output dir> <assembly file> <exceptions file> <frameworks> [<intermediate dir> [<legacy file>]]");
   Console.Error.WriteLine("       Backports.CompatibilityCheck strip <assembly> <legacy file> <reference surface to write>");
+  Console.Error.WriteLine("       Backports.CompatibilityCheck switches <source dir> <definition file> [<definition file> ...]");
   return 2;
 }
 
@@ -183,6 +195,46 @@ static HashSet<string> ReadList(string file)
   => File.Exists(file)
     ? File.ReadAllLines(file).Select(static l => (l.IndexOf('#') is var i and >= 0 ? l[..i] : l).Trim()).Where(static l => l.Length > 0).ToHashSet(StringComparer.Ordinal)
     : [];
+
+// The switches the sources ask for have to be defined somewhere.
+static int CheckSwitches(string sourceDir, string[] definitionFiles) {
+  var name = new Regex(@"\b(?:SUPPORTS|DEPRECATED)_\w+", RegexOptions.CultureInvariant);
+  var condition = new Regex(@"^\s*#\s*(?:el)?if\b(?<expression>.*?)(?://.*)?$", RegexOptions.CultureInvariant);
+  var defined = definitionFiles
+    .SelectMany(static f => XDocument.Load(f).Descendants().Where(static e => e.Name.LocalName == "DefineConstants"))
+    .SelectMany(e => name.Matches(e.Value))
+    .Select(static m => m.Value)
+    .ToHashSet(StringComparer.Ordinal);
+
+  var (asked, failures) = (new HashSet<string>(StringComparer.Ordinal), 0);
+  foreach (var file in Sources(new DirectoryInfo(sourceDir)).OrderBy(static f => f.FullName, StringComparer.Ordinal)) {
+    var lineNumber = 0;
+    foreach (var line in File.ReadLines(file.FullName)) {
+      ++lineNumber;
+      foreach (Match match in name.Matches(condition.Match(line).Groups["expression"].Value)) {
+        asked.Add(match.Value);
+        if (defined.Contains(match.Value))
+          continue;
+
+        Console.WriteLine($"{file.FullName}({lineNumber}): error BCC0007: {match.Value} is defined nowhere; define it in {Path.GetFileName(definitionFiles[0])} for the frameworks that have the feature");
+        ++failures;
+      }
+    }
+  }
+
+  // No switch at all means the wrong directory, not clean sources.
+  if (asked.Count == 0) {
+    Console.Error.WriteLine($"error BCC0008: no switch is asked for below {sourceDir}");
+    return 1;
+  }
+
+  Console.WriteLine($"{asked.Count} switches checked, {failures} use(s) of undefined ones.");
+  return failures == 0 ? 0 : 1;
+
+  static IEnumerable<FileInfo> Sources(DirectoryInfo directory)
+    => directory.EnumerateFiles().Where(static f => f.Extension is ".cs" or ".tt" or ".ttinclude")
+      .Concat(directory.EnumerateDirectories().Where(static d => d.Name is not ("bin" or "obj")).SelectMany(Sources));
+}
 
 // The reference surface: the assembly without the members of the legacy file.
 static int Strip(string assembly, string legacyFile, string output) {

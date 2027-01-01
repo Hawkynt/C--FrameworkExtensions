@@ -340,6 +340,45 @@ public class LinqExtendedTests {
     Assert.That(result, Is.Empty);
   }
 
+  [Test]
+  [Category("HappyPath")]
+  public void Zip_TwoSequences_ReturnsNamedTuplesUpToTheShorter() {
+    var result = new[] { 1, 2, 3 }.Zip(new[] { "a", "b" }).ToArray();
+    Assert.That(result, Is.EqualTo(new[] { (1, "a"), (2, "b") }));
+    Assert.That(result[1].First, Is.EqualTo(2));
+    Assert.That(result[1].Second, Is.EqualTo("b"));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Zip_ThreeSequences_ReturnsNamedTuplesUpToTheShortest() {
+    var result = new[] { 1, 2, 3 }.Zip(new[] { "a", "b", "c" }, new[] { 'x', 'y' }).ToArray();
+    Assert.That(result, Is.EqualTo(new[] { (1, "a", 'x'), (2, "b", 'y') }));
+    Assert.That(result[1].First, Is.EqualTo(2));
+    Assert.That(result[1].Second, Is.EqualTo("b"));
+    Assert.That(result[1].Third, Is.EqualTo('y'));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Zip_Tuples_WithAnEmptySequence_ReturnsEmpty() {
+    Assert.That(new int[0].Zip(new[] { "a" }).ToArray(), Is.Empty);
+    Assert.That(new[] { 1 }.Zip(new string[0]).ToArray(), Is.Empty);
+    Assert.That(new[] { 1 }.Zip(new[] { "a" }, new char[0]).ToArray(), Is.Empty);
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void Zip_Tuples_WithNull_ThrowsAtOnceNamingTheSequence() {
+    IEnumerable<int> none = null!;
+    var some = new[] { 1 };
+    Assert.That(Assert.Throws<ArgumentNullException>(() => none.Zip(some))!.ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => some.Zip(none))!.ParamName, Is.EqualTo("second"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => none.Zip(some, some))!.ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => some.Zip(none, some))!.ParamName, Is.EqualTo("second"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => some.Zip(some, none))!.ParamName, Is.EqualTo("third"));
+  }
+
   #endregion
 
 

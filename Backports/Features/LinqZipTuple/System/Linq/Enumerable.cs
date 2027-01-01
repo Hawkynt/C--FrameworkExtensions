@@ -18,7 +18,7 @@
 #endregion
 
 // Enumerable.Zip tuple overloads added in .NET Core 3.0 / .NET 6.0
-#if !SUPPORTS_LINQ_ZIP_TUPLE
+#if !SUPPORTS_LINQ_ZIP_TUPLE_WAVE2
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -30,6 +30,8 @@ public static partial class EnumerablePolyfills {
 
   extension<TFirst>(IEnumerable<TFirst> @this) {
 
+#if !SUPPORTS_LINQ_ZIP_TUPLE_WAVE1
+
     /// <summary>
     /// Produces a sequence of tuples with elements from the two specified sequences.
     /// </summary>
@@ -39,7 +41,7 @@ public static partial class EnumerablePolyfills {
     /// <exception cref="ArgumentNullException"><paramref name="second"/> is <see langword="null"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IEnumerable<(TFirst First, TSecond Second)> Zip<TSecond>(IEnumerable<TSecond> second) {
-      ArgumentNullException.ThrowIfNull(@this);
+      ArgumentNullException.ThrowIfNull(@this, "first");
       ArgumentNullException.ThrowIfNull(second);
 
       return Invoke(@this, second);
@@ -52,6 +54,8 @@ public static partial class EnumerablePolyfills {
       }
     }
 
+#endif
+
     /// <summary>
     /// Produces a sequence of tuples with elements from the three specified sequences.
     /// </summary>
@@ -63,7 +67,7 @@ public static partial class EnumerablePolyfills {
     /// <exception cref="ArgumentNullException"><paramref name="second"/> or <paramref name="third"/> is <see langword="null"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IEnumerable<(TFirst First, TSecond Second, TThird Third)> Zip<TSecond, TThird>(IEnumerable<TSecond> second, IEnumerable<TThird> third) {
-      ArgumentNullException.ThrowIfNull(@this);
+      ArgumentNullException.ThrowIfNull(@this, "first");
       ArgumentNullException.ThrowIfNull(second);
       ArgumentNullException.ThrowIfNull(third);
 

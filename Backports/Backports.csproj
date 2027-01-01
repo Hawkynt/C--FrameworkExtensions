@@ -144,6 +144,11 @@
     </ItemGroup>
   </Target>
 
+  <!-- Before any framework is built: a switch the sources ask for but nobody defines keeps a polyfill beside the framework's own member. -->
+  <Target Name="BackportsCheckSwitches" BeforeTargets="DispatchToInnerBuilds" DependsOnTargets="_BackportsBuildCheckTool" Condition="'$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
+    <Exec Command="$(_BackportsDotnet) &quot;$(_BackportsCheckAssembly)&quot; switches &quot;$(MSBuildProjectDirectory)&quot; &quot;$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'VersionSpecificSymbols.Common.prop'))&quot; &quot;$(MSBuildThisFileFullPath)&quot;" />
+  </Target>
+
   <!-- After all frameworks are built: no asset may lose what an older asset it can stand in for has. -->
   <Target Name="BackportsCheckBinaryCompatibility" AfterTargets="Build" DependsOnTargets="_BackportsBuildCheckTool" Condition="'$(BackportsBinaryCompatibility)' == 'true' and '$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">
     <PropertyGroup>
