@@ -288,6 +288,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [ZipFile](https://learn.microsoft.com/dotnet/api/system.io.compression.zipfile)
   - [ZipFileExtensions](https://learn.microsoft.com/dotnet/api/system.io.compression.zipfileextensions)
 
+- System.Linq
+  - [Lookup](https://learn.microsoft.com/dotnet/api/system.linq.lookup-2)&lt;TKey, TElement&gt;
+
 - System.Numerics
   - [BigInteger](https://learn.microsoft.com/dotnet/api/system.numerics.biginteger)
   - [BitOperations](https://learn.microsoft.com/dotnet/api/system.numerics.bitoperations)
@@ -1547,7 +1550,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - IEnumerable&lt;TSource&gt; [DefaultIfEmpty](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.defaultifempty)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source)
   - IEnumerable&lt;TSource&gt; [DefaultIfEmpty](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.defaultifempty)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source, TSource defaultValue)
   - TSource [ElementAt](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.elementat)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source, int index)
+  - TSource [ElementAt](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.elementat)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source, Index index)
   - TSource [ElementAtOrDefault](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.elementatordefault)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source, int index)
+  - TSource [ElementAtOrDefault](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.elementatordefault)&lt;TSource&gt;(this IEnumerable&lt;TSource&gt; source, Index index)
   - Dictionary&lt;TKey, TSource&gt; [ToDictionary](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.todictionary)&lt;TSource, TKey&gt;(this IEnumerable&lt;TSource&gt; source, Func&lt;TSource, TKey&gt; keySelector)
   - Dictionary&lt;TKey, TSource&gt; [ToDictionary](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.todictionary)&lt;TSource, TKey&gt;(this IEnumerable&lt;TSource&gt; source, Func&lt;TSource, TKey&gt; keySelector, IEqualityComparer&lt;TKey&gt; comparer)
   - Dictionary&lt;TKey, TElement&gt; [ToDictionary](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.todictionary)&lt;TSource, TKey, TElement&gt;(this IEnumerable&lt;TSource&gt; source, Func&lt;TSource, TKey&gt; keySelector, Func&lt;TSource, TElement&gt; elementSelector)

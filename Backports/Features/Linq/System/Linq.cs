@@ -399,12 +399,7 @@ public static partial class Enumerable {
     ArgumentNullException.ThrowIfNull(keySelector);
     ArgumentNullException.ThrowIfNull(elementSelector);
 
-    comparer ??= EqualityComparer<TKey>.Default;
-    var lookup = new Lookup<TKey, TElement>(comparer);
-    foreach (var item in source)
-      lookup.Add(keySelector(item), elementSelector(item));
-
-    return lookup;
+    return Lookup<TKey, TElement>.Create(source, keySelector, elementSelector, comparer);
   }
 
   /// <summary>
@@ -588,6 +583,14 @@ public static partial class Enumerable {
   public static TSource Last<TSource>(this IEnumerable<TSource> source) {
     ArgumentNullException.ThrowIfNull(source);
 
+    if (source is IList<TSource> list) {
+      var count = list.Count;
+      if (count <= 0)
+        _ThrowNoElements();
+
+      return list[count - 1];
+    }
+
     var result = default(TSource);
     var found = false;
     foreach (var item in source) {
@@ -607,6 +610,16 @@ public static partial class Enumerable {
   public static TSource Last<TSource>(this IEnumerable<TSource> source, Func<TSource, bool> predicate) {
     ArgumentNullException.ThrowIfNull(source);
     ArgumentNullException.ThrowIfNull(predicate);
+
+    if (source is IList<TSource> list) {
+      for (var i = list.Count - 1; i >= 0; --i) {
+        var item = list[i];
+        if (predicate(item))
+          return item;
+      }
+
+      _ThrowNoElements();
+    }
 
     var result = default(TSource);
     var found = false;
@@ -629,6 +642,11 @@ public static partial class Enumerable {
   /// </summary>
   public static TSource? LastOrDefault<TSource>(this IEnumerable<TSource> source) {
     ArgumentNullException.ThrowIfNull(source);
+
+    if (source is IList<TSource> list) {
+      var count = list.Count;
+      return count > 0 ? list[count - 1] : default;
+    }
 
     var result = default(TSource);
     foreach (var item in source)
@@ -903,15 +921,10 @@ public static partial class Enumerable {
     return Invoke(source, comparer ?? EqualityComparer<TSource>.Default);
 
     static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, IEqualityComparer<TSource> comparer) {
-      var seen = new Dictionary<EnumerablePolyfills.Wrapper<TSource>, bool>(new EnumerablePolyfills.WrapperComparer<TSource>());
-      foreach (var item in source) {
-        var wrapper = new EnumerablePolyfills.Wrapper<TSource>(item, comparer);
-        if (seen.ContainsKey(wrapper))
-          continue;
-
-        seen[wrapper] = true;
-        yield return item;
-      }
+      var seen = new EnumerablePolyfills.DistinctSet<TSource>(comparer);
+      foreach (var item in source)
+        if (seen.Add(item))
+          yield return item;
     }
   }
 
@@ -933,18 +946,13 @@ public static partial class Enumerable {
     return Invoke(first, second, comparer ?? EqualityComparer<TSource>.Default);
 
     static IEnumerable<TSource> Invoke(IEnumerable<TSource> first, IEnumerable<TSource> second, IEqualityComparer<TSource> comparer) {
-      var set = new Dictionary<EnumerablePolyfills.Wrapper<TSource>, bool>(new EnumerablePolyfills.WrapperComparer<TSource>());
+      var seen = new EnumerablePolyfills.DistinctSet<TSource>(comparer);
       foreach (var item in second)
-        set[new EnumerablePolyfills.Wrapper<TSource>(item, comparer)] = true;
+        seen.Add(item);
 
-      foreach (var item in first) {
-        var wrapper = new EnumerablePolyfills.Wrapper<TSource>(item, comparer);
-        if (set.ContainsKey(wrapper))
-          continue;
-
-        set[wrapper] = true;
-        yield return item;
-      }
+      foreach (var item in first)
+        if (seen.Add(item))
+          yield return item;
     }
   }
 
@@ -966,18 +974,13 @@ public static partial class Enumerable {
     return Invoke(first, second, comparer ?? EqualityComparer<TSource>.Default);
 
     static IEnumerable<TSource> Invoke(IEnumerable<TSource> first, IEnumerable<TSource> second, IEqualityComparer<TSource> comparer) {
-      var set = new Dictionary<EnumerablePolyfills.Wrapper<TSource>, bool>(new EnumerablePolyfills.WrapperComparer<TSource>());
+      var wanted = new EnumerablePolyfills.DistinctSet<TSource>(comparer);
       foreach (var item in second)
-        set[new EnumerablePolyfills.Wrapper<TSource>(item, comparer)] = true;
+        wanted.Add(item);
 
-      var returned = new Dictionary<EnumerablePolyfills.Wrapper<TSource>, bool>(new EnumerablePolyfills.WrapperComparer<TSource>());
-      foreach (var item in first) {
-        var wrapper = new EnumerablePolyfills.Wrapper<TSource>(item, comparer);
-        if (set.ContainsKey(wrapper) && !returned.ContainsKey(wrapper)) {
-          returned[wrapper] = true;
+      foreach (var item in first)
+        if (wanted.Remove(item))
           yield return item;
-        }
-      }
     }
   }
 
@@ -999,21 +1002,14 @@ public static partial class Enumerable {
     return Invoke(first, second, comparer ?? EqualityComparer<TSource>.Default);
 
     static IEnumerable<TSource> Invoke(IEnumerable<TSource> first, IEnumerable<TSource> second, IEqualityComparer<TSource> comparer) {
-      var set = new Dictionary<EnumerablePolyfills.Wrapper<TSource>, bool>(new EnumerablePolyfills.WrapperComparer<TSource>());
-      foreach (var item in first) {
-        var wrapper = new EnumerablePolyfills.Wrapper<TSource>(item, comparer);
-        if (!set.ContainsKey(wrapper)) {
-          set[wrapper] = true;
+      var seen = new EnumerablePolyfills.DistinctSet<TSource>(comparer);
+      foreach (var item in first)
+        if (seen.Add(item))
           yield return item;
-        }
-      }
-      foreach (var item in second) {
-        var wrapper = new EnumerablePolyfills.Wrapper<TSource>(item, comparer);
-        if (!set.ContainsKey(wrapper)) {
-          set[wrapper] = true;
+
+      foreach (var item in second)
+        if (seen.Add(item))
           yield return item;
-        }
-      }
     }
   }
 
@@ -1130,9 +1126,11 @@ public static partial class Enumerable {
   /// <summary>
   /// Returns the element at a specified index in a sequence.
   /// </summary>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static TSource ElementAt<TSource>(this IEnumerable<TSource> source, int index) {
     ArgumentNullException.ThrowIfNull(source);
+    if (source is IList<TSource> list)
+      return list[index];
+
     if (index < 0)
       AlwaysThrow.ArgumentOutOfRangeException(nameof(index));
 
@@ -1150,11 +1148,13 @@ public static partial class Enumerable {
   /// <summary>
   /// Returns the element at a specified index in a sequence, or a default value if the index is out of range.
   /// </summary>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static TSource? ElementAtOrDefault<TSource>(this IEnumerable<TSource> source, int index) {
     ArgumentNullException.ThrowIfNull(source);
     if (index < 0)
       return default;
+
+    if (source is IList<TSource> list)
+      return index < list.Count ? list[index] : default;
 
     var currentIndex = 0;
     foreach (var item in source) {
@@ -1273,95 +1273,37 @@ public static partial class Enumerable {
     }
   }
 
-  private sealed class Grouping<TKey, TSource>(TKey key) : IGrouping<TKey, TSource> {
-    private readonly List<TSource> _items = [];
-
-    public TKey Key { get; } = key;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Add(TSource item) => this._items.Add(item);
-
-    #region Implementation of IEnumerable
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEnumerator<TSource> GetEnumerator() => this._items.GetEnumerator();
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
-
-    #endregion
-  }
-
-  private sealed class Lookup<TKey, TElement> : ILookup<TKey, TElement> {
-    private readonly Dictionary<EnumerablePolyfills.Wrapper<TKey>, Grouping<TKey, TElement>> _groups;
-    private readonly List<Grouping<TKey, TElement>> _orderedGroups = [];
-    private readonly IEqualityComparer<TKey> _comparer;
-
-    internal Lookup(IEqualityComparer<TKey> comparer) {
-      this._comparer = comparer ?? EqualityComparer<TKey>.Default;
-      this._groups = [];
-    }
-
-    public int Count => this._orderedGroups.Count;
-
-    public IEnumerable<TElement> this[TKey key] {
-      get {
-        var wrapper = new EnumerablePolyfills.Wrapper<TKey>(key, this._comparer);
-        return this._groups.TryGetValue(wrapper, out var grouping) ? grouping : [];
-      }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Contains(TKey key) => this._groups.ContainsKey(new EnumerablePolyfills.Wrapper<TKey>(key, this._comparer));
-
-    internal void Add(TKey key, TElement element) {
-      var wrapper = new EnumerablePolyfills.Wrapper<TKey>(key, this._comparer);
-      if (!this._groups.TryGetValue(wrapper, out var grouping)) {
-        grouping = new(key);
-        this._groups[wrapper] = grouping;
-        this._orderedGroups.Add(grouping);
-      }
-
-      grouping.Add(element);
-    }
-
-    #region Implementation of IEnumerable
-
-    public IEnumerator<IGrouping<TKey, TElement>> GetEnumerator() {
-      foreach (var group in this._orderedGroups)
-        yield return group;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
-
-    #endregion
-  }
-
 }
 
 public static partial class EnumerablePolyfills {
 
-  internal readonly struct Wrapper<T>(T value, IEqualityComparer<T> comparer) {
-    private readonly T value = value;
+  /// <summary>
+  /// The elements seen so far; a null is one too, which the keys of a <see cref="Dictionary{TKey,TValue}"/> cannot be.
+  /// </summary>
+  internal readonly struct DistinctSet<T>(IEqualityComparer<T> comparer) {
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public override int GetHashCode() => this.value == null ? 0 : comparer.GetHashCode(this.value);
+    private readonly Dictionary<Entry, bool> _entries = new(new EntryComparer(comparer));
 
-    #region Overrides of ValueType
+    /// <summary>Adds an element; <see langword="false"/> if it was there.</summary>
+    public bool Add(T item) {
+      // one search instead of two: the setter leaves the key alone when there is an equal one
+      var count = this._entries.Count;
+      this._entries[new(item)] = true;
+      return this._entries.Count != count;
+    }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public override bool Equals(object obj) => obj is Wrapper<T> w && comparer.Equals(this.value, w.value);
+    /// <summary>Removes an element; <see langword="false"/> if it was not there.</summary>
+    public bool Remove(T item) => this._entries.Remove(new(item));
 
-    #endregion
-  }
+    private readonly struct Entry(T value) {
+      public readonly T Value = value;
+    }
 
-  internal sealed class WrapperComparer<T> : IEqualityComparer<Wrapper<T>> {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(Wrapper<T> x, Wrapper<T> y) => x.Equals(y);
+    private sealed class EntryComparer(IEqualityComparer<T> comparer) : IEqualityComparer<Entry> {
+      public bool Equals(Entry x, Entry y) => comparer.Equals(x.Value, y.Value);
+      public int GetHashCode(Entry obj) => obj.Value == null ? 0 : comparer.GetHashCode(obj.Value);
+    }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GetHashCode(Wrapper<T> obj) => obj.GetHashCode();
   }
 
   extension<TSource>(IEnumerable<TSource> @this) {
@@ -1399,16 +1341,10 @@ public static partial class EnumerablePolyfills {
       return Invoke(@this, keySelector, comparer ?? EqualityComparer<TKey>.Default);
 
       static IEnumerable<TSource> Invoke(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey> comparer) {
-        var seen = new Dictionary<Wrapper<TKey>, bool>(new WrapperComparer<TKey>());
-        foreach (var item in source) {
-          var key = keySelector(item);
-          var wrapper = new Wrapper<TKey>(key, comparer);
-          if (seen.ContainsKey(wrapper))
-            continue;
-
-          seen[wrapper] = true;
-          yield return item;
-        }
+        var seen = new DistinctSet<TKey>(comparer);
+        foreach (var item in source)
+          if (seen.Add(keySelector(item)))
+            yield return item;
       }
     }
 

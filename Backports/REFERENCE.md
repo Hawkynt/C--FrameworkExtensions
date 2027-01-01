@@ -125,8 +125,6 @@ _No public or protected members._
 
 | Member | Signature | Summary |
 | --- | --- | --- |
-| `ElementAtOrDefault` | `static TSource ElementAtOrDefault<TSource>(this IEnumerable<TSource> @this, Index index)` | Returns the element at a specified index in a sequence or a default value if the index is out of range. |
-| `ElementAt` | `static TSource ElementAt<TSource>(this IEnumerable<TSource> @this, Index index)` | Returns the element at a specified index in a sequence. |
 | `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond, TThird>> Zip<TFirst, TSecond, TThird>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second, IEnumerable<TThird> third)` | Produces a sequence of tuples with elements from the three specified sequences. |
 | `Zip` | `static IEnumerable<ValueTuple<TFirst, TSecond>> Zip<TFirst, TSecond>(this IEnumerable<TFirst> @this, IEnumerable<TSecond> second)` | Produces a sequence of tuples with elements from the two specified sequences. |
 

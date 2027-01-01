@@ -791,6 +791,178 @@ public class LinqTests {
 
   #endregion
 
+  #region Element access of lists
+
+  // counts what is asked of a list; walking through it is not allowed
+  private sealed class IndexedOnlyList(params int[] items) : IList<int> {
+    public int Reads { get; private set; }
+
+    public int this[int index] {
+      get {
+        ++this.Reads;
+        return items[index];
+      }
+      set => throw new NotSupportedException();
+    }
+
+    public int Count => items.Length;
+    public bool IsReadOnly => true;
+    public int IndexOf(int item) => Array.IndexOf(items, item);
+    public bool Contains(int item) => this.IndexOf(item) >= 0;
+    public void CopyTo(int[] array, int arrayIndex) => items.CopyTo(array, arrayIndex);
+    public void Add(int item) => throw new NotSupportedException();
+    public void Insert(int index, int item) => throw new NotSupportedException();
+    public bool Remove(int item) => throw new NotSupportedException();
+    public void RemoveAt(int index) => throw new NotSupportedException();
+    public void Clear() => throw new NotSupportedException();
+    public IEnumerator<int> GetEnumerator() => throw new InvalidOperationException("The list was walked through.");
+    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void LastAndElementAt_OfAList_ReadOnlyThatElement() {
+    var list = new IndexedOnlyList(1, 2, 3);
+    Assert.That(list.Last(), Is.EqualTo(3));
+    Assert.That(list.LastOrDefault(), Is.EqualTo(3));
+    Assert.That(list.ElementAt(1), Is.EqualTo(2));
+    Assert.That(list.ElementAtOrDefault(0), Is.EqualTo(1));
+    Assert.That(list.Reads, Is.EqualTo(4));
+    Assert.That(list.ElementAtOrDefault(-1), Is.Zero);
+    Assert.That(list.ElementAtOrDefault(3), Is.Zero);
+    Assert.That(list.Reads, Is.EqualTo(4));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void LastAndElementAt_OfAnEmptyList_HaveNothingToReturn() {
+    var list = new IndexedOnlyList();
+    Assert.Throws<InvalidOperationException>(() => list.Last());
+    Assert.That(list.LastOrDefault(), Is.Zero);
+    Assert.That(list.ElementAtOrDefault(0), Is.Zero);
+    Assert.Throws<ArgumentOutOfRangeException>(() => new List<int>().ElementAt(0));
+    Assert.Throws<ArgumentOutOfRangeException>(() => new List<int> { 1 }.ElementAt(-1));
+  }
+
+  // .NET Framework's own members start at the front
+#if !(NETFRAMEWORK && NET35_OR_GREATER)
+  [Test]
+  [Category("Regression")]
+  public void Last_WithPredicateOnAList_SearchesFromTheEnd() {
+    var list = new IndexedOnlyList(1, 2, 3, 4);
+    Assert.That(list.Last(x => x < 4), Is.EqualTo(3));
+    Assert.That(list.LastOrDefault(x => x < 4), Is.EqualTo(3));
+    Assert.That(list.Reads, Is.EqualTo(4));
+    Assert.That(list.LastOrDefault(x => x > 4), Is.Zero);
+    Assert.Throws<InvalidOperationException>(() => list.Last(x => x > 4));
+  }
+#endif
+
+  [Test]
+  [Category("Regression")]
+  public void ElementAt_IndexFromTheEndOfALazySequence_ReturnsTheElement() {
+    var source = new[] { 1, 2, 3 }.Where(x => true);
+    Assert.That(source.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(source.ElementAt(^3), Is.EqualTo(1));
+    Assert.That(source.ElementAtOrDefault(^2), Is.EqualTo(2));
+    Assert.That(source.ElementAtOrDefault(^4), Is.Zero);
+    Assert.That(source.ElementAtOrDefault(^0), Is.Zero);
+    Assert.That(source.ElementAtOrDefault(^int.MaxValue), Is.Zero);
+    foreach (var index in new[] { ^0, ^4, ^int.MaxValue })
+      Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => source.ElementAt(index)).ParamName, Is.EqualTo("index"));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void ElementAt_IndexFromTheEndOfACollection_ReturnsTheElement() {
+    var list = new IndexedOnlyList(1, 2, 3);
+    Assert.That(list.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(list.ElementAtOrDefault(^3), Is.EqualTo(1));
+    Assert.That(list.ElementAtOrDefault(^4), Is.Zero);
+    Assert.Throws<ArgumentOutOfRangeException>(() => new List<int> { 1 }.ElementAt(^2));
+
+    var queue = new Queue<int>(new[] { 1, 2, 3 });
+    Assert.That(queue.ElementAt(^1), Is.EqualTo(3));
+    Assert.That(queue.ElementAtOrDefault(^4), Is.Zero);
+    Assert.Throws<ArgumentOutOfRangeException>(() => queue.ElementAt(^4));
+  }
+
+  #endregion
+
+  #region Lookup
+
+  [Test]
+  [Category("HappyPath")]
+  public void ToLookup_ReturnsALookup_WithTheGroupsInTheOrderOfTheirFirstElement() {
+    var lookup = (Lookup<int, string>)new[] { "bb", "a", "cc", "ddd" }.ToLookup(x => x.Length);
+    Assert.That(lookup.Count, Is.EqualTo(3));
+    Assert.That(lookup.Select(x => x.Key).ToArray(), Is.EqualTo(new[] { 2, 1, 3 }));
+    Assert.That(lookup[2], Is.EqualTo(new[] { "bb", "cc" }));
+    Assert.That(lookup[4], Is.Empty);
+    Assert.That(lookup.Contains(3), Is.True);
+    Assert.That(lookup.Contains(4), Is.False);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Lookup_ApplyResultSelector_GetsKeyAndElementsOfEachGroup() {
+    var lookup = (Lookup<int, string>)new[] { "bb", "a", "cc", "dd" }.ToLookup(x => x.Length);
+    Assert.That(lookup.ApplyResultSelector((key, items) => key + ":" + string.Join(",", items.ToArray())).ToArray(), Is.EqualTo(new[] { "2:bb,cc,dd", "1:a" }));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void ToLookup_NullKey_IsAGroupOfItsOwn() {
+    var lookup = new[] { null, "", "a", null }.ToLookup(x => x, x => x == null ? 1 : 0, StringComparer.Ordinal);
+    Assert.That(lookup.Count, Is.EqualTo(3));
+    Assert.That(lookup.Contains(null), Is.True);
+    Assert.That(lookup[null], Is.EqualTo(new[] { 1, 1 }));
+  }
+
+  // more keys than one table holds, and keys that all share a hash code
+  [TestCase(7, false)]
+  [TestCase(8, false)]
+  [TestCase(1000, false)]
+  [TestCase(40, true)]
+  [Category("EdgeCase")]
+  public void ToLookup_ManyKeys_FindsEachOfThem(int count, bool isSameHash) {
+    var lookup = Enumerable.Range(-count, count * 2).ToLookup(x => x % count, new ModuloComparer(isSameHash ? 1 : int.MaxValue));
+    Assert.That(lookup.Count, Is.EqualTo(count * 2 - 1));
+    for (var i = 1; i < count; ++i) {
+      Assert.That(lookup[i], Is.EqualTo(new[] { i }));
+      Assert.That(lookup[-i], Is.EqualTo(new[] { -i }));
+    }
+
+    Assert.That(lookup[0], Is.EqualTo(new[] { -count, 0 }));
+  }
+
+  private sealed class ModuloComparer(int modulo) : IEqualityComparer<int> {
+    public bool Equals(int x, int y) => x == y;
+    public int GetHashCode(int obj) => obj % modulo;
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Group_IsAReadOnlyList() {
+    var group = (IList<string>)new[] { "a", "b", "cc", "d" }.GroupBy(x => x.Length).First();
+    Assert.That(group.Count, Is.EqualTo(3));
+    Assert.That(group.IsReadOnly, Is.True);
+    Assert.That(group[2], Is.EqualTo("d"));
+    Assert.That(group.IndexOf("b"), Is.EqualTo(1));
+    Assert.That(group.Contains(null), Is.False);
+    Assert.Throws<ArgumentOutOfRangeException>(() => _ = group[3]);
+    Assert.Throws<ArgumentOutOfRangeException>(() => _ = group[-1]);
+    Assert.Throws<NotSupportedException>(() => group.Add("e"));
+    Assert.Throws<NotSupportedException>(() => group[0] = "e");
+    Assert.Throws<NotSupportedException>(() => group.Clear());
+
+    var copy = new string[4];
+    group.CopyTo(copy, 1);
+    Assert.That(copy, Is.EqualTo(new[] { null, "a", "b", "d" }));
+  }
+
+  #endregion
+
   #region Called on Enumerable itself
 
   [Test]
