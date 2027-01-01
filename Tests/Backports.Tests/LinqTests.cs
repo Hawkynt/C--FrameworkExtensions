@@ -791,4 +791,132 @@ public class LinqTests {
 
   #endregion
 
+  #region Called on Enumerable itself
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_FilterAndProjection_CalledStatically() {
+    IEnumerable<int> source = new[] { 3, 1, 2, 3 };
+    Assert.That(Enumerable.Where(source, x => x > 1), Is.EqualTo(new[] { 3, 2, 3 }));
+    Assert.That(Enumerable.Where(source, (x, i) => i > 1), Is.EqualTo(new[] { 2, 3 }));
+    Assert.That(Enumerable.Select(source, x => x * 2), Is.EqualTo(new[] { 6, 2, 4, 6 }));
+    Assert.That(Enumerable.Select(source, (x, i) => x * i), Is.EqualTo(new[] { 0, 1, 4, 9 }));
+    Assert.That(Enumerable.SelectMany(source, x => new string('a', x)), Is.EqualTo("aaaaaaaaa"));
+    Assert.That(Enumerable.SelectMany(source, x => new string('a', x), (x, c) => x), Is.EqualTo(new[] { 3, 3, 3, 1, 2, 2, 3, 3, 3 }));
+    Assert.That(Enumerable.Skip(source, 1), Is.EqualTo(new[] { 1, 2, 3 }));
+    Assert.That(Enumerable.Take(source, 1), Is.EqualTo(new[] { 3 }));
+    Assert.That(Enumerable.SkipWhile(source, x => x != 2), Is.EqualTo(new[] { 2, 3 }));
+    Assert.That(Enumerable.TakeWhile(source, x => x != 2), Is.EqualTo(new[] { 3, 1 }));
+    Assert.That(Enumerable.Reverse(source), Is.EqualTo(new[] { 3, 2, 1, 3 }));
+    Assert.That(Enumerable.DefaultIfEmpty(Enumerable.Empty<int>()), Is.EqualTo(new[] { 0 }));
+    Assert.That(Enumerable.DefaultIfEmpty(Enumerable.Empty<int>(), 7), Is.EqualTo(new[] { 7 }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_SetOperators_CalledStatically() {
+    IEnumerable<string> first = new[] { "a", "b", "A" };
+    IEnumerable<string> second = new[] { "B", "c" };
+    var comparer = StringComparer.OrdinalIgnoreCase;
+    Assert.That(Enumerable.Concat(first, second), Is.EqualTo(new[] { "a", "b", "A", "B", "c" }));
+    Assert.That(Enumerable.Distinct(first), Is.EqualTo(new[] { "a", "b", "A" }));
+    Assert.That(Enumerable.Distinct(first, comparer), Is.EqualTo(new[] { "a", "b" }));
+    Assert.That(Enumerable.Union(first, second), Is.EqualTo(new[] { "a", "b", "A", "B", "c" }));
+    Assert.That(Enumerable.Union(first, second, comparer), Is.EqualTo(new[] { "a", "b", "c" }));
+    Assert.That(Enumerable.Intersect(first, second), Is.Empty);
+    Assert.That(Enumerable.Intersect(first, second, comparer), Is.EqualTo(new[] { "b" }));
+    Assert.That(Enumerable.Except(first, second), Is.EqualTo(new[] { "a", "b", "A" }));
+    Assert.That(Enumerable.Except(first, second, comparer), Is.EqualTo(new[] { "a" }));
+    Assert.That(Enumerable.Contains(first, "B"), Is.False);
+    Assert.That(Enumerable.Contains(first, "B", comparer), Is.True);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_ElementOperators_CalledStatically() {
+    IEnumerable<int> source = new[] { 3, 1, 2 };
+    var nothing = Enumerable.Empty<int>();
+    Assert.That(Enumerable.First(source), Is.EqualTo(3));
+    Assert.That(Enumerable.First(source, x => x < 3), Is.EqualTo(1));
+    Assert.That(Enumerable.FirstOrDefault(nothing), Is.Zero);
+    Assert.That(Enumerable.FirstOrDefault(source, x => x < 3), Is.EqualTo(1));
+    Assert.That(Enumerable.Last(source), Is.EqualTo(2));
+    Assert.That(Enumerable.Last(source, x => x != 2), Is.EqualTo(1));
+    Assert.That(Enumerable.LastOrDefault(nothing), Is.Zero);
+    Assert.That(Enumerable.LastOrDefault(source, x => x != 2), Is.EqualTo(1));
+    Assert.That(Enumerable.Single(new[] { 5 }), Is.EqualTo(5));
+    Assert.That(Enumerable.Single(source, x => x == 1), Is.EqualTo(1));
+    Assert.That(Enumerable.SingleOrDefault(nothing), Is.Zero);
+    Assert.That(Enumerable.SingleOrDefault(source, x => x > 3), Is.Zero);
+    Assert.That(Enumerable.ElementAt(source, 1), Is.EqualTo(1));
+    Assert.That(Enumerable.ElementAtOrDefault(source, 3), Is.Zero);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_Aggregates_CalledStatically() {
+    IEnumerable<int> source = new[] { 3, 1, 2 };
+    Assert.That(Enumerable.Sum(source), Is.EqualTo(6));
+    Assert.That(Enumerable.Sum(new int?[] { 3, null }), Is.EqualTo(3));
+    Assert.That(Enumerable.Sum(source, x => (long)x), Is.EqualTo(6L));
+    Assert.That(Enumerable.Sum(source, x => x / 2m), Is.EqualTo(3m));
+    Assert.That(Enumerable.Min(new[] { "b", "a" }), Is.EqualTo("a"));
+    Assert.That(Enumerable.Max(new[] { "b", "a" }), Is.EqualTo("b"));
+    Assert.That(Enumerable.Any(source), Is.True);
+    Assert.That(Enumerable.Any(source, x => x > 3), Is.False);
+    Assert.That(Enumerable.All(source, x => x > 0), Is.True);
+    Assert.That(Enumerable.Count(source), Is.EqualTo(3));
+    Assert.That(Enumerable.Count(source, x => x > 1), Is.EqualTo(2));
+    Assert.That(Enumerable.Aggregate(source, (x, y) => x - y), Is.EqualTo(0));
+    Assert.That(Enumerable.Aggregate(source, "", (x, y) => x + y), Is.EqualTo("312"));
+    Assert.That(Enumerable.Aggregate(source, "", (x, y) => x + y, x => x.Length), Is.EqualTo(3));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_Conversions_CalledStatically() {
+    IEnumerable<string> source = new[] { "a", "bb", "cc" };
+    Assert.That(Enumerable.ToArray(source), Is.EqualTo(new[] { "a", "bb", "cc" }));
+    Assert.That(Enumerable.ToList(source), Is.EqualTo(new List<string> { "a", "bb", "cc" }));
+    Assert.That(Enumerable.ToDictionary(source, x => x)["bb"], Is.EqualTo("bb"));
+    Assert.That(Enumerable.ToDictionary(source, x => x, StringComparer.OrdinalIgnoreCase)["BB"], Is.EqualTo("bb"));
+    Assert.That(Enumerable.ToDictionary(source, x => x, x => x.Length)["bb"], Is.EqualTo(2));
+    Assert.That(Enumerable.ToDictionary(source, x => x, x => x.Length, StringComparer.OrdinalIgnoreCase)["BB"], Is.EqualTo(2));
+    Assert.That(Enumerable.ToLookup(source, x => x.Length)[2], Is.EqualTo(new[] { "bb", "cc" }));
+    Assert.That(Enumerable.ToLookup(source, x => x, StringComparer.OrdinalIgnoreCase)["A"], Is.EqualTo(new[] { "a" }));
+    Assert.That(Enumerable.ToLookup(source, x => x.Length, x => x[0])[2], Is.EqualTo(new[] { 'b', 'c' }));
+    Assert.That(Enumerable.ToLookup(source, x => x, x => x[0], StringComparer.OrdinalIgnoreCase)["A"], Is.EqualTo(new[] { 'a' }));
+    Assert.That(Enumerable.Count(Enumerable.GroupBy(source, x => x.Length)), Is.EqualTo(2));
+    Assert.That(Enumerable.Count(Enumerable.GroupBy(source, x => x, StringComparer.OrdinalIgnoreCase)), Is.EqualTo(3));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Enumerable_Operators_AreUsableAsMethodGroups() {
+    Func<IEnumerable<int>, int[]> toArray = Enumerable.ToArray;
+    Func<IEnumerable<int>, Func<int, bool>, IEnumerable<int>> where = Enumerable.Where;
+    Assert.That(toArray(where(new[] { 1, 2, 3 }, x => x != 2)), Is.EqualTo(new[] { 1, 3 }));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void Enumerable_NullSource_IsNamedAsInTheFramework() {
+    IEnumerable<int> nothing = null;
+    var some = new[] { 1 };
+
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Where(x => true)).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Select(x => x)).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.ToList()).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Distinct()).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.FirstOrDefault(x => true)).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.ToDictionary(x => x)).ParamName, Is.EqualTo("source"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Concat(some)).ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Union(some)).ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Intersect(some)).ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => nothing.Except(some)).ParamName, Is.EqualTo("first"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Enumerable.Except(some, null)).ParamName, Is.EqualTo("second"));
+  }
+
+  #endregion
+
 }
