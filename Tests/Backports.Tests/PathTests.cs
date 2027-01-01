@@ -341,4 +341,195 @@ public class PathTests {
 
   #endregion
 
+  #region results as in .NET
+
+  private static readonly bool _isWindows = Path.DirectorySeparatorChar == '\\';
+
+  /// <summary>Writes a path with the separator of the platform the test runs on.</summary>
+  private static string _Native(string path) => path.Replace('/', Path.DirectorySeparatorChar);
+
+  [Test]
+  [Category("Regression")]
+  [TestCase("a", "/b", "a/b")]
+  [TestCase("a/", "/b", "a//b")]
+  [TestCase("a", "//b", "a//b")]
+  [TestCase("/", "/", "//")]
+  [TestCase("a:", "b", "a:/b")]
+  [TestCase("a:", "/b", "a:/b")]
+  public void PathJoin_SecondPathStartsWithSeparatorOrFirstEndsWithColon_AddsOnlyAMissingSeparator(string path1, string path2, string expected) {
+    path1 = _Native(path1);
+    path2 = _Native(path2);
+    expected = _Native(expected);
+    Assert.That(Path.Join(path1, path2), Is.EqualTo(expected));
+    Assert.That(Path.Join(path1.AsSpan(), path2.AsSpan()), Is.EqualTo(expected));
+    Assert.That(Path.Join(new[] { path1, null, path2, string.Empty }), Is.EqualTo(expected));
+    Assert.That(Path.Join("x", path1, path2), Is.EqualTo(Path.Join("x", expected)));
+    Assert.That(Path.Join("x", path1, path2, "y"), Is.EqualTo(Path.Join(Path.Join("x", expected), "y")));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(null, null, null, null, "")]
+  [TestCase(null, "a", "", "b", "a/b")]
+  [TestCase("a", "", null, "", "a")]
+  [TestCase("", "", "", "/a", "/a")]
+  public void PathJoin_FourPathsWithNullOrEmpty_SkipsThem(string path1, string path2, string path3, string path4, string expected) {
+    Assert.That(Path.Join(path1, path2, path3, path4), Is.EqualTo(_Native(expected)).Or.EqualTo(expected));
+    Assert.That(Path.Join(new[] { path1, path2, path3, path4 }), Is.EqualTo(Path.Join(path1, path2, path3, path4)));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void GetRelativePath_TrailingSeparatorOfThePath_IsKept() {
+    var root = Path.Combine(Path.GetTempPath(), "base");
+    var separator = Path.DirectorySeparatorChar.ToString();
+    Assert.That(Path.GetRelativePath(root, root + separator + "sub" + separator), Is.EqualTo("sub" + separator));
+    Assert.That(Path.GetRelativePath(root + separator, root), Is.EqualTo("."));
+    Assert.That(Path.GetRelativePath(root, root + separator), Is.EqualTo("."));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void GetRelativePath_OnlyTheRootInCommon_GoesUpToIt() {
+    var root = Path.GetPathRoot(Path.GetFullPath(Path.GetTempPath()));
+    Assert.That(Path.GetRelativePath(root + "a", root + "b"), Is.EqualTo(_Native("../b")));
+    Assert.That(Path.GetRelativePath(root + "foo", root + "foobar"), Is.EqualTo(_Native("../foobar")));
+    Assert.That(Path.GetRelativePath(root, root + "b"), Is.EqualTo("b"));
+    Assert.That(Path.GetRelativePath(root + _Native("a/b"), root), Is.EqualTo(_Native("../..") + Path.DirectorySeparatorChar).Or.EqualTo(_Native("../..")));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void GetRelativePath_DifferentCase_FollowsTheFileSystemOfThePlatform() {
+    var root = Path.GetPathRoot(Path.GetFullPath(Path.GetTempPath()));
+    var ignoresCase = _isWindows || OperatingSystem.IsMacOS();
+    Assert.That(Path.GetRelativePath(root + "Base", root + _Native("base/x")), Is.EqualTo(ignoresCase ? "x" : _Native("../base/x")));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void GetRelativePath_Empty_NamesItsParameter() {
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetRelativePath("", "a")).ParamName, Is.EqualTo("relativeTo"));
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetRelativePath("a", "")).ParamName, Is.EqualTo("path"));
+  }
+
+  [Test]
+  [Category("Platform")]
+  public void GetRelativePath_WindowsRoots_ReturnsThePathForAnother() {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    Assert.That(Path.GetRelativePath(@"C:\a", @"D:\a"), Is.EqualTo(@"D:\a"));
+    Assert.That(Path.GetRelativePath(@"c:\A\b", @"C:\a\C"), Is.EqualTo(@"..\C"));
+    Assert.That(Path.GetRelativePath(@"\\server\one\a", @"\\server\two\a"), Is.EqualTo(@"\\server\two\a"));
+    Assert.That(Path.GetRelativePath(@"\\server\one\a", @"\\server\one\b"), Is.EqualTo(@"..\b"));
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetRelativePath("  ", @"C:\a")).ParamName, Is.EqualTo("relativeTo"));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase(@"C:\", @"C:\")]
+  [TestCase(@"C:\a\", @"C:\a")]
+  [TestCase(@"C:\a\\", @"C:\a\")]
+  [TestCase(@"1:\", @"1:")]
+  [TestCase(@"\\", @"\\")]
+  [TestCase(@"\\server\", @"\\server\")]
+  [TestCase(@"\\server\share\", @"\\server\share")]
+  [TestCase(@"\\.\", @"\\.\")]
+  [TestCase(@"\\?\C:\", @"\\?\C:\")]
+  [TestCase(@"\\?\C:\a\", @"\\?\C:\a")]
+  public void TrimEndingDirectorySeparator_Windows_KeepsTheRoot(string path, string expected) {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    Assert.That(Path.TrimEndingDirectorySeparator(path), Is.EqualTo(expected));
+    Assert.That(Path.TrimEndingDirectorySeparator(path.AsSpan()).ToString(), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("//", "/")]
+  [TestCase("a//", "a/")]
+  [TestCase("a:/", "a:")]
+  public void TrimEndingDirectorySeparator_Unix_KeepsOnlyOneSlashAsRoot(string path, string expected) {
+    if (_isWindows)
+      Assert.Ignore("Unix paths");
+
+    Assert.That(Path.TrimEndingDirectorySeparator(path), Is.EqualTo(expected));
+    Assert.That(Path.TrimEndingDirectorySeparator(path.AsSpan()).ToString(), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void TrimEndingDirectorySeparator_Null_ReturnsNull()
+    => Assert.That(Path.TrimEndingDirectorySeparator((string)null), Is.Null);
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("", false)]
+  [TestCase("a", false)]
+  [TestCase(@"\", false)]
+  [TestCase(@"\a", false)]
+  [TestCase(@"/a", false)]
+  [TestCase(@"C:", false)]
+  [TestCase(@"C:a", false)]
+  [TestCase(@"1:\a", false)]
+  [TestCase(@"C:\", true)]
+  [TestCase(@"c:/a", true)]
+  [TestCase(@"\\server", true)]
+  [TestCase(@"//server", true)]
+  [TestCase(@"\??\C:\a", true)]
+  public void IsPathFullyQualified_Windows_NeedsDriveOrServer(string path, bool expected) {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    Assert.That(Path.IsPathFullyQualified(path), Is.EqualTo(expected));
+    Assert.That(Path.IsPathFullyQualified(path.AsSpan()), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("", false)]
+  [TestCase("a/b", false)]
+  [TestCase("C:/a", false)]
+  [TestCase("/", true)]
+  [TestCase("/a", true)]
+  public void IsPathFullyQualified_Unix_NeedsALeadingSlash(string path, bool expected) {
+    if (_isWindows)
+      Assert.Ignore("Unix paths");
+
+    Assert.That(Path.IsPathFullyQualified(path), Is.EqualTo(expected));
+    Assert.That(Path.IsPathFullyQualified(path.AsSpan()), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void IsPathFullyQualified_Null_ThrowsArgumentNullException()
+    => Assert.That(Assert.Throws<ArgumentNullException>(() => Path.IsPathFullyQualified((string)null)).ParamName, Is.EqualTo("path"));
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Exists_FileWithTrailingSeparator_ReturnsFalse() {
+    var file = Path.GetTempFileName();
+    try {
+      Assert.That(Path.Exists(file), Is.True);
+      Assert.That(Path.Exists(file + Path.DirectorySeparatorChar), Is.False);
+      Assert.That(Path.Exists(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar), Is.True);
+    } finally {
+      File.Delete(file);
+    }
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void PathCombine_NullAmongThePaths_NamesItsParameter() {
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.Combine("a", "b", null)).ParamName, Is.EqualTo("path3"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.Combine("a", "b", null, "d")).ParamName, Is.EqualTo("path3"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.Combine("a", "b", "c", null)).ParamName, Is.EqualTo("path4"));
+    Assert.Throws<ArgumentNullException>(() => Path.Combine(new[] { "a", "b", null, "d", "e" }));
+    Assert.Throws<ArgumentNullException>(() => Path.Combine(new string[] { null }));
+  }
+
+  #endregion
+
 }
