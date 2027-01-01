@@ -87,6 +87,11 @@ public static partial class EnumerablePolyfills {
     public TSource LastOrDefault(TSource defaultValue) {
       ArgumentNullException.ThrowIfNull(@this);
 
+      if (@this is IList<TSource> list) {
+        var count = list.Count;
+        return count > 0 ? list[count - 1] : defaultValue;
+      }
+
       var result = defaultValue;
       foreach (var item in @this)
         result = item;
@@ -97,6 +102,16 @@ public static partial class EnumerablePolyfills {
     public TSource LastOrDefault(Func<TSource, bool> predicate, TSource defaultValue) {
       ArgumentNullException.ThrowIfNull(@this);
       ArgumentNullException.ThrowIfNull(predicate);
+
+      if (@this is IList<TSource> list) {
+        for (var i = list.Count - 1; i >= 0; --i) {
+          var item = list[i];
+          if (predicate(item))
+            return item;
+        }
+
+        return defaultValue;
+      }
 
       var result = defaultValue;
       foreach (var item in @this)

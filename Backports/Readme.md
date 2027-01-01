@@ -288,6 +288,9 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [ZipFile](https://learn.microsoft.com/dotnet/api/system.io.compression.zipfile)
   - [ZipFileExtensions](https://learn.microsoft.com/dotnet/api/system.io.compression.zipfileextensions)
 
+- System.Linq
+  - [Lookup](https://learn.microsoft.com/dotnet/api/system.linq.lookup-2)&lt;TKey, TElement&gt;
+
 - System.Numerics
   - [BigInteger](https://learn.microsoft.com/dotnet/api/system.numerics.biginteger)
   - [BitOperations](https://learn.microsoft.com/dotnet/api/system.numerics.bitoperations)
