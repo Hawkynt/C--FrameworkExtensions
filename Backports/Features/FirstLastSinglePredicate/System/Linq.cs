@@ -20,28 +20,60 @@
 #if !SUPPORTS_FIRSTLASTSINGLE_PREDICATE
 
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using MethodImplOptions = Utilities.MethodImplOptions;
+using System.ComponentModel;
 
 namespace System.Linq;
 
+// Classic extension methods in the type the framework has them in, as the other members of .NET Framework 3.5.
+public static partial class Enumerable {
+
+  /// <summary>
+  /// Returns the first element of a sequence that satisfies a condition, or a default value if there is none.
+  /// </summary>
+  public static TSource? FirstOrDefault<TSource>(this IEnumerable<TSource> source, Func<TSource, bool> predicate) {
+    ArgumentNullException.ThrowIfNull(source);
+
+    return source.FirstOrDefault(predicate, default!);
+  }
+
+  /// <summary>
+  /// Returns the only element of a sequence that satisfies a condition, or a default value if there is none.
+  /// </summary>
+  public static TSource? SingleOrDefault<TSource>(this IEnumerable<TSource> source, Func<TSource, bool> predicate) {
+    ArgumentNullException.ThrowIfNull(source);
+
+    return source.SingleOrDefault(predicate, default!);
+  }
+
+  /// <summary>
+  /// Returns the last element of a sequence that satisfies a condition, or a default value if there is none.
+  /// </summary>
+  public static TSource? LastOrDefault<TSource>(this IEnumerable<TSource> source, Func<TSource, bool> predicate) {
+    ArgumentNullException.ThrowIfNull(source);
+
+    return source.LastOrDefault(predicate, default!);
+  }
+
+}
+
+// Where these members were before, with the signatures they had: only for libraries built against an earlier release,
+// thus no extension methods.
 public static partial class EnumerablePolyfills {
 
-  extension<TSource>(IEnumerable<TSource> @this) {
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public static TSource? FirstOrDefault<TSource>(IEnumerable<TSource> source, Func<TSource, bool> predicate)
+    => Enumerable.FirstOrDefault(source, predicate)
+    ;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public TSource? FirstOrDefault(Func<TSource, bool> predicate)
-      => @this.FirstOrDefault(predicate, default!);
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public static TSource? SingleOrDefault<TSource>(IEnumerable<TSource> source, Func<TSource, bool> predicate)
+    => Enumerable.SingleOrDefault(source, predicate)
+    ;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public TSource? SingleOrDefault(Func<TSource, bool> predicate)
-      => @this.SingleOrDefault(predicate, default!);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public TSource? LastOrDefault(Func<TSource, bool> predicate)
-      => @this.LastOrDefault(predicate, default!);
-
-  }
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public static TSource? LastOrDefault<TSource>(IEnumerable<TSource> source, Func<TSource, bool> predicate)
+    => Enumerable.LastOrDefault(source, predicate)
+    ;
 
 }
 
