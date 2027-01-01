@@ -635,7 +635,7 @@ public class PathTests {
   [TestCase(@"..\a\.", @"C:\b\c", @"C:\b\a")]
   [TestCase(@"\a", @"C:\b", @"C:\a")]
   [TestCase(@"\a", @"\\server\share\b", @"\\server\share\a")]
-  [TestCase("C:a", @"c:\b", @"c:\b\a")]
+  [TestCase("C:a", @"C:\b", @"C:\b\a")]
   [TestCase("D:a", @"C:\b", @"D:\a")]
   [TestCase("D:", @"C:\b", @"D:\")]
   [TestCase(@"D:\a\..\b", @"C:\b", @"D:\b")]
@@ -647,6 +647,22 @@ public class PathTests {
   public void GetFullPath_BasePathOnWindows_ReplacesTheCurrentDirectory(string path, string basePath, string expected) {
     if (!_isWindows)
       Assert.Ignore("Windows paths");
+
+    Assert.That(Path.GetFullPath(path, basePath), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("C:a", @"c:\b", @"c:\b\a")]
+  [TestCase("c:a", @"C:\b", @"C:\b\a")]
+  [TestCase("C:a", @"\\?\c:\bc", @"\\?\c:\bc\a")]
+  public void GetFullPath_DriveOfTheBasePathInOtherCase_IsTheSameDrive(string path, string basePath, string expected) {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    // .NET Core 2.1 to .NET 8 have the member, but they compare the drive letters case-sensitively
+    if (Environment.Version.Major is 3 or >= 5 and < 9)
+      Assert.Ignore("the framework's own member takes them for different drives");
 
     Assert.That(Path.GetFullPath(path, basePath), Is.EqualTo(expected));
   }
