@@ -230,9 +230,9 @@ public static partial class PathPolyfills {
   public static string GetRelativePath(string relativeTo, string path) {
     ArgumentNullException.ThrowIfNull(relativeTo);
     ArgumentNullException.ThrowIfNull(path);
-    if (PathSyntax.IsEffectivelyEmpty(relativeTo))
+    if (PathSyntax.IsEffectivelyEmpty(relativeTo.AsSpan()))
       throw new ArgumentException("The path is empty.", nameof(relativeTo));
-    if (PathSyntax.IsEffectivelyEmpty(path))
+    if (PathSyntax.IsEffectivelyEmpty(path.AsSpan()))
       throw new ArgumentException("The path is empty.", nameof(path));
 
     relativeTo = Path.GetFullPath(relativeTo);

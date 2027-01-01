@@ -532,4 +532,178 @@ public class PathTests {
 
   #endregion
 
+  #region spans, TryJoin and a base path
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase("", "", "", "", "")]
+  [TestCase("a", "", "a", "a", "")]
+  [TestCase("a.b", "", "a.b", "a", ".b")]
+  [TestCase("a.", "", "a.", "a", "")]
+  [TestCase(".a", "", ".a", "", ".a")]
+  [TestCase("a/b.c.d", "a", "b.c.d", "b.c", ".d")]
+  [TestCase("a.b/c", "a.b", "c", "c", "")]
+  [TestCase("a//b/", "a//b", "", "", "")]
+  [TestCase("a//b", "a", "b", "b", "")]
+  [TestCase("/", "", "", "", "")]
+  [TestCase("/a", "/", "a", "a", "")]
+  public void PathParts_OfASpan_AreSlicesOfIt(string path, string directory, string name, string withoutExtension, string extension) {
+    var span = path.AsSpan();
+    Assert.That(Path.GetDirectoryName(span).ToString(), Is.EqualTo(directory));
+    Assert.That(Path.GetFileName(span).ToString(), Is.EqualTo(name));
+    Assert.That(Path.GetFileNameWithoutExtension(span).ToString(), Is.EqualTo(withoutExtension));
+    Assert.That(Path.GetExtension(span).ToString(), Is.EqualTo(extension));
+    Assert.That(Path.HasExtension(span), Is.EqualTo(extension.Length > 0));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("", "", false, "")]
+  [TestCase("  ", "", false, "  ")]
+  [TestCase("a", "", false, "a")]
+  [TestCase("C:", "C:", true, "")]
+  [TestCase("C:a", "C:", true, "a")]
+  [TestCase("1:a", "", false, "1:a")]
+  [TestCase(@"C:/a", "C:/", true, "a")]
+  [TestCase(@"\a", @"\", true, "a")]
+  [TestCase(@"\\server\share\a", @"\\server\share", true, "a")]
+  [TestCase(@"\\?\C:\a", @"\\?\C:\", true, "a")]
+  public void PathRoot_OfASpanOnWindows_IsDriveShareOrSeparator(string path, string root, bool isRooted, string name) {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    Assert.That(Path.GetPathRoot(path.AsSpan()).ToString(), Is.EqualTo(root));
+    Assert.That(Path.IsPathRooted(path.AsSpan()), Is.EqualTo(isRooted));
+    Assert.That(Path.GetFileName(path.AsSpan()).ToString(), Is.EqualTo(name));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("", "", false)]
+  [TestCase("a/b", "", false)]
+  [TestCase("C:/a", "", false)]
+  [TestCase("/", "/", true)]
+  [TestCase("//a", "/", true)]
+  public void PathRoot_OfASpanOnUnix_IsOneSlash(string path, string root, bool isRooted) {
+    if (_isWindows)
+      Assert.Ignore("Unix paths");
+
+    // .NET Core 3.1 has the member, but on Unix it finds no root at all there
+    if (Environment.Version.Major != 3)
+      Assert.That(Path.GetPathRoot(path.AsSpan()).ToString(), Is.EqualTo(root));
+
+    Assert.That(Path.IsPathRooted(path.AsSpan()), Is.EqualTo(isRooted));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase("", "", "")]
+  [TestCase("a", "", "")]
+  [TestCase("", "b", "")]
+  [TestCase("", "", "c")]
+  [TestCase("a", "b", "")]
+  [TestCase("a/", "b", "")]
+  [TestCase("a", "/b", "c")]
+  [TestCase("a/", "/b", "c/")]
+  [TestCase("a", "", "c")]
+  [TestCase("a", "/", "c")]
+  public void TryJoin_ExactlyFittingOrOneTooShort_JoinsOrWritesNothing(string path1, string path2, string path3) {
+    _Check(Path.Join(path1, path2, path3), (char[] target, out int written) => Path.TryJoin(path1.AsSpan(), path2.AsSpan(), path3.AsSpan(), target, out written));
+    _Check(Path.Join(path1, path2), (char[] target, out int written) => Path.TryJoin(path1.AsSpan(), path2.AsSpan(), target, out written));
+
+    static void _Check(string expected, TryJoinInto tryJoin) {
+      var target = new char[expected.Length];
+      Assert.That(tryJoin(target, out var written), Is.True);
+      Assert.That(written, Is.EqualTo(expected.Length));
+      Assert.That(new string(target), Is.EqualTo(expected));
+      if (expected.Length == 0)
+        return;
+
+      target = new char[expected.Length - 1];
+      Assert.That(tryJoin(target, out written), Is.False);
+      Assert.That(written, Is.EqualTo(0));
+      Assert.That(target, Is.All.EqualTo('\0'));
+    }
+  }
+
+  private delegate bool TryJoinInto(char[] target, out int written);
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("a", @"C:\b", @"C:\b\a")]
+  [TestCase("", @"C:\b\..\c", @"C:\b\..\c")]
+  [TestCase(@"..\a\.", @"C:\b\c", @"C:\b\a")]
+  [TestCase(@"\a", @"C:\b", @"C:\a")]
+  [TestCase(@"\a", @"\\server\share\b", @"\\server\share\a")]
+  [TestCase("C:a", @"c:\b", @"c:\b\a")]
+  [TestCase("D:a", @"C:\b", @"D:\a")]
+  [TestCase("D:", @"C:\b", @"D:\")]
+  [TestCase(@"D:\a\..\b", @"C:\b", @"D:\b")]
+  [TestCase(@"..\a", @"\\?\C:\bc\d", @"\\?\C:\bc\a")]
+  [TestCase(@"..\..\..", @"\\?\C:\bc\d", @"\\?\C:\")]
+  [TestCase("C:a", @"\\?\C:\bc", @"\\?\C:\bc\a")]
+  [TestCase("D:a", @"\\?\C:\bc", @"\\?\D:\a")]
+  [TestCase(@"\\?\C:\a\..\b", @"C:\b", @"\\?\C:\a\..\b")]
+  public void GetFullPath_BasePathOnWindows_ReplacesTheCurrentDirectory(string path, string basePath, string expected) {
+    if (!_isWindows)
+      Assert.Ignore("Windows paths");
+
+    Assert.That(Path.GetFullPath(path, basePath), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Platform")]
+  [TestCase("a", "/b", "/b/a")]
+  [TestCase("", "/b/../c", "/c")]
+  [TestCase("../../../a/", "/b/c", "/a/")]
+  [TestCase("/a/./d", "/b", "/a/d")]
+  [TestCase("C:a", "/b", "/b/C:a")]
+  public void GetFullPath_BasePathOnUnix_ReplacesTheCurrentDirectory(string path, string basePath, string expected) {
+    if (_isWindows)
+      Assert.Ignore("Unix paths");
+
+    Assert.That(Path.GetFullPath(path, basePath), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void GetFullPath_BadArguments_ThrowsLikeDotNet() {
+    var basePath = _isWindows ? @"C:\b" : "/b";
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.GetFullPath(null, basePath)).ParamName, Is.EqualTo("path"));
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.GetFullPath("a", null)).ParamName, Is.EqualTo("basePath"));
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetFullPath("a", "b")).ParamName, Is.EqualTo("basePath"));
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetFullPath("a", "")).ParamName, Is.EqualTo("basePath"));
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetFullPath("a\0", basePath)).ParamName, Is.Null);
+    Assert.That(Assert.Throws<ArgumentException>(() => Path.GetFullPath("a", basePath + "\0")).ParamName, Is.Null);
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(0)]
+  [TestCase(1)]
+  [TestCase(2)]
+  [TestCase(3)]
+  [TestCase(4)]
+  [TestCase(5)]
+  [TestCase(7)]
+  public void CombineAndJoin_SpanOfPaths_EqualTheOnesOfAnArray(int count) {
+    var paths = new string[count];
+    for (var i = 0; i < count; ++i)
+      paths[i] = i == 1 ? "" : "p" + i;
+
+    ReadOnlySpan<string> span = paths;
+    var expected = string.Join(Path.DirectorySeparatorChar.ToString(), Array.FindAll(paths, p => p.Length > 0));
+    Assert.That(Path.Combine(span), Is.EqualTo(expected));
+    Assert.That(Path.Join(span), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void CombineAndJoin_SpanWithNull_OnlyCombineThrows() {
+    Assert.That(Assert.Throws<ArgumentNullException>(() => Path.Combine((ReadOnlySpan<string>)new[] { "a", null })).ParamName, Is.EqualTo("paths"));
+    Assert.That(Path.Join((ReadOnlySpan<string>)new[] { null, "a", null }), Is.EqualTo("a"));
+  }
+
+  #endregion
+
 }
