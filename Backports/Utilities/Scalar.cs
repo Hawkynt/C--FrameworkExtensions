@@ -744,7 +744,7 @@ internal static class Scalar<T> {
     CachedTypeCode.Pointer => Promote((As<nint>(left), As<nint>(right)) switch {
       var (l, r) => (l + r) switch {
         var result when l > 0 && r > 0 && result < 0 => MaxPointer,
-        var result when l < 0 && r < 0 && result > 0 => MinPointer,
+        var result when l < 0 && r < 0 && result >= 0 => MinPointer,
         var result => result
       }
     }),
@@ -754,7 +754,7 @@ internal static class Scalar<T> {
     CachedTypeCode.Int64 => Promote((As<long>(left), As<long>(right)) switch {
       var (l, r) => (l + r) switch {
         var result when l > 0 && r > 0 && result < 0 => long.MaxValue,
-        var result when l < 0 && r < 0 && result > 0 => long.MinValue,
+        var result when l < 0 && r < 0 && result >= 0 => long.MinValue,
         var result => result
       }
     }),
@@ -785,7 +785,7 @@ internal static class Scalar<T> {
     CachedTypeCode.Char => Promote((char)Math.Min(char.MaxValue, Math.Max(char.MinValue, As<char>(left) - As<char>(right)))),
     CachedTypeCode.Pointer => Promote((As<nint>(left), As<nint>(right)) switch {
       var (l, r) => (l - r) switch {
-        var result when l > 0 && r < 0 && result < 0 => MaxPointer,
+        var result when l >= 0 && r < 0 && result < 0 => MaxPointer,
         var result when l < 0 && r > 0 && result > 0 => MinPointer,
         var result => result
       }

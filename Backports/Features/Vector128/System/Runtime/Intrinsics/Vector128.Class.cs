@@ -1600,32 +1600,6 @@ public static partial class Vector128Polyfills {
       }
     }
 
-    // ===== SATURATION ARITHMETIC =====
-
-    /// <summary>Adds two vectors with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<T> AddSaturate<T>(Vector128<T> left, Vector128<T> right) where T : struct {
-      var result = Vector128<T>.Zero;
-      for (var i = 0; i < Vector128<T>.Count; ++i) {
-        var l = Vector128.GetElement(left, i);
-        var r = Vector128.GetElement(right, i);
-        result = Vector128.WithElement(result, i, Scalar<T>.AddSaturate(l, r));
-      }
-      return result;
-    }
-
-    /// <summary>Subtracts two vectors with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<T> SubtractSaturate<T>(Vector128<T> left, Vector128<T> right) where T : struct {
-      var result = Vector128<T>.Zero;
-      for (var i = 0; i < Vector128<T>.Count; ++i) {
-        var l = Vector128.GetElement(left, i);
-        var r = Vector128.GetElement(right, i);
-        result = Vector128.WithElement(result, i, Scalar<T>.SubtractSaturate(l, r));
-      }
-      return result;
-    }
-
     // ===== MIN/MAX MAGNITUDE =====
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1786,71 +1760,31 @@ public static partial class Vector128Polyfills {
 
     // ===== FLOAT PREDICATES =====
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<float> IsFinite(Vector128<float> vector) {
-      var result = Vector128<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector128<float>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, float.IsFinite(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    // The signatures of earlier releases; .NET 10 has one generic method for each.
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<double> IsFinite(Vector128<double> vector) {
-      var result = Vector128<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector128<double>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, !double.IsNaN(v) && !double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector128<float> IsFinite(Vector128<float> vector) => Vector128.IsFinite<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<float> IsInfinity(Vector128<float> vector) {
-      var result = Vector128<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector128<float>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, float.IsInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector128<double> IsFinite(Vector128<double> vector) => Vector128.IsFinite<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<double> IsInfinity(Vector128<double> vector) {
-      var result = Vector128<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector128<double>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector128<float> IsInfinity(Vector128<float> vector) => Vector128.IsInfinity<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<float> IsNegativeInfinity(Vector128<float> vector) {
-      var result = Vector128<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector128<float>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, float.IsNegativeInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector128<double> IsInfinity(Vector128<double> vector) => Vector128.IsInfinity<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<double> IsNegativeInfinity(Vector128<double> vector) {
-      var result = Vector128<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector128<double>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, double.IsNegativeInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector128<float> IsNegativeInfinity(Vector128<float> vector) => Vector128.IsNegativeInfinity<float>(vector);
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<double> IsNegativeInfinity(Vector128<double> vector) => Vector128.IsNegativeInfinity<double>(vector);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<float> IsPositiveInfinity(Vector128<float> vector) {
@@ -1874,80 +1808,21 @@ public static partial class Vector128Polyfills {
       return result;
     }
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<float> IsNormal(Vector128<float> vector) {
-      var result = Vector128<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector128<float>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, float.IsNormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector128<float> IsNormal(Vector128<float> vector) => Vector128.IsNormal<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<double> IsNormal(Vector128<double> vector) {
-      var result = Vector128<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector128<double>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var isNormal = exponent != 0 && exponent != 0x7FF && v != 0d;
-        result = Vector128.WithElement(result, i, isNormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector128<double> IsNormal(Vector128<double> vector) => Vector128.IsNormal<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<float> IsSubnormal(Vector128<float> vector) {
-      var result = Vector128<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector128<float>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        result = Vector128.WithElement(result, i, float.IsSubnormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector128<float> IsSubnormal(Vector128<float> vector) => Vector128.IsSubnormal<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<double> IsSubnormal(Vector128<double> vector) {
-      var result = Vector128<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector128<double>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var mantissa = bits & 0xFFFFFFFFFFFFF;
-        var isSubnormal = exponent == 0 && mantissa != 0;
-        result = Vector128.WithElement(result, i, isSubnormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<T> IsOddInteger<T>(Vector128<T> vector) where T : struct {
-      var result = Vector128<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector128<T>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        var isOdd = (Convert.ToInt64(v) & 1) == 1;
-        result = Vector128.WithElement(result, i, isOdd ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<T> IsEvenInteger<T>(Vector128<T> vector) where T : struct {
-      var result = Vector128<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector128<T>.Count; ++i) {
-        var v = Vector128.GetElement(vector, i);
-        var isEven = (Convert.ToInt64(v) & 1) == 0;
-        result = Vector128.WithElement(result, i, isEven ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
+    public static Vector128<double> IsSubnormal(Vector128<double> vector) => Vector128.IsSubnormal<double>(vector);
 
     // ===== TRANSCENDENTAL FUNCTIONS =====
 
@@ -2067,114 +1942,6 @@ public static partial class Vector128Polyfills {
     public static Vector128<T> MultiplyAddEstimate<T>(Vector128<T> left, Vector128<T> right, Vector128<T> addend) where T : struct
       => Vector128.Add(Vector128.Multiply(left, right), addend);
 
-
-    /// <summary>
-    /// Checks if all elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool All<T>(Vector128<T> vector, T value) where T : struct {
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (!Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), value))
-          return false;
-      return true;
-    }
-
-    /// <summary>
-    /// Checks if any element in the vector equals the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Any<T>(Vector128<T> vector, T value) where T : struct {
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), value))
-          return true;
-      return false;
-    }
-
-    /// <summary>
-    /// Checks if no elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool None<T>(Vector128<T> vector, T value) where T : struct => !Any(vector, value);
-
-    /// <summary>
-    /// Checks if all elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool AllWhereAllBitsSet<T>(Vector128<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (!Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), allSet))
-          return false;
-      return true;
-    }
-
-    /// <summary>
-    /// Checks if any element in the vector has all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool AnyWhereAllBitsSet<T>(Vector128<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), allSet))
-          return true;
-      return false;
-    }
-
-    /// <summary>
-    /// Checks if no elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool NoneWhereAllBitsSet<T>(Vector128<T> vector) where T : struct => !AnyWhereAllBitsSet(vector);
-
-    /// <summary>
-    /// Counts how many elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Count<T>(Vector128<T> vector, T value) where T : struct {
-      var count = 0;
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), value))
-          ++count;
-      return count;
-    }
-
-    /// <summary>
-    /// Counts how many elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int CountWhereAllBitsSet<T>(Vector128<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      var count = 0;
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), allSet))
-          ++count;
-      return count;
-    }
-
-    /// <summary>
-    /// Returns the index of the first element that has all bits set, or -1 if not found.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int IndexOfWhereAllBitsSet<T>(Vector128<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector128<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), allSet))
-          return i;
-      return -1;
-    }
-
-    /// <summary>
-    /// Returns the index of the last element that has all bits set, or -1 if not found.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int LastIndexOfWhereAllBitsSet<T>(Vector128<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = Vector128<T>.Count - 1; i >= 0; --i)
-        if (Scalar<T>.ObjectEquals(Vector128.GetElement(vector, i), allSet))
-          return i;
-      return -1;
-    }
-
     /// <summary>
     /// Creates a vector with sequential values starting from the specified start value and incrementing by the specified step.
     /// </summary>
@@ -2185,104 +1952,6 @@ public static partial class Vector128Polyfills {
       for (var i = 0; i < Vector128<T>.Count; ++i) {
         result = Vector128.WithElement(result, i, current);
         current = Scalar<T>.Add(current, step);
-      }
-      return result;
-    }
-
-    // ===== NARROWWITHSATURATION METHODS =====
-
-    /// <summary>Narrows two Vector128&lt;int&gt; to one Vector128&lt;short&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<short> NarrowWithSaturation(Vector128<int> lower, Vector128<int> upper) {
-      var result = Vector128<short>.Zero;
-      var lowerCount = Vector128<int>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (short)Math.Clamp(val, short.MinValue, short.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (short)Math.Clamp(val, short.MinValue, short.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector128&lt;uint&gt; to one Vector128&lt;ushort&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<ushort> NarrowWithSaturation(Vector128<uint> lower, Vector128<uint> upper) {
-      var result = Vector128<ushort>.Zero;
-      var lowerCount = Vector128<uint>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (ushort)Math.Min(val, ushort.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (ushort)Math.Min(val, ushort.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector128&lt;short&gt; to one Vector128&lt;sbyte&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<sbyte> NarrowWithSaturation(Vector128<short> lower, Vector128<short> upper) {
-      var result = Vector128<sbyte>.Zero;
-      var lowerCount = Vector128<short>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (sbyte)Math.Clamp(val, sbyte.MinValue, sbyte.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (sbyte)Math.Clamp(val, sbyte.MinValue, sbyte.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector128&lt;ushort&gt; to one Vector128&lt;byte&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<byte> NarrowWithSaturation(Vector128<ushort> lower, Vector128<ushort> upper) {
-      var result = Vector128<byte>.Zero;
-      var lowerCount = Vector128<ushort>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (byte)Math.Min(val, byte.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (byte)Math.Min(val, byte.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector128&lt;long&gt; to one Vector128&lt;int&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<int> NarrowWithSaturation(Vector128<long> lower, Vector128<long> upper) {
-      var result = Vector128<int>.Zero;
-      var lowerCount = Vector128<long>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (int)Math.Clamp(val, int.MinValue, int.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (int)Math.Clamp(val, int.MinValue, int.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector128&lt;ulong&gt; to one Vector128&lt;uint&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector128<uint> NarrowWithSaturation(Vector128<ulong> lower, Vector128<ulong> upper) {
-      var result = Vector128<uint>.Zero;
-      var lowerCount = Vector128<ulong>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(lower, i);
-        result = Vector128.WithElement(result, i, (uint)Math.Min(val, uint.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = Vector128.GetElement(upper, i);
-        result = Vector128.WithElement(result, i + lowerCount, (uint)Math.Min(val, uint.MaxValue));
       }
       return result;
     }
@@ -2430,6 +2099,267 @@ public static partial class Vector128Polyfills {
         result = Vector128.WithElement(result, i, (double)Vector128.GetElement(source, i + count));
       return result;
     }
+
+  }
+}
+
+}
+#endif
+
+// ========== WAVE 6 (.NET 10) ==========
+
+#if !SUPPORTS_VECTOR128STATIC_WAVE6
+
+namespace System.Runtime.Intrinsics {
+
+public static partial class Vector128Polyfills {
+  extension(Vector128) {
+
+    // ===== SATURATION ARITHMETIC =====
+
+    /// <summary>Adds two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> AddSaturate<T>(Vector128<T> left, Vector128<T> right) where T : struct
+      => VectorElements.AddSaturate(left, right);
+
+    /// <summary>Subtracts two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> SubtractSaturate<T>(Vector128<T> left, Vector128<T> right) where T : struct
+      => VectorElements.SubtractSaturate(left, right);
+
+    /// <summary>Narrows two vectors of <see cref="short"/> to one of <see cref="sbyte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<sbyte> NarrowWithSaturation(Vector128<short> lower, Vector128<short> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<short>, short, Vector128<sbyte>, sbyte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ushort"/> to one of <see cref="byte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<byte> NarrowWithSaturation(Vector128<ushort> lower, Vector128<ushort> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<ushort>, ushort, Vector128<byte>, byte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="int"/> to one of <see cref="short"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<short> NarrowWithSaturation(Vector128<int> lower, Vector128<int> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<int>, int, Vector128<short>, short>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="uint"/> to one of <see cref="ushort"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<ushort> NarrowWithSaturation(Vector128<uint> lower, Vector128<uint> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<uint>, uint, Vector128<ushort>, ushort>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="long"/> to one of <see cref="int"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<int> NarrowWithSaturation(Vector128<long> lower, Vector128<long> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<long>, long, Vector128<int>, int>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ulong"/> to one of <see cref="uint"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<uint> NarrowWithSaturation(Vector128<ulong> lower, Vector128<ulong> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<ulong>, ulong, Vector128<uint>, uint>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="double"/> to one of <see cref="float"/>; a value that does not fit becomes infinity.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<float> NarrowWithSaturation(Vector128<double> lower, Vector128<double> upper)
+      => VectorElements.NarrowWithSaturation<Vector128<double>, double, Vector128<float>, float>(lower, upper);
+
+    // ===== SEARCH =====
+
+    /// <summary>Determines whether all elements equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool All<T>(Vector128<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == VectorElements.FullMask(Vector128<T>.Count);
+
+    /// <summary>Determines whether at least one element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Any<T>(Vector128<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) != 0;
+
+    /// <summary>Determines whether no element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool None<T>(Vector128<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == 0;
+
+    /// <summary>Counts the elements that equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int Count<T>(Vector128<T> vector, T value) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the first element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOf<T>(Vector128<T> vector, T value) where T : struct
+      => VectorElements.FirstIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the last element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOf<T>(Vector128<T> vector, T value) where T : struct
+      => VectorElements.LastIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Determines whether all elements have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AllWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == VectorElements.FullMask(Vector128<T>.Count);
+
+    /// <summary>Determines whether at least one element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AnyWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) != 0;
+
+    /// <summary>Determines whether no element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool NoneWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == 0;
+
+    /// <summary>Counts the elements that have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int CountWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the first element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOfWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => VectorElements.FirstIndex(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the last element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOfWhereAllBitsSet<T>(Vector128<T> vector) where T : struct
+      => VectorElements.LastIndex(VectorElements.AllBitsSetMask(vector));
+
+    // ===== CLASSIFICATION =====
+
+    /// <summary>Sets all bits of each element that is finite and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsFinite<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsFinite>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsInfinity<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsInfinity>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is negative infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsNegativeInfinity<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsNegativeInfinity>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a normal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsNormal<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsNormal>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a subnormal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsSubnormal<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsSubnormal>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsInteger<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsInteger>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an even whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsEvenInteger<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsEvenInteger>(vector, Vector128<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an odd whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> IsOddInteger<T>(Vector128<T> vector) where T : struct
+      => VectorElements.Classify<Vector128<T>, T, VectorElements.IsOddInteger>(vector, Vector128<T>.Count);
+
+    // ===== SHUFFLE =====
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<byte> ShuffleNative(Vector128<byte> vector, Vector128<byte> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<sbyte> ShuffleNative(Vector128<sbyte> vector, Vector128<sbyte> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<short> ShuffleNative(Vector128<short> vector, Vector128<short> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<ushort> ShuffleNative(Vector128<ushort> vector, Vector128<ushort> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<int> ShuffleNative(Vector128<int> vector, Vector128<int> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<uint> ShuffleNative(Vector128<uint> vector, Vector128<uint> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<long> ShuffleNative(Vector128<long> vector, Vector128<long> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<ulong> ShuffleNative(Vector128<ulong> vector, Vector128<ulong> indices)
+      => Vector128.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<float> ShuffleNative(Vector128<float> vector, Vector128<int> indices)
+      => Vector128.Shuffle(vector.AsInt32(), indices).AsSingle();
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<double> ShuffleNative(Vector128<double> vector, Vector128<long> indices)
+      => Vector128.Shuffle(vector.AsInt64(), indices).AsDouble();
+
+  }
+}
+
+// Two classes, because vector.AsPlane() and Vector128.AsPlane(vector) would be the same method in one.
+public static partial class Vector128Polyfills {
+
+  /// <summary>Reinterprets a vector as a plane.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Numerics.Plane AsPlane(this Vector128<float> value) => Unsafe.As<Vector128<float>, Numerics.Plane>(ref value);
+
+  /// <summary>Reinterprets a vector as a quaternion.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Numerics.Quaternion AsQuaternion(this Vector128<float> value) => Unsafe.As<Vector128<float>, Numerics.Quaternion>(ref value);
+
+  /// <summary>Reinterprets a plane as a vector.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector128<float> AsVector128(this Numerics.Plane value) => Unsafe.As<Numerics.Plane, Vector128<float>>(ref value);
+
+  /// <summary>Reinterprets a quaternion as a vector.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static Vector128<float> AsVector128(this Numerics.Quaternion value) => Unsafe.As<Numerics.Quaternion, Vector128<float>>(ref value);
+
+}
+
+public static class Vector128NumericsPolyfills {
+  extension(Vector128) {
+
+    /// <summary>Reinterprets a vector as a plane.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Numerics.Plane AsPlane(Vector128<float> value) => Unsafe.As<Vector128<float>, Numerics.Plane>(ref value);
+
+    /// <summary>Reinterprets a vector as a quaternion.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Numerics.Quaternion AsQuaternion(Vector128<float> value) => Unsafe.As<Vector128<float>, Numerics.Quaternion>(ref value);
+
+    /// <summary>Reinterprets a plane as a vector.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<float> AsVector128(Numerics.Plane value) => Unsafe.As<Numerics.Plane, Vector128<float>>(ref value);
+
+    /// <summary>Reinterprets a quaternion as a vector.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<float> AsVector128(Numerics.Quaternion value) => Unsafe.As<Numerics.Quaternion, Vector128<float>>(ref value);
 
   }
 }

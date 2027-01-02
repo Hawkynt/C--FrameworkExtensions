@@ -25,7 +25,7 @@ using MethodImplOptions = Utilities.MethodImplOptions;
 
 namespace System.Runtime.Intrinsics;
 
-internal static class VectorElements {
+internal static partial class VectorElements {
 
   /// <summary>Whether <typeparamref name="T"/> is an element type the generic vector types support.</summary>
   public static bool IsSupported<T>()
@@ -78,21 +78,6 @@ internal static class VectorElements {
         return false;
 
     return true;
-  }
-
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static bool AreEqual<T>(T left, T right) {
-    if (typeof(T) == typeof(float))
-      return Unsafe.As<T, float>(ref left) == Unsafe.As<T, float>(ref right);
-    if (typeof(T) == typeof(double))
-      return Unsafe.As<T, double>(ref left) == Unsafe.As<T, double>(ref right);
-
-    return Unsafe.SizeOf<T>() switch {
-      1 => Unsafe.As<T, byte>(ref left) == Unsafe.As<T, byte>(ref right),
-      2 => Unsafe.As<T, ushort>(ref left) == Unsafe.As<T, ushort>(ref right),
-      4 => Unsafe.As<T, uint>(ref left) == Unsafe.As<T, uint>(ref right),
-      _ => Unsafe.As<T, ulong>(ref left) == Unsafe.As<T, ulong>(ref right)
-    };
   }
 
   /// <summary>Shifts each element left; the count is masked to the element's bit width, floating-point elements shift their bits.</summary>
