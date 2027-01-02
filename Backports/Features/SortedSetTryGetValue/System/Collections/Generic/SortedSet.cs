@@ -17,7 +17,7 @@
 
 #endregion
 
-// SortedSet was added in .NET 4.0, guard with SUPPORTS_ISET
+// TryGetValue came with .NET Framework 4.7.2 and .NET Core 2.0, the class itself with .NET Framework 4.0 (SUPPORTS_ISET)
 #if !SUPPORTS_SORTEDSET_TRYGETVALUE
 
 using System.Diagnostics.CodeAnalysis;
@@ -44,13 +44,20 @@ public static partial class SortedSetPolyfills {
     public bool TryGetValue(T equalValue, [MaybeNullWhen(false)] out T actualValue) {
       Against.ThisIsNull(@this);
 
-      var comparer = @this.Comparer;
-      foreach (var item in @this) {
-        if (comparer.Compare(item, equalValue) != 0)
-          continue;
-        actualValue = item;
+#if SUPPORTS_ISET
+
+      // Asked first, because a view throws for bounds outside of its range
+      if (@this.Contains(equalValue)) {
+        actualValue = @this.GetViewBetween(equalValue, equalValue).Min!;
         return true;
       }
+#else
+      var node = @this.FindNode(equalValue);
+      if (node != null) {
+        actualValue = node.item;
+        return true;
+      }
+#endif
 
       actualValue = default;
       return false;

@@ -262,7 +262,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
 - System.Collections.Generic
   - [HashSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.hashset-1)&lt;T&gt; (.NET Framework 2.0; a port of the one of .NET 10 with the members .NET Framework 3.5 has, so no `ISet<T>`)
   - [OrderedDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2)&lt;TKey, TValue&gt;
-  - [SortedSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.sortedset-1)&lt;T&gt;
+  - [SortedSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.sortedset-1)&lt;T&gt; (.NET Framework 2.0 and 3.5; a port of the one of .NET 10 with the members .NET Framework 4.0 has, so `ISet<T>` but no `IReadOnlyCollection<T>`)
   - [PriorityQueue](https://learn.microsoft.com/dotnet/api/system.collections.generic.priorityqueue-2)&lt;TElement, TPriority&gt;
   - [ReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlydictionary-2)&lt;TKey, TValue&gt;
 
