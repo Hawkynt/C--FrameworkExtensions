@@ -122,6 +122,107 @@ public partial class MathTests {
 
   #endregion
 
+  #region Lerp Tests - wide ranges, descending ranges and results outside the type
+
+  [Test]
+  [TestCase(200U, 100U, 0.5, 150U)]                         // descending
+  [TestCase(200U, 100U, 1.0, 100U)]
+  [TestCase(uint.MaxValue, 0U, 0.5, 2147483647U)]
+  [TestCase(0U, uint.MaxValue, 1.0, uint.MaxValue)]
+  [TestCase(uint.MaxValue, uint.MaxValue, 0.0, uint.MaxValue)]
+  [Category("EdgeCase")]
+  [Description("Validates uint Lerp for descending and wide ranges")]
+  public void Lerp_UInt_DescendingAndWide_ReturnsCorrectValue(uint start, uint end, double t, uint expected) {
+    Assert.That(start.Lerp(end, t), Is.EqualTo(expected));
+    Assert.That(start.Lerp(end, (float)t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, (float)t), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [TestCase(int.MinValue, int.MaxValue, 0.0, int.MinValue)] // the distance does not fit into an int
+  [TestCase(int.MinValue, int.MaxValue, 0.5, 0)]
+  [TestCase(int.MinValue, int.MaxValue, 1.0, int.MaxValue)]
+  [TestCase(int.MaxValue, int.MinValue, 1.0, int.MinValue)]
+  [TestCase(16777217, 33554435, 0.0, 16777217)]             // no float has these values
+  [TestCase(16777217, 33554435, 1.0, 33554435)]
+  [TestCase(-16777215, 16777216, 1.0, 16777216)]            // the distance is no float
+  [TestCase(-8388607, 8388608, 1.0, 8388608)]
+  [TestCase(1000, 1100, 0.5, 1050)]
+  [Category("EdgeCase")]
+  [Description("Validates int Lerp for ranges wider than int and values no float has")]
+  public void Lerp_Int_Wide_ReturnsCorrectValue(int start, int end, double t, int expected) {
+    Assert.That(start.Lerp(end, t), Is.EqualTo(expected));
+    Assert.That(start.Lerp(end, (float)t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, (float)t), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [TestCase(0UL, ulong.MaxValue, 1.0, ulong.MaxValue)]
+  [TestCase(ulong.MaxValue, 0UL, 1.0, 0UL)]
+  [TestCase(0UL, ulong.MaxValue, 0.75, 13835058055282163712UL)]
+  [TestCase(5UL, 9007199254740998UL, 1.0, 9007199254740998UL)] // the distance is no double
+  [TestCase(200UL, 100UL, 0.5, 150UL)]
+  [Category("EdgeCase")]
+  [Description("Validates ulong Lerp for wide ranges")]
+  public void Lerp_ULong_Wide_ReturnsCorrectValue(ulong start, ulong end, double t, ulong expected) {
+    Assert.That(start.Lerp(end, t), Is.EqualTo(expected));
+    Assert.That(start.Lerp(end, (float)t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, (float)t), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [TestCase(long.MinValue, long.MaxValue, 1.0, long.MaxValue)]
+  [TestCase(long.MaxValue, long.MinValue, 1.0, long.MinValue)]
+  [TestCase(long.MinValue, long.MaxValue, 0.5, 0L)]
+  [TestCase(long.MinValue, long.MaxValue, 0.75, 4611686018427387904L)]
+  [TestCase(-5L, 9007199254740988L, 1.0, 9007199254740988L)] // the distance is no double
+  [Category("EdgeCase")]
+  [Description("Validates long Lerp for ranges wider than long")]
+  public void Lerp_Long_Wide_ReturnsCorrectValue(long start, long end, double t, long expected) {
+    Assert.That(start.Lerp(end, t), Is.EqualTo(expected));
+    Assert.That(start.Lerp(end, (float)t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, (float)t), Is.EqualTo(expected));
+  }
+
+  [Test]
+  [TestCase(1000000000L, 2000000000L, -0.5, 500000000L)]
+  [TestCase(2000000000L, 1000000000L, -0.5, 2500000000L)]
+  [TestCase(2000000000L, 1000000000L, 1.5, 500000000L)]
+  [Category("EdgeCase")]
+  [Description("Validates extrapolation before the start")]
+  public void LerpUnclamped_LongAndULong_NegativeParameter_ExtrapolatesBeforeStart(long start, long end, double t, long expected) {
+    Assert.That(start.LerpUnclamped(end, t), Is.EqualTo(expected));
+    Assert.That(start.LerpUnclamped(end, (float)t), Is.EqualTo(expected));
+    Assert.That(((ulong)start).LerpUnclamped((ulong)end, t), Is.EqualTo((ulong)expected));
+    Assert.That(((ulong)start).LerpUnclamped((ulong)end, (float)t), Is.EqualTo((ulong)expected));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [Description("Validates that a result outside the type wraps around on every framework")]
+  public void LerpUnclamped_ResultOutsideType_WrapsAround() {
+    Assert.That(((byte)100).LerpUnclamped((byte)200, 2f), Is.EqualTo(44));
+    Assert.That(((byte)100).LerpUnclamped((byte)200, 2d), Is.EqualTo(44));
+    Assert.That(((byte)100).LerpUnclamped((byte)200, -2f), Is.EqualTo(156));
+    Assert.That(((byte)100).LerpUnclamped((byte)200, -2d), Is.EqualTo(156));
+    Assert.That(((sbyte)0).LerpUnclamped((sbyte)100, 2f), Is.EqualTo(-56));
+    Assert.That(((sbyte)0).LerpUnclamped((sbyte)100, 2d), Is.EqualTo(-56));
+    Assert.That(((ushort)0).LerpUnclamped((ushort)40000, 2f), Is.EqualTo(14464));
+    Assert.That(((ushort)0).LerpUnclamped((ushort)40000, 2d), Is.EqualTo(14464));
+    Assert.That(((short)0).LerpUnclamped((short)20000, 2f), Is.EqualTo(-25536));
+    Assert.That(((short)0).LerpUnclamped((short)20000, 2d), Is.EqualTo(-25536));
+    Assert.That(0U.LerpUnclamped(3000000000U, 2f), Is.EqualTo(1705032704U));
+    Assert.That(0U.LerpUnclamped(3000000000U, 2d), Is.EqualTo(1705032704U));
+    Assert.That(0.LerpUnclamped(2000000000, 2f), Is.EqualTo(-294967296));
+    Assert.That(0.LerpUnclamped(2000000000, 2d), Is.EqualTo(-294967296));
+  }
+
+  #endregion
+
   #region Edge Cases
 
   [Test]

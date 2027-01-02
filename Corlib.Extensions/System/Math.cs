@@ -2144,6 +2144,71 @@ public static partial class MathEx {
     return (add & ~m) | (sub & m);
   }
 
+  private const int _MAX_EXACT_FLOAT_INTEGER = 1 << 24; // up to here every integer is a float
+  private const int _MAX_EXACT_FLOAT_BOUND = 1 << 23;   // two values up to here have a distance that is a float
+
+  /// <summary>Truncates like a cast, but with the same result on every framework and processor: saturated, NaN is zero.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static long _ToInt64Saturating(double value)
+#if NET9_0_OR_GREATER
+    => (long)value; // saturates there by itself
+#else
+    => value is > -9223372036854775808d and < 9223372036854775808d
+      ? (long)value
+      : value > 0
+        ? long.MaxValue
+        : value < 0
+          ? long.MinValue
+          : 0
+    ;
+#endif
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static ulong _ToUInt64Saturating(double value)
+#if NET9_0_OR_GREATER
+    => (ulong)value; // saturates there by itself
+#else
+    => value < 9223372036854775808d
+      ? (ulong)(long)value
+      : value < 18446744073709551616d
+        ? (ulong)(long)(value - 9223372036854775808d) + (1UL << 63)
+        : value > 0
+          ? ulong.MaxValue
+          : 0
+    ;
+#endif
+
+  /// <summary>Interpolates between two values of at most 32 bits plus sign, whose distance fits into a <see cref="double"/>.</summary>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static long _LerpInt64(long a, long b, double t) => _ToInt64Saturating(a + (b - a) * t);
+
+  /// <inheritdoc cref="_LerpInt64(long, long, double)"/>
+  /// <remarks>Small values are calculated in <see cref="float"/>, so 0.29f of 100 is 29 and not 28; large ones would lose digits there.</remarks>
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  private static long _LerpInt64(long a, long b, float t)
+    => a is >= -_MAX_EXACT_FLOAT_BOUND and <= _MAX_EXACT_FLOAT_BOUND && b is >= -_MAX_EXACT_FLOAT_BOUND and <= _MAX_EXACT_FLOAT_BOUND
+      ? _ToInt64Saturating(a + (b - a) * t)
+      : _LerpInt64(a, b, (double)t)
+    ;
+
+  /// <summary>Gets the part <paramref name="t"/> of a distance, modulo 2^64 when negative.</summary>
+  private static ulong _LerpOffset(ulong distance, double t) {
+    if (t == 1)
+      return distance; // not every distance is a double
+
+    var offset = distance * t;
+    return offset < 0 ? 0UL - _ToUInt64Saturating(-offset) : _ToUInt64Saturating(offset);
+  }
+
+  /// <inheritdoc cref="_LerpOffset(ulong, double)"/>
+  private static ulong _LerpOffset(ulong distance, float t) {
+    if (distance > _MAX_EXACT_FLOAT_INTEGER)
+      return _LerpOffset(distance, (double)t);
+
+    var offset = distance * t;
+    return offset < 0 ? 0UL - _ToUInt64Saturating(-offset) : _ToUInt64Saturating(offset);
+  }
+
   /// <param name="this">The starting value.</param>
   extension(byte @this)
   {
@@ -2187,7 +2252,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// byte start = 100;
@@ -2197,7 +2262,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public byte LerpUnclamped(byte b, float t) => (byte)(@this + (b - @this) * t);
+    public byte LerpUnclamped(byte b, float t) => unchecked((byte)_ToInt64Saturating(@this + (b - @this) * t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two byte values using a double-precision floating-point parameter.
@@ -2205,7 +2270,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// byte start = 100;
@@ -2214,7 +2279,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public byte LerpUnclamped(byte b, double t) => (byte)(@this + (b - @this) * t);
+    public byte LerpUnclamped(byte b, double t) => unchecked((byte)_ToInt64Saturating(@this + (b - @this) * t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2258,7 +2323,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// sbyte start = -50;
@@ -2267,7 +2332,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public sbyte LerpUnclamped(sbyte b, float t) => (sbyte)(@this + (b - @this) * t);
+    public sbyte LerpUnclamped(sbyte b, float t) => unchecked((sbyte)_ToInt64Saturating(@this + (b - @this) * t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two sbyte values using a double-precision floating-point parameter.
@@ -2275,7 +2340,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// sbyte start = -50;
@@ -2284,7 +2349,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public sbyte LerpUnclamped(sbyte b, double t) => (sbyte)(@this + (b - @this) * t);
+    public sbyte LerpUnclamped(sbyte b, double t) => unchecked((sbyte)_ToInt64Saturating(@this + (b - @this) * t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2328,7 +2393,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// ushort start = 1000;
@@ -2337,7 +2402,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ushort LerpUnclamped(ushort b, float t) => (ushort)(@this + (b - @this) * t);
+    public ushort LerpUnclamped(ushort b, float t) => unchecked((ushort)_ToInt64Saturating(@this + (b - @this) * t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two ushort values using a double-precision floating-point parameter.
@@ -2345,7 +2410,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// ushort start = 1000;
@@ -2354,7 +2419,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ushort LerpUnclamped(ushort b, double t) => (ushort)(@this + (b - @this) * t);
+    public ushort LerpUnclamped(ushort b, double t) => unchecked((ushort)_ToInt64Saturating(@this + (b - @this) * t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2398,7 +2463,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// short start = -1000;
@@ -2407,7 +2472,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public short LerpUnclamped(short b, float t) => (short)(@this + (b - @this) * t);
+    public short LerpUnclamped(short b, float t) => unchecked((short)_ToInt64Saturating(@this + (b - @this) * t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two short values using a double-precision floating-point parameter.
@@ -2415,7 +2480,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// short start = -1000;
@@ -2424,7 +2489,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public short LerpUnclamped(short b, double t) => (short)(@this + (b - @this) * t);
+    public short LerpUnclamped(short b, double t) => unchecked((short)_ToInt64Saturating(@this + (b - @this) * t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2444,7 +2509,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public uint Lerp(uint b, float t) => (uint)(@this + (long)(b - @this) * t.ClampUnchecked(0f, 1f));
+    public uint Lerp(uint b, float t) => unchecked((uint)_LerpInt64(@this, b, t.ClampUnchecked(0f, 1f)));
 
     /// <summary>
     /// Performs linear interpolation between two uint values using a double-precision floating-point parameter.
@@ -2460,7 +2525,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public uint Lerp(uint b, double t) => (uint)(@this + (long)(b - @this) * t.ClampUnchecked(0.0, 1.0));
+    public uint Lerp(uint b, double t) => unchecked((uint)_LerpInt64(@this, b, t.ClampUnchecked(0.0, 1.0)));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two uint values using a floating-point parameter.
@@ -2468,7 +2533,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// uint start = 1000000;
@@ -2477,7 +2542,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public uint LerpUnclamped(uint b, float t) => (uint)(@this + (long)(b - @this) * t);
+    public uint LerpUnclamped(uint b, float t) => unchecked((uint)_LerpInt64(@this, b, t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two uint values using a double-precision floating-point parameter.
@@ -2485,7 +2550,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// uint start = 1000000;
@@ -2494,7 +2559,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public uint LerpUnclamped(uint b, double t) => (uint)(@this + (long)(b - @this) * t);
+    public uint LerpUnclamped(uint b, double t) => unchecked((uint)_LerpInt64(@this, b, t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2514,7 +2579,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Lerp(int b, float t) => (int)(@this + (long)(b - @this) * t.ClampUnchecked(0f, 1f));
+    public int Lerp(int b, float t) => unchecked((int)_LerpInt64(@this, b, t.ClampUnchecked(0f, 1f)));
 
     /// <summary>
     /// Performs linear interpolation between two int values using a double-precision floating-point parameter.
@@ -2530,7 +2595,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Lerp(int b, double t) => (int)(@this + (long)(b - @this) * t.ClampUnchecked(0.0, 1.0));
+    public int Lerp(int b, double t) => unchecked((int)_LerpInt64(@this, b, t.ClampUnchecked(0.0, 1.0)));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two int values using a floating-point parameter.
@@ -2538,7 +2603,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// int start = -500000;
@@ -2547,7 +2612,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int LerpUnclamped(int b, float t) => (int)(@this + (long)(b - @this) * t);
+    public int LerpUnclamped(int b, float t) => unchecked((int)_LerpInt64(@this, b, t));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two int values using a double-precision floating-point parameter.
@@ -2555,7 +2620,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// int start = -500000;
@@ -2564,7 +2629,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int LerpUnclamped(int b, double t) => (int)(@this + (long)(b - @this) * t);
+    public int LerpUnclamped(int b, double t) => unchecked((int)_LerpInt64(@this, b, t));
   }
 
   /// <param name="this">The starting value.</param>
@@ -2584,12 +2649,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong Lerp(ulong b, float t) {
-      var clampedT = t.ClampUnchecked(0f, 1f);
-      return b >= @this ?
-        @this + (ulong)((b - @this) * clampedT) :
-        @this - (ulong)((@this - b) * clampedT);
-    }
+    public ulong Lerp(ulong b, float t) => @this.LerpUnclamped(b, t.ClampUnchecked(0f, 1f));
 
     /// <summary>
     /// Performs linear interpolation between two ulong values using a double-precision floating-point parameter.
@@ -2605,12 +2665,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong Lerp(ulong b, double t) {
-      var clampedT = t.ClampUnchecked(0.0, 1.0);
-      return b >= @this ?
-        @this + (ulong)((b - @this) * clampedT) :
-        @this - (ulong)((@this - b) * clampedT);
-    }
+    public ulong Lerp(ulong b, double t) => @this.LerpUnclamped(b, t.ClampUnchecked(0.0, 1.0));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two ulong values using a floating-point parameter.
@@ -2618,7 +2673,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// ulong start = 1000000000UL;
@@ -2627,10 +2682,10 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong LerpUnclamped(ulong b, float t) =>
-      b >= @this ?
-        @this + (ulong)((b - @this) * t) :
-        @this - (ulong)((@this - b) * t);
+    public ulong LerpUnclamped(ulong b, float t) => unchecked(b >= @this
+      ? @this + _LerpOffset(b - @this, t)
+      : @this - _LerpOffset(@this - b, t)
+    );
 
     /// <summary>
     /// Performs unclamped linear interpolation between two ulong values using a double-precision floating-point parameter.
@@ -2638,7 +2693,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// ulong start = 1000000000UL;
@@ -2647,10 +2702,10 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong LerpUnclamped(ulong b, double t) =>
-      b >= @this ?
-        @this + (ulong)((b - @this) * t) :
-        @this - (ulong)((@this - b) * t);
+    public ulong LerpUnclamped(ulong b, double t) => unchecked(b >= @this
+      ? @this + _LerpOffset(b - @this, t)
+      : @this - _LerpOffset(@this - b, t)
+    );
   }
 
   /// <param name="this">The starting value.</param>
@@ -2670,12 +2725,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long Lerp(long b, float t) {
-      var clampedT = t.ClampUnchecked(0f, 1f);
-      return b >= @this ?
-        @this + (long)((ulong)(b - @this) * clampedT) :
-        @this - (long)((ulong)(@this - b) * clampedT);
-    }
+    public long Lerp(long b, float t) => @this.LerpUnclamped(b, t.ClampUnchecked(0f, 1f));
 
     /// <summary>
     /// Performs linear interpolation between two long values using a double-precision floating-point parameter.
@@ -2691,12 +2741,7 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long Lerp(long b, double t) {
-      var clampedT = t.ClampUnchecked(0.0, 1.0);
-      return b >= @this ?
-        @this + (long)((ulong)(b - @this) * clampedT) :
-        @this - (long)((ulong)(@this - b) * clampedT);
-    }
+    public long Lerp(long b, double t) => @this.LerpUnclamped(b, t.ClampUnchecked(0.0, 1.0));
 
     /// <summary>
     /// Performs unclamped linear interpolation between two long values using a floating-point parameter.
@@ -2704,7 +2749,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// long start = -1000000000L;
@@ -2713,10 +2758,10 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long LerpUnclamped(long b, float t) =>
-      b >= @this ?
-        @this + (long)((ulong)(b - @this) * t) :
-        @this - (long)((ulong)(@this - b) * t);
+    public long LerpUnclamped(long b, float t) => unchecked(b >= @this
+      ? @this + (long)_LerpOffset((ulong)b - (ulong)@this, t)
+      : @this - (long)_LerpOffset((ulong)@this - (ulong)b, t)
+    );
 
     /// <summary>
     /// Performs unclamped linear interpolation between two long values using a double-precision floating-point parameter.
@@ -2724,7 +2769,7 @@ public static partial class MathEx {
     /// </summary>
     /// <param name="b">The ending value.</param>
     /// <param name="t">The interpolation parameter (0 = <paramref name="this"/>, 1 = <paramref name="b"/>, values outside [0,1] extrapolate).</param>
-    /// <returns>The interpolated/extrapolated value.</returns>
+    /// <returns>The interpolated/extrapolated value; a result outside the range of the type wraps around.</returns>
     /// <example>
     /// <code>
     /// long start = -1000000000L;
@@ -2733,10 +2778,10 @@ public static partial class MathEx {
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long LerpUnclamped(long b, double t) =>
-      b >= @this ?
-        @this + (long)((ulong)(b - @this) * t) :
-        @this - (long)((ulong)(@this - b) * t);
+    public long LerpUnclamped(long b, double t) => unchecked(b >= @this
+      ? @this + (long)_LerpOffset((ulong)b - (ulong)@this, t)
+      : @this - (long)_LerpOffset((ulong)@this - (ulong)b, t)
+    );
   }
 
   /// <param name="this">The base value.</param>
