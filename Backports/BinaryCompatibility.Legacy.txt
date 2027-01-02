@@ -986,7 +986,6 @@ M:System.Runtime.Intrinsics.Vector512Polyfills::IsZero(System.Runtime.Intrinsics
 M:System.Runtime.Intrinsics.Vector512Polyfills::ShiftLeft`1(System.Runtime.Intrinsics.Vector512`1<!!0>,Int32):System.Runtime.Intrinsics.Vector512`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector512Polyfills::ShiftRightArithmetic`1(System.Runtime.Intrinsics.Vector512`1<!!0>,Int32):System.Runtime.Intrinsics.Vector512`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector512Polyfills::ShiftRightLogical`1(System.Runtime.Intrinsics.Vector512`1<!!0>,Int32):System.Runtime.Intrinsics.Vector512`1<!!0>	twin
-M:System.Runtime.Intrinsics.Vector512Polyfills::ShuffleNative`1(System.Runtime.Intrinsics.Vector512`1<!!0>,System.Runtime.Intrinsics.Vector512`1<!!0>):System.Runtime.Intrinsics.Vector512`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector512Polyfills::Shuffle`1(System.Runtime.Intrinsics.Vector512`1<!!0>,System.Runtime.Intrinsics.Vector512`1<!!0>):System.Runtime.Intrinsics.Vector512`1<!!0>	twin
 M:System.Runtime.Intrinsics.Vector512`1::.ctor(!0):Void
 M:System.Runtime.Intrinsics.Vector512`1::GetLower():System.Runtime.Intrinsics.Vector256`1<!0>

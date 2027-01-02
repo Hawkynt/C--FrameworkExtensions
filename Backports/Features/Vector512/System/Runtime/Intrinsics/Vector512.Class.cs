@@ -1077,107 +1077,6 @@ public static partial class Vector512AdvancedPolyfills {
     }
 
     /// <summary>
-    /// Checks if all elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool All<T>(Vector512<T> vector, T value) where T : struct {
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (!Scalar<T>.ObjectEquals(vector.GetElement(i), value))
-          return false;
-      return true;
-    }
-
-    /// <summary>
-    /// Checks if any element in the vector equals the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Any<T>(Vector512<T> vector, T value) where T : struct {
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), value))
-          return true;
-      return false;
-    }
-
-    /// <summary>
-    /// Checks if no elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool None<T>(Vector512<T> vector, T value) where T : struct => !Any(vector, value);
-
-    /// <summary>
-    /// Checks if all elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool AllWhereAllBitsSet<T>(Vector512<T> vector) where T : struct => vector == Vector512<T>.AllBitsSet;
-
-    /// <summary>
-    /// Checks if any element in the vector has all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool AnyWhereAllBitsSet<T>(Vector512<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), allSet))
-          return true;
-      return false;
-    }
-
-    /// <summary>
-    /// Checks if no elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool NoneWhereAllBitsSet<T>(Vector512<T> vector) where T : struct => !AnyWhereAllBitsSet(vector);
-
-    /// <summary>
-    /// Counts how many elements in the vector equal the specified value.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Count<T>(Vector512<T> vector, T value) where T : struct {
-      var count = 0;
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), value))
-          ++count;
-      return count;
-    }
-
-    /// <summary>
-    /// Counts how many elements in the vector have all bits set.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int CountWhereAllBitsSet<T>(Vector512<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      var count = 0;
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), allSet))
-          ++count;
-      return count;
-    }
-
-    /// <summary>
-    /// Returns the index of the first element that has all bits set, or -1 if not found.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int IndexOfWhereAllBitsSet<T>(Vector512<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector512<T>.Count; ++i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), allSet))
-          return i;
-      return -1;
-    }
-
-    /// <summary>
-    /// Returns the index of the last element that has all bits set, or -1 if not found.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int LastIndexOfWhereAllBitsSet<T>(Vector512<T> vector) where T : struct {
-      var allSet = Scalar<T>.AllBitsSet;
-      for (var i = Vector512<T>.Count - 1; i >= 0; --i)
-        if (Scalar<T>.ObjectEquals(vector.GetElement(i), allSet))
-          return i;
-      return -1;
-    }
-
-    /// <summary>
     /// Creates a vector with sequential values starting from the specified start value and incrementing by the specified step.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1187,104 +1086,6 @@ public static partial class Vector512AdvancedPolyfills {
       for (var i = 0; i < Vector512<T>.Count; ++i) {
         result = result.WithElement(i, current);
         current = Scalar<T>.Add(current, step);
-      }
-      return result;
-    }
-
-    // ===== NARROWWITHSATURATION METHODS =====
-
-    /// <summary>Narrows two Vector512&lt;int&gt; to one Vector512&lt;short&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<short> NarrowWithSaturation(Vector512<int> lower, Vector512<int> upper) {
-      var result = Vector512<short>.Zero;
-      var lowerCount = Vector512<int>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (short)Math.Clamp(val, short.MinValue, short.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (short)Math.Clamp(val, short.MinValue, short.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector512&lt;uint&gt; to one Vector512&lt;ushort&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<ushort> NarrowWithSaturation(Vector512<uint> lower, Vector512<uint> upper) {
-      var result = Vector512<ushort>.Zero;
-      var lowerCount = Vector512<uint>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (ushort)Math.Min(val, ushort.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (ushort)Math.Min(val, ushort.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector512&lt;short&gt; to one Vector512&lt;sbyte&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<sbyte> NarrowWithSaturation(Vector512<short> lower, Vector512<short> upper) {
-      var result = Vector512<sbyte>.Zero;
-      var lowerCount = Vector512<short>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (sbyte)Math.Clamp(val, sbyte.MinValue, sbyte.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (sbyte)Math.Clamp(val, sbyte.MinValue, sbyte.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector512&lt;ushort&gt; to one Vector512&lt;byte&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<byte> NarrowWithSaturation(Vector512<ushort> lower, Vector512<ushort> upper) {
-      var result = Vector512<byte>.Zero;
-      var lowerCount = Vector512<ushort>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (byte)Math.Min(val, byte.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (byte)Math.Min(val, byte.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector512&lt;long&gt; to one Vector512&lt;int&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<int> NarrowWithSaturation(Vector512<long> lower, Vector512<long> upper) {
-      var result = Vector512<int>.Zero;
-      var lowerCount = Vector512<long>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (int)Math.Clamp(val, int.MinValue, int.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (int)Math.Clamp(val, int.MinValue, int.MaxValue));
-      }
-      return result;
-    }
-
-    /// <summary>Narrows two Vector512&lt;ulong&gt; to one Vector512&lt;uint&gt; with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<uint> NarrowWithSaturation(Vector512<ulong> lower, Vector512<ulong> upper) {
-      var result = Vector512<uint>.Zero;
-      var lowerCount = Vector512<ulong>.Count;
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = lower.GetElement(i);
-        result = result.WithElement(i, (uint)Math.Min(val, uint.MaxValue));
-      }
-      for (var i = 0; i < lowerCount; ++i) {
-        var val = upper.GetElement(i);
-        result = result.WithElement(i + lowerCount, (uint)Math.Min(val, uint.MaxValue));
       }
       return result;
     }
@@ -1443,32 +1244,6 @@ namespace System.Runtime.Intrinsics {
 
 public static partial class Vector512AdvancedPolyfills {
   extension(Vector512) {
-
-    // ===== SATURATION ARITHMETIC =====
-
-    /// <summary>Adds two vectors with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<T> AddSaturate<T>(Vector512<T> left, Vector512<T> right) where T : struct {
-      var result = Vector512<T>.Zero;
-      for (var i = 0; i < Vector512<T>.Count; ++i) {
-        var l = left.GetElement(i);
-        var r = right.GetElement(i);
-        result = result.WithElement(i, Scalar<T>.AddSaturate(l, r));
-      }
-      return result;
-    }
-
-    /// <summary>Subtracts two vectors with saturation.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<T> SubtractSaturate<T>(Vector512<T> left, Vector512<T> right) where T : struct {
-      var result = Vector512<T>.Zero;
-      for (var i = 0; i < Vector512<T>.Count; ++i) {
-        var l = left.GetElement(i);
-        var r = right.GetElement(i);
-        result = result.WithElement(i, Scalar<T>.SubtractSaturate(l, r));
-      }
-      return result;
-    }
 
     // ===== MIN/MAX MAGNITUDE =====
 
@@ -1648,71 +1423,31 @@ public static partial class Vector512AdvancedPolyfills {
 
     // ===== FLOAT PREDICATES =====
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<float> IsFinite(Vector512<float> vector) {
-      var result = Vector512<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector512<float>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, float.IsFinite(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    // The signatures of earlier releases; .NET 10 has one generic method for each.
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<double> IsFinite(Vector512<double> vector) {
-      var result = Vector512<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector512<double>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, !double.IsNaN(v) && !double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector512<float> IsFinite(Vector512<float> vector) => Vector512.IsFinite<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<float> IsInfinity(Vector512<float> vector) {
-      var result = Vector512<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector512<float>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, float.IsInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector512<double> IsFinite(Vector512<double> vector) => Vector512.IsFinite<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<double> IsInfinity(Vector512<double> vector) {
-      var result = Vector512<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector512<double>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector512<float> IsInfinity(Vector512<float> vector) => Vector512.IsInfinity<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<float> IsNegativeInfinity(Vector512<float> vector) {
-      var result = Vector512<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector512<float>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, float.IsNegativeInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector512<double> IsInfinity(Vector512<double> vector) => Vector512.IsInfinity<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<double> IsNegativeInfinity(Vector512<double> vector) {
-      var result = Vector512<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector512<double>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, double.IsNegativeInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector512<float> IsNegativeInfinity(Vector512<float> vector) => Vector512.IsNegativeInfinity<float>(vector);
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<double> IsNegativeInfinity(Vector512<double> vector) => Vector512.IsNegativeInfinity<double>(vector);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector512<float> IsPositiveInfinity(Vector512<float> vector) {
@@ -1736,80 +1471,21 @@ public static partial class Vector512AdvancedPolyfills {
       return result;
     }
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<float> IsNormal(Vector512<float> vector) {
-      var result = Vector512<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector512<float>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, float.IsNormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector512<float> IsNormal(Vector512<float> vector) => Vector512.IsNormal<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<double> IsNormal(Vector512<double> vector) {
-      var result = Vector512<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector512<double>.Count; ++i) {
-        var v = vector.GetElement(i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var isNormal = exponent != 0 && exponent != 0x7FF && v != 0d;
-        result = result.WithElement(i, isNormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector512<double> IsNormal(Vector512<double> vector) => Vector512.IsNormal<double>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<float> IsSubnormal(Vector512<float> vector) {
-      var result = Vector512<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector512<float>.Count; ++i) {
-        var v = vector.GetElement(i);
-        result = result.WithElement(i, float.IsSubnormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector512<float> IsSubnormal(Vector512<float> vector) => Vector512.IsSubnormal<float>(vector);
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<double> IsSubnormal(Vector512<double> vector) {
-      var result = Vector512<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector512<double>.Count; ++i) {
-        var v = vector.GetElement(i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var mantissa = bits & 0xFFFFFFFFFFFFF;
-        var isSubnormal = exponent == 0 && mantissa != 0;
-        result = result.WithElement(i, isSubnormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<T> IsOddInteger<T>(Vector512<T> vector) where T : struct {
-      var result = Vector512<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector512<T>.Count; ++i) {
-        var v = vector.GetElement(i);
-        var isOdd = (Convert.ToInt64(v) & 1) == 1;
-        result = result.WithElement(i, isOdd ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector512<T> IsEvenInteger<T>(Vector512<T> vector) where T : struct {
-      var result = Vector512<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector512<T>.Count; ++i) {
-        var v = vector.GetElement(i);
-        var isEven = (Convert.ToInt64(v) & 1) == 0;
-        result = result.WithElement(i, isEven ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
+    public static Vector512<double> IsSubnormal(Vector512<double> vector) => Vector512.IsSubnormal<double>(vector);
 
     // ===== TRANSCENDENTAL FUNCTIONS =====
 
@@ -1936,6 +1612,224 @@ public static partial class Vector512AdvancedPolyfills {
       }
       return result;
     }
+
+  }
+}
+
+}
+#endif
+
+// ========== WAVE 3 (.NET 10) ==========
+
+#if !SUPPORTS_VECTOR512STATIC_WAVE3
+
+namespace System.Runtime.Intrinsics {
+
+public static partial class Vector512AdvancedPolyfills {
+  extension(Vector512) {
+
+    // ===== SATURATION ARITHMETIC =====
+
+    /// <summary>Adds two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> AddSaturate<T>(Vector512<T> left, Vector512<T> right) where T : struct
+      => VectorElements.AddSaturate(left, right);
+
+    /// <summary>Subtracts two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> SubtractSaturate<T>(Vector512<T> left, Vector512<T> right) where T : struct
+      => VectorElements.SubtractSaturate(left, right);
+
+    /// <summary>Narrows two vectors of <see cref="short"/> to one of <see cref="sbyte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<sbyte> NarrowWithSaturation(Vector512<short> lower, Vector512<short> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<short>, short, Vector512<sbyte>, sbyte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ushort"/> to one of <see cref="byte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<byte> NarrowWithSaturation(Vector512<ushort> lower, Vector512<ushort> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<ushort>, ushort, Vector512<byte>, byte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="int"/> to one of <see cref="short"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<short> NarrowWithSaturation(Vector512<int> lower, Vector512<int> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<int>, int, Vector512<short>, short>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="uint"/> to one of <see cref="ushort"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<ushort> NarrowWithSaturation(Vector512<uint> lower, Vector512<uint> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<uint>, uint, Vector512<ushort>, ushort>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="long"/> to one of <see cref="int"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<int> NarrowWithSaturation(Vector512<long> lower, Vector512<long> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<long>, long, Vector512<int>, int>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ulong"/> to one of <see cref="uint"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<uint> NarrowWithSaturation(Vector512<ulong> lower, Vector512<ulong> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<ulong>, ulong, Vector512<uint>, uint>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="double"/> to one of <see cref="float"/>; a value that does not fit becomes infinity.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<float> NarrowWithSaturation(Vector512<double> lower, Vector512<double> upper)
+      => VectorElements.NarrowWithSaturation<Vector512<double>, double, Vector512<float>, float>(lower, upper);
+
+    // ===== SEARCH =====
+
+    /// <summary>Determines whether all elements equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool All<T>(Vector512<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == VectorElements.FullMask(Vector512<T>.Count);
+
+    /// <summary>Determines whether at least one element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Any<T>(Vector512<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) != 0;
+
+    /// <summary>Determines whether no element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool None<T>(Vector512<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == 0;
+
+    /// <summary>Counts the elements that equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int Count<T>(Vector512<T> vector, T value) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the first element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOf<T>(Vector512<T> vector, T value) where T : struct
+      => VectorElements.FirstIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the last element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOf<T>(Vector512<T> vector, T value) where T : struct
+      => VectorElements.LastIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Determines whether all elements have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AllWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == VectorElements.FullMask(Vector512<T>.Count);
+
+    /// <summary>Determines whether at least one element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AnyWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) != 0;
+
+    /// <summary>Determines whether no element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool NoneWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == 0;
+
+    /// <summary>Counts the elements that have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int CountWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the first element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOfWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => VectorElements.FirstIndex(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the last element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOfWhereAllBitsSet<T>(Vector512<T> vector) where T : struct
+      => VectorElements.LastIndex(VectorElements.AllBitsSetMask(vector));
+
+    // ===== CLASSIFICATION =====
+
+    /// <summary>Sets all bits of each element that is finite and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsFinite<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsFinite>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsInfinity<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsInfinity>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is negative infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsNegativeInfinity<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsNegativeInfinity>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a normal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsNormal<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsNormal>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a subnormal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsSubnormal<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsSubnormal>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsInteger<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsInteger>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an even whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsEvenInteger<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsEvenInteger>(vector, Vector512<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an odd whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<T> IsOddInteger<T>(Vector512<T> vector) where T : struct
+      => VectorElements.Classify<Vector512<T>, T, VectorElements.IsOddInteger>(vector, Vector512<T>.Count);
+
+    // ===== SHUFFLE =====
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<byte> ShuffleNative(Vector512<byte> vector, Vector512<byte> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<sbyte> ShuffleNative(Vector512<sbyte> vector, Vector512<sbyte> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<short> ShuffleNative(Vector512<short> vector, Vector512<short> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<ushort> ShuffleNative(Vector512<ushort> vector, Vector512<ushort> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<int> ShuffleNative(Vector512<int> vector, Vector512<int> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<uint> ShuffleNative(Vector512<uint> vector, Vector512<uint> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<long> ShuffleNative(Vector512<long> vector, Vector512<long> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<ulong> ShuffleNative(Vector512<ulong> vector, Vector512<ulong> indices)
+      => Vector512.Shuffle(vector, indices);
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<float> ShuffleNative(Vector512<float> vector, Vector512<int> indices)
+      => Vector512.Shuffle(vector.AsInt32(), indices).AsSingle();
+
+    /// <summary>Selects elements by their indices; an index outside the vector gives an unspecified element.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector512<double> ShuffleNative(Vector512<double> vector, Vector512<long> indices)
+      => Vector512.Shuffle(vector.AsInt64(), indices).AsDouble();
 
   }
 }

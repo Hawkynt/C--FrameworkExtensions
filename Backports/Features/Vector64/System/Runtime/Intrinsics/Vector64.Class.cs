@@ -3019,36 +3019,6 @@ public static partial class Vector64Polyfills {
       return Unsafe.ReadUnaligned<Vector64<float>>(ref Unsafe.As<float, byte>(ref result[0]));
     }
 
-    // ===== SATURATION ARITHMETIC =====
-
-    /// <summary>
-    /// Adds two vectors with saturation.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<T> AddSaturate<T>(Vector64<T> left, Vector64<T> right) where T : struct {
-      var result = Vector64<T>.Zero;
-      for (var i = 0; i < Vector64<T>.Count; ++i) {
-        var l = Vector64.GetElement(left, i);
-        var r = Vector64.GetElement(right, i);
-        result = Vector64.WithElement(result, i, Scalar<T>.AddSaturate(l, r));
-      }
-      return result;
-    }
-
-    /// <summary>
-    /// Subtracts two vectors with saturation.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<T> SubtractSaturate<T>(Vector64<T> left, Vector64<T> right) where T : struct {
-      var result = Vector64<T>.Zero;
-      for (var i = 0; i < Vector64<T>.Count; ++i) {
-        var l = Vector64.GetElement(left, i);
-        var r = Vector64.GetElement(right, i);
-        result = Vector64.WithElement(result, i, Scalar<T>.SubtractSaturate(l, r));
-      }
-      return result;
-    }
-
     // ===== MIN/MAX MAGNITUDE =====
 
     /// <summary>
@@ -3254,89 +3224,31 @@ public static partial class Vector64Polyfills {
 
     // ===== FLOAT PREDICATES =====
 
-    /// <summary>
-    /// Returns a mask indicating which elements are finite.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<float> IsFinite(Vector64<float> vector) {
-      var result = Vector64<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector64<float>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, float.IsFinite(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    // The signatures of earlier releases; .NET 10 has one generic method for each.
 
-    /// <summary>
-    /// Returns a mask indicating which elements are finite (double).
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<double> IsFinite(Vector64<double> vector) {
-      var result = Vector64<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector64<double>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, !double.IsNaN(v) && !double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector64<float> IsFinite(Vector64<float> vector) => Vector64.IsFinite<float>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are infinity.
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<float> IsInfinity(Vector64<float> vector) {
-      var result = Vector64<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector64<float>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, float.IsInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector64<double> IsFinite(Vector64<double> vector) => Vector64.IsFinite<double>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are infinity (double).
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<double> IsInfinity(Vector64<double> vector) {
-      var result = Vector64<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector64<double>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, double.IsInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector64<float> IsInfinity(Vector64<float> vector) => Vector64.IsInfinity<float>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are negative infinity.
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<float> IsNegativeInfinity(Vector64<float> vector) {
-      var result = Vector64<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector64<float>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, float.IsNegativeInfinity(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector64<double> IsInfinity(Vector64<double> vector) => Vector64.IsInfinity<double>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are negative infinity (double).
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<double> IsNegativeInfinity(Vector64<double> vector) {
-      var result = Vector64<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector64<double>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, double.IsNegativeInfinity(v) ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector64<float> IsNegativeInfinity(Vector64<float> vector) => Vector64.IsNegativeInfinity<float>(vector);
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<double> IsNegativeInfinity(Vector64<double> vector) => Vector64.IsNegativeInfinity<double>(vector);
 
     /// <summary>
     /// Returns a mask indicating which elements are positive infinity.
@@ -3366,98 +3278,21 @@ public static partial class Vector64Polyfills {
       return result;
     }
 
-    /// <summary>
-    /// Returns a mask indicating which elements are normal numbers.
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<float> IsNormal(Vector64<float> vector) {
-      var result = Vector64<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector64<float>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, float.IsNormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector64<float> IsNormal(Vector64<float> vector) => Vector64.IsNormal<float>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are normal numbers (double).
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<double> IsNormal(Vector64<double> vector) {
-      var result = Vector64<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector64<double>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var isNormal = exponent != 0 && exponent != 0x7FF && v != 0d;
-        result = Vector64.WithElement(result, i, isNormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
+    public static Vector64<double> IsNormal(Vector64<double> vector) => Vector64.IsNormal<double>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are subnormal numbers.
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<float> IsSubnormal(Vector64<float> vector) {
-      var result = Vector64<float>.Zero;
-      var allBitsSet = BitConverter.Int32BitsToSingle(-1);
-      for (var i = 0; i < Vector64<float>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        result = Vector64.WithElement(result, i, float.IsSubnormal(v) ? allBitsSet : 0f);
-      }
-      return result;
-    }
+    public static Vector64<float> IsSubnormal(Vector64<float> vector) => Vector64.IsSubnormal<float>(vector);
 
-    /// <summary>
-    /// Returns a mask indicating which elements are subnormal numbers (double).
-    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<double> IsSubnormal(Vector64<double> vector) {
-      var result = Vector64<double>.Zero;
-      var allBitsSet = BitConverter.Int64BitsToDouble(-1L);
-      for (var i = 0; i < Vector64<double>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        var bits = BitConverter.DoubleToInt64Bits(v);
-        var exponent = (int)((bits >> 52) & 0x7FF);
-        var mantissa = bits & 0xFFFFFFFFFFFFF;
-        var isSubnormal = exponent == 0 && mantissa != 0;
-        result = Vector64.WithElement(result, i, isSubnormal ? allBitsSet : 0d);
-      }
-      return result;
-    }
-
-    /// <summary>
-    /// Returns a mask indicating which elements are odd integers.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<T> IsOddInteger<T>(Vector64<T> vector) where T : struct {
-      var result = Vector64<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector64<T>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        var isOdd = (Convert.ToInt64(v) & 1) == 1;
-        result = Vector64.WithElement(result, i, isOdd ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
-
-    /// <summary>
-    /// Returns a mask indicating which elements are even integers.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector64<T> IsEvenInteger<T>(Vector64<T> vector) where T : struct {
-      var result = Vector64<T>.Zero;
-      var allBitsSet = Scalar<T>.AllBitsSet;
-      for (var i = 0; i < Vector64<T>.Count; ++i) {
-        var v = Vector64.GetElement(vector, i);
-        var isEven = (Convert.ToInt64(v) & 1) == 0;
-        result = Vector64.WithElement(result, i, isEven ? allBitsSet : Scalar<T>.Zero());
-      }
-      return result;
-    }
+    public static Vector64<double> IsSubnormal(Vector64<double> vector) => Vector64.IsSubnormal<double>(vector);
 
     // ===== TRANSCENDENTAL FUNCTIONS =====
 
@@ -3541,6 +3376,185 @@ public static partial class Vector64Polyfills {
 #else
 }
 #endif
+
+}
+#endif
+
+// ========== WAVE 6 (.NET 10) ==========
+
+#if !SUPPORTS_VECTOR64STATIC_WAVE6
+
+namespace System.Runtime.Intrinsics {
+
+// These four were part of the polyfilled class already; a new member there would be lost where the framework has the class.
+#if !SUPPORTS_VECTOR64STATIC_WAVE1
+public static partial class Vector64 {
+#else
+public static partial class Vector64Polyfills {
+  extension(Vector64) {
+#endif
+
+    /// <summary>Adds two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> AddSaturate<T>(Vector64<T> left, Vector64<T> right) where T : struct
+      => VectorElements.AddSaturate(left, right);
+
+    /// <summary>Subtracts two vectors element by element; a whole number that leaves the range of its type becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> SubtractSaturate<T>(Vector64<T> left, Vector64<T> right) where T : struct
+      => VectorElements.SubtractSaturate(left, right);
+
+    /// <summary>Sets all bits of each element that is an even whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsEvenInteger<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsEvenInteger>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an odd whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsOddInteger<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsOddInteger>(vector, Vector64<T>.Count);
+
+#if SUPPORTS_VECTOR64STATIC_WAVE1
+  }
+#endif
+}
+
+public static partial class Vector64Polyfills {
+  extension(Vector64) {
+
+    // ===== SATURATION ARITHMETIC =====
+
+    /// <summary>Narrows two vectors of <see cref="short"/> to one of <see cref="sbyte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<sbyte> NarrowWithSaturation(Vector64<short> lower, Vector64<short> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<short>, short, Vector64<sbyte>, sbyte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ushort"/> to one of <see cref="byte"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<byte> NarrowWithSaturation(Vector64<ushort> lower, Vector64<ushort> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<ushort>, ushort, Vector64<byte>, byte>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="int"/> to one of <see cref="short"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<short> NarrowWithSaturation(Vector64<int> lower, Vector64<int> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<int>, int, Vector64<short>, short>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="uint"/> to one of <see cref="ushort"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<ushort> NarrowWithSaturation(Vector64<uint> lower, Vector64<uint> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<uint>, uint, Vector64<ushort>, ushort>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="long"/> to one of <see cref="int"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<int> NarrowWithSaturation(Vector64<long> lower, Vector64<long> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<long>, long, Vector64<int>, int>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="ulong"/> to one of <see cref="uint"/>; a value that does not fit becomes the smallest or largest one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<uint> NarrowWithSaturation(Vector64<ulong> lower, Vector64<ulong> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<ulong>, ulong, Vector64<uint>, uint>(lower, upper);
+
+    /// <summary>Narrows two vectors of <see cref="double"/> to one of <see cref="float"/>; a value that does not fit becomes infinity.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<float> NarrowWithSaturation(Vector64<double> lower, Vector64<double> upper)
+      => VectorElements.NarrowWithSaturation<Vector64<double>, double, Vector64<float>, float>(lower, upper);
+
+    // ===== SEARCH =====
+
+    /// <summary>Determines whether all elements equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool All<T>(Vector64<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == VectorElements.FullMask(Vector64<T>.Count);
+
+    /// <summary>Determines whether at least one element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Any<T>(Vector64<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) != 0;
+
+    /// <summary>Determines whether no element equals <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool None<T>(Vector64<T> vector, T value) where T : struct
+      => VectorElements.EqualsMask(vector, value) == 0;
+
+    /// <summary>Counts the elements that equal <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int Count<T>(Vector64<T> vector, T value) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the first element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOf<T>(Vector64<T> vector, T value) where T : struct
+      => VectorElements.FirstIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Finds the last element that equals <paramref name="value"/>, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOf<T>(Vector64<T> vector, T value) where T : struct
+      => VectorElements.LastIndex(VectorElements.EqualsMask(vector, value));
+
+    /// <summary>Determines whether all elements have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AllWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == VectorElements.FullMask(Vector64<T>.Count);
+
+    /// <summary>Determines whether at least one element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool AnyWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) != 0;
+
+    /// <summary>Determines whether no element has all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool NoneWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => VectorElements.AllBitsSetMask(vector) == 0;
+
+    /// <summary>Counts the elements that have all bits set.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int CountWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => Numerics.BitOperations.PopCount(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the first element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int IndexOfWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => VectorElements.FirstIndex(VectorElements.AllBitsSetMask(vector));
+
+    /// <summary>Finds the last element that has all bits set, or returns -1.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int LastIndexOfWhereAllBitsSet<T>(Vector64<T> vector) where T : struct
+      => VectorElements.LastIndex(VectorElements.AllBitsSetMask(vector));
+
+    // ===== CLASSIFICATION =====
+
+    /// <summary>Sets all bits of each element that is finite and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsFinite<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsFinite>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is an infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsInfinity<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsInfinity>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is negative infinity and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsNegativeInfinity<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsNegativeInfinity>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a normal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsNormal<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsNormal>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a subnormal number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsSubnormal<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsSubnormal>(vector, Vector64<T>.Count);
+
+    /// <summary>Sets all bits of each element that is a whole number and clears those of the others.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<T> IsInteger<T>(Vector64<T> vector) where T : struct
+      => VectorElements.Classify<Vector64<T>, T, VectorElements.IsInteger>(vector, Vector64<T>.Count);
+
+  }
+}
 
 }
 #endif
