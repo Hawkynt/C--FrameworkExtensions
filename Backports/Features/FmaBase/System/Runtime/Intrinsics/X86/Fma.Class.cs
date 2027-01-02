@@ -40,7 +40,7 @@ public abstract class Fma : Avx {
   public static Vector128<float> MultiplyAdd(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (float)((double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -52,7 +52,7 @@ public abstract class Fma : Avx {
   public static Vector128<double> MultiplyAdd(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -64,7 +64,7 @@ public abstract class Fma : Avx {
   public static Vector256<float> MultiplyAdd(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (float)((double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -76,7 +76,7 @@ public abstract class Fma : Avx {
   public static Vector256<double> MultiplyAdd(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -87,7 +87,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplyAddScalar(Vector128<float> a, Vector128<float> b, Vector128<float> c)
-    => a.WithElement(0, (float)((double)a[0] * b[0] + c[0]));
+    => a.WithElement(0, MathF.FusedMultiplyAdd(a[0], b[0], c[0]));
 
   /// <summary>
   /// Multiplies the lowest double-precision (64-bit) floating-point elements in a and b,
@@ -96,7 +96,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplyAddScalar(Vector128<double> a, Vector128<double> b, Vector128<double> c)
-    => a.WithElement(0, a[0] * b[0] + c[0]);
+    => a.WithElement(0, Math.FusedMultiplyAdd(a[0], b[0], c[0]));
 
   #endregion
 
@@ -110,7 +110,7 @@ public abstract class Fma : Avx {
   public static Vector128<float> MultiplyAddNegated(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (float)(-(double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -122,7 +122,7 @@ public abstract class Fma : Avx {
   public static Vector128<double> MultiplyAddNegated(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -134,7 +134,7 @@ public abstract class Fma : Avx {
   public static Vector256<float> MultiplyAddNegated(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (float)(-(double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -146,7 +146,7 @@ public abstract class Fma : Avx {
   public static Vector256<double> MultiplyAddNegated(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -157,7 +157,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplyAddNegatedScalar(Vector128<float> a, Vector128<float> b, Vector128<float> c)
-    => a.WithElement(0, (float)(-(double)a[0] * b[0] + c[0]));
+    => a.WithElement(0, MathF.FusedMultiplyAdd(-a[0], b[0], c[0]));
 
   /// <summary>
   /// Multiplies the lowest double-precision (64-bit) floating-point elements in a and b,
@@ -166,65 +166,65 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplyAddNegatedScalar(Vector128<double> a, Vector128<double> b, Vector128<double> c)
-    => a.WithElement(0, -(a[0] * b[0]) + c[0]);
+    => a.WithElement(0, Math.FusedMultiplyAdd(-a[0], b[0], c[0]));
 
   #endregion
 
-  #region MultiplyAddSubtract (a*b+c[i] for even i, a*b-c[i] for odd i)
+  #region MultiplyAddSubtract (a*b-c[i] for even i, a*b+c[i] for odd i)
 
   /// <summary>
   /// Multiplies packed single-precision (32-bit) floating-point elements in a and b,
-  /// and alternatively adds and subtracts packed elements in c to/from the intermediate result.
+  /// subtracts the elements of c with an even index from the intermediate result and adds those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplyAddSubtract(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? (float)((double)a[i] * b[i] + c[i])
-        : (float)((double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, (i & 1) != 0
+        ? MathF.FusedMultiplyAdd(a[i], b[i], c[i])
+        : MathF.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed double-precision (64-bit) floating-point elements in a and b,
-  /// and alternatively adds and subtracts packed elements in c to/from the intermediate result.
+  /// subtracts the elements of c with an even index from the intermediate result and adds those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplyAddSubtract(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? a[i] * b[i] + c[i]
-        : a[i] * b[i] - c[i]);
+      result = result.WithElement(i, (i & 1) != 0
+        ? Math.FusedMultiplyAdd(a[i], b[i], c[i])
+        : Math.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed single-precision (32-bit) floating-point elements in a and b,
-  /// and alternatively adds and subtracts packed elements in c to/from the intermediate result.
+  /// subtracts the elements of c with an even index from the intermediate result and adds those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector256<float> MultiplyAddSubtract(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? (float)((double)a[i] * b[i] + c[i])
-        : (float)((double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, (i & 1) != 0
+        ? MathF.FusedMultiplyAdd(a[i], b[i], c[i])
+        : MathF.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed double-precision (64-bit) floating-point elements in a and b,
-  /// and alternatively adds and subtracts packed elements in c to/from the intermediate result.
+  /// subtracts the elements of c with an even index from the intermediate result and adds those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector256<double> MultiplyAddSubtract(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? a[i] * b[i] + c[i]
-        : a[i] * b[i] - c[i]);
+      result = result.WithElement(i, (i & 1) != 0
+        ? Math.FusedMultiplyAdd(a[i], b[i], c[i])
+        : Math.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -240,7 +240,7 @@ public abstract class Fma : Avx {
   public static Vector128<float> MultiplySubtract(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (float)((double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -252,7 +252,7 @@ public abstract class Fma : Avx {
   public static Vector128<double> MultiplySubtract(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -264,7 +264,7 @@ public abstract class Fma : Avx {
   public static Vector256<float> MultiplySubtract(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (float)((double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -276,7 +276,7 @@ public abstract class Fma : Avx {
   public static Vector256<double> MultiplySubtract(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -287,7 +287,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplySubtractScalar(Vector128<float> a, Vector128<float> b, Vector128<float> c)
-    => a.WithElement(0, (float)((double)a[0] * b[0] - c[0]));
+    => a.WithElement(0, MathF.FusedMultiplyAdd(a[0], b[0], -c[0]));
 
   /// <summary>
   /// Multiplies the lowest double-precision (64-bit) floating-point elements in a and b,
@@ -296,65 +296,65 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplySubtractScalar(Vector128<double> a, Vector128<double> b, Vector128<double> c)
-    => a.WithElement(0, a[0] * b[0] - c[0]);
+    => a.WithElement(0, Math.FusedMultiplyAdd(a[0], b[0], -c[0]));
 
   #endregion
 
-  #region MultiplySubtractAdd (a*b-c[i] for even i, a*b+c[i] for odd i)
+  #region MultiplySubtractAdd (a*b+c[i] for even i, a*b-c[i] for odd i)
 
   /// <summary>
   /// Multiplies packed single-precision (32-bit) floating-point elements in a and b,
-  /// and alternatively subtracts and adds packed elements in c from/to the intermediate result.
+  /// adds the elements of c with an even index to the intermediate result and subtracts those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplySubtractAdd(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? (float)((double)a[i] * b[i] - c[i])
-        : (float)((double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, (i & 1) != 0
+        ? MathF.FusedMultiplyAdd(a[i], b[i], -c[i])
+        : MathF.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed double-precision (64-bit) floating-point elements in a and b,
-  /// and alternatively subtracts and adds packed elements in c from/to the intermediate result.
+  /// adds the elements of c with an even index to the intermediate result and subtracts those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplySubtractAdd(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? a[i] * b[i] - c[i]
-        : a[i] * b[i] + c[i]);
+      result = result.WithElement(i, (i & 1) != 0
+        ? Math.FusedMultiplyAdd(a[i], b[i], -c[i])
+        : Math.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed single-precision (32-bit) floating-point elements in a and b,
-  /// and alternatively subtracts and adds packed elements in c from/to the intermediate result.
+  /// adds the elements of c with an even index to the intermediate result and subtracts those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector256<float> MultiplySubtractAdd(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? (float)((double)a[i] * b[i] - c[i])
-        : (float)((double)a[i] * b[i] + c[i]));
+      result = result.WithElement(i, (i & 1) != 0
+        ? MathF.FusedMultiplyAdd(a[i], b[i], -c[i])
+        : MathF.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
   /// <summary>
   /// Multiplies packed double-precision (64-bit) floating-point elements in a and b,
-  /// and alternatively subtracts and adds packed elements in c from/to the intermediate result.
+  /// adds the elements of c with an even index to the intermediate result and subtracts those with an odd one.
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector256<double> MultiplySubtractAdd(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) == 0
-        ? a[i] * b[i] - c[i]
-        : a[i] * b[i] + c[i]);
+      result = result.WithElement(i, (i & 1) != 0
+        ? Math.FusedMultiplyAdd(a[i], b[i], -c[i])
+        : Math.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -370,7 +370,7 @@ public abstract class Fma : Avx {
   public static Vector128<float> MultiplySubtractNegated(Vector128<float> a, Vector128<float> b, Vector128<float> c) {
     var result = Vector128<float>.Zero;
     for (var i = 0; i < Vector128<float>.Count; ++i)
-      result = result.WithElement(i, (float)(-(double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -382,7 +382,7 @@ public abstract class Fma : Avx {
   public static Vector128<double> MultiplySubtractNegated(Vector128<double> a, Vector128<double> b, Vector128<double> c) {
     var result = Vector128<double>.Zero;
     for (var i = 0; i < Vector128<double>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -394,7 +394,7 @@ public abstract class Fma : Avx {
   public static Vector256<float> MultiplySubtractNegated(Vector256<float> a, Vector256<float> b, Vector256<float> c) {
     var result = Vector256<float>.Zero;
     for (var i = 0; i < Vector256<float>.Count; ++i)
-      result = result.WithElement(i, (float)(-(double)a[i] * b[i] - c[i]));
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -406,7 +406,7 @@ public abstract class Fma : Avx {
   public static Vector256<double> MultiplySubtractNegated(Vector256<double> a, Vector256<double> b, Vector256<double> c) {
     var result = Vector256<double>.Zero;
     for (var i = 0; i < Vector256<double>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -417,7 +417,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<float> MultiplySubtractNegatedScalar(Vector128<float> a, Vector128<float> b, Vector128<float> c)
-    => a.WithElement(0, (float)(-(double)a[0] * b[0] - c[0]));
+    => a.WithElement(0, MathF.FusedMultiplyAdd(-a[0], b[0], -c[0]));
 
   /// <summary>
   /// Multiplies the lowest double-precision (64-bit) floating-point elements in a and b,
@@ -426,7 +426,7 @@ public abstract class Fma : Avx {
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static Vector128<double> MultiplySubtractNegatedScalar(Vector128<double> a, Vector128<double> b, Vector128<double> c)
-    => a.WithElement(0, -(a[0] * b[0]) - c[0]);
+    => a.WithElement(0, Math.FusedMultiplyAdd(-a[0], b[0], -c[0]));
 
   #endregion
 

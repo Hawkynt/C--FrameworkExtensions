@@ -826,7 +826,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplyAdd(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] + c[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -835,7 +835,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplyAdd(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], c[i]));
     return result;
   }
 
@@ -844,7 +844,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplySubtract(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] - c[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -853,7 +853,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplySubtract(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, a[i] * b[i] - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], -c[i]));
     return result;
   }
 
@@ -862,7 +862,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplyAddNegated(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, c[i] - a[i] * b[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -871,7 +871,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplyAddNegated(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, c[i] - a[i] * b[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], c[i]));
     return result;
   }
 
@@ -880,7 +880,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplySubtractNegated(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) - c[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -889,7 +889,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplySubtractNegated(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, -(a[i] * b[i]) - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(-a[i], b[i], -c[i]));
     return result;
   }
 
@@ -898,7 +898,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplyAddSubtract(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) != 0 ? a[i] * b[i] + c[i] : a[i] * b[i] - c[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], (i & 1) != 0 ? c[i] : -c[i]));
     return result;
   }
 
@@ -907,7 +907,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplyAddSubtract(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) != 0 ? a[i] * b[i] + c[i] : a[i] * b[i] - c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], (i & 1) != 0 ? c[i] : -c[i]));
     return result;
   }
 
@@ -916,7 +916,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<float> FusedMultiplySubtractAdd(Vector512<float> a, Vector512<float> b, Vector512<float> c) {
     var result = Vector512<float>.Zero;
     for (var i = 0; i < Vector512<float>.Count; ++i)
-      result = result.WithElement(i, (i & 1) != 0 ? a[i] * b[i] - c[i] : a[i] * b[i] + c[i]);
+      result = result.WithElement(i, MathF.FusedMultiplyAdd(a[i], b[i], (i & 1) == 0 ? c[i] : -c[i]));
     return result;
   }
 
@@ -925,7 +925,7 @@ public abstract class Avx512F : Avx2 {
   public static Vector512<double> FusedMultiplySubtractAdd(Vector512<double> a, Vector512<double> b, Vector512<double> c) {
     var result = Vector512<double>.Zero;
     for (var i = 0; i < Vector512<double>.Count; ++i)
-      result = result.WithElement(i, (i & 1) != 0 ? a[i] * b[i] - c[i] : a[i] * b[i] + c[i]);
+      result = result.WithElement(i, Math.FusedMultiplyAdd(a[i], b[i], (i & 1) == 0 ? c[i] : -c[i]));
     return result;
   }
 
