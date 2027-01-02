@@ -1,3 +1,4 @@
+using System.Globalization;
 using NUnit.Framework;
 
 namespace System;
@@ -864,6 +865,86 @@ public class MathComprehensiveTest {
   [TestCase(0.0, 0.0)]
   [TestCase(1.0, 1.0)]
   public void Cbrt_Decimal_ReturnsCorrectCubeRoot(decimal value, decimal expected) => Assert.True(Math.Abs(value.Cbrt() - expected) < _DECIMAL_ACCURACY);
+
+  /// <summary>.NET asks the C library, whose cube root may be some steps beside the nearest number.</summary>
+  private const int _CBRT_TOLERANCE = 4;
+
+  [Test]
+  public void Cbrt_Float_Cubes_ReturnTheirRoot() {
+    for (var root = 1f; root <= 256f; ++root) {
+      var cube = root * root * root;
+      Assert.That(cube.Cbrt(), Is.EqualTo(root).Within(_CBRT_TOLERANCE).Ulps, $"{cube:R}");
+      Assert.That((-cube).Cbrt(), Is.EqualTo(-cube.Cbrt()));
+    }
+  }
+
+  [Test]
+  public void Cbrt_Double_Cubes_ReturnTheirRoot() {
+    for (var root = 1d; root <= 200000d; root += 7) {
+      var cube = root * root * root;
+      var result = cube.Cbrt();
+      if (Math.Abs(BitConverter.DoubleToInt64Bits(result) - BitConverter.DoubleToInt64Bits(root)) > _CBRT_TOLERANCE || (-cube).Cbrt() != -result)
+        Assert.Fail($"{cube:R}: {result:R}");
+    }
+  }
+
+  [Test]
+  [TestCase(1e300, 1e100)]
+  [TestCase(1e-300, 1e-100)]
+  [TestCase(double.Epsilon, 1.7031839360032603e-108)]
+  [TestCase(double.MaxValue, 5.643803094122362e102)]
+  public void Cbrt_Double_Extremes_AreExact(double value, double expected) => Assert.That(value.Cbrt(), Is.EqualTo(expected).Within(_CBRT_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(0d)]
+  [TestCase(-0d)]
+  [TestCase(double.PositiveInfinity)]
+  [TestCase(double.NegativeInfinity)]
+  public void Cbrt_SpecialValues_AreReturned(double value) {
+    Assert.That(BitConverter.DoubleToInt64Bits(value.Cbrt()), Is.EqualTo(BitConverter.DoubleToInt64Bits(value)));
+    Assert.That(BitConverter.DoubleToInt64Bits(((float)value).Cbrt()), Is.EqualTo(BitConverter.DoubleToInt64Bits(value)));
+  }
+
+  [Test]
+  public void Cbrt_NaN_ReturnsNaN() {
+    Assert.That(double.NaN.Cbrt(), Is.NaN);
+    Assert.That(float.NaN.Cbrt(), Is.NaN);
+  }
+
+  [Test]
+  [TestCase("2", "1.2599210498948731647672106073")]
+  [TestCase("10", "2.1544346900318837217592935665")]
+  [TestCase("500", "7.937005259840997373758528196")]
+  [TestCase("999.999", "9.999996666665555554938271193")]
+  [TestCase("0.5", "0.7937005259840997373758528196")]
+  [TestCase("0.0000000000000000000000000001", "0.0000000004641588833612778892")]
+  [TestCase("0.0000000000000000000000000005", "0.0000000007937005259840997374")]
+  [TestCase("0.0123456789012345678901234567", "0.2311204240901836251143960916")]
+  [TestCase("7.9228162514264337593543950335", "1.9935472241845670870580380548")]
+  [TestCase("12345678901234567890.123456789", "2311204.2409018362511439609211")]
+  [TestCase("1000000000000000000000000001", "1000000000.0000000000000000003")]
+  [TestCase("79228162514264337593543950335", "4294967296")]
+  public void Cbrt_Decimal_IsRoundedToNearest(string value, string expected) {
+    var number = decimal.Parse(value, CultureInfo.InvariantCulture);
+    var root = decimal.Parse(expected, CultureInfo.InvariantCulture);
+    Assert.That(number.Cbrt(), Is.EqualTo(root));
+    Assert.That((-number).Cbrt(), Is.EqualTo(-root));
+  }
+
+  [Test]
+  public void Cbrt_Decimal_Cubes_ReturnTheirRoot() {
+    for (var root = 1m; root <= 4294967295m; root = root * 3 + 1)
+    for (var scale = 1m; scale >= 0.000000001m; scale /= 10) {
+      var expected = root * scale;
+      var cube = root * root * root;
+      var divisor = 1m / scale;
+      cube = cube / divisor / divisor / divisor;
+      if (cube * divisor * divisor * divisor != root * root * root)
+        continue;
+
+      Assert.That(cube.Cbrt(), Is.EqualTo(expected), $"{cube}");
+    }
+  }
 
   #endregion
 

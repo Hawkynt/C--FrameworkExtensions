@@ -3774,7 +3774,7 @@ public static partial class MathEx {
   /// <param name="this">This value.</param>
   /// <returns>Calculation result</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static float Cbrt(this float @this) => @this < 0 ? -MathF.Pow(-@this, 1f / 3) : MathF.Pow(@this, 1f / 3);
+  public static float Cbrt(this float @this) => MathF.Cbrt(@this);
 
   /// <summary>
   ///   Calculates the cubic root.
@@ -3782,19 +3782,52 @@ public static partial class MathEx {
   /// <param name="this">This value.</param>
   /// <returns>Calculation result</returns>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static double Cbrt(this double @this) => @this < 0 ? -Math.Pow(-@this, 1d / 3) : Math.Pow(@this, 1d / 3);
+  public static double Cbrt(this double @this) => Math.Cbrt(@this);
 
   /// <summary>
   ///   Calculates the cubic root.
   /// </summary>
   /// <param name="this">This value.</param>
-  /// <returns>Calculation result</returns>
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static decimal Cbrt(this decimal @this) => @this switch {
-    > 0 => @this.Pow(1m / 3),
-    0 => 0,
-    < 0 => -(-@this).Pow(1m / 3)
-  };
+  /// <returns>The cubic root, rounded to the nearest <see cref="decimal"/></returns>
+  public static decimal Cbrt(this decimal @this) {
+    return @this switch {
+      > 0 => Calculate(@this),
+      0 => 0,
+      < 0 => -Calculate(-@this)
+    };
+
+    static decimal Calculate(decimal value) {
+
+      // bring the value into [1, 1000) and thus the root into [1, 10); only the decimal point moves, no digit is lost
+      var multiplier = 1m;
+      for (; value >= 1000m; value /= 1000m)
+        multiplier *= 10m;
+
+      var divisor = 1m;
+      var decimals = 20;
+      for (; value < 1m; value *= 1000m) {
+        divisor *= 10m;
+        --decimals;
+      }
+
+      // with 9 digits the cube of the estimate has at most 27, so the cube and the remainder are exact
+      var estimate = Math.Round((decimal)Math.Cbrt((double)value), 8);
+      var cube = estimate * estimate * estimate;
+      var remainder = value - cube;
+      if (remainder == 0)
+        return estimate * multiplier / divisor;
+
+      // estimate * ((1 + d)^(1/3) - 1) as a series; d is below 2e-8 and kept in units of 1e-8 to have eight more digits
+      var d = remainder * 1e8m / cube;
+      var correction = estimate * d * (1m / 3 - d * (1e-8m / 9 - d * (5e-16m / 81 - d * (1e-23m / 243))));
+
+      // rounded once, to the last digit the result can hold: a root above 7.92... has room for one digit less
+      if (divisor == 1m && estimate + correction / 1e8m > 7.9228162514264337593543950335m)
+        --decimals;
+
+      return (estimate + Math.Round(correction, decimals) / 1e8m) * multiplier / divisor;
+    }
+  }
 
   /// <param name="this">This value.</param>
   extension(double @this)
