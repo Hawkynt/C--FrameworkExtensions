@@ -1584,7 +1584,7 @@ public static partial class Vector128Polyfills {
       unsafe {
         float* ptr = stackalloc float[4];
         for (var i = 0; i < 4; ++i)
-          ptr[i] = Vector128.GetElement(a, i) * Vector128.GetElement(b, i) + Vector128.GetElement(c, i);
+          ptr[i] = MathF.FusedMultiplyAdd(Vector128.GetElement(a, i), Vector128.GetElement(b, i), Vector128.GetElement(c, i));
         return Unsafe.ReadUnaligned<Vector128<float>>(ptr);
       }
     }
@@ -1595,7 +1595,7 @@ public static partial class Vector128Polyfills {
       unsafe {
         double* ptr = stackalloc double[2];
         for (var i = 0; i < 2; ++i)
-          ptr[i] = Vector128.GetElement(a, i) * Vector128.GetElement(b, i) + Vector128.GetElement(c, i);
+          ptr[i] = Math.FusedMultiplyAdd(Vector128.GetElement(a, i), Vector128.GetElement(b, i), Vector128.GetElement(c, i));
         return Unsafe.ReadUnaligned<Vector128<double>>(ptr);
       }
     }

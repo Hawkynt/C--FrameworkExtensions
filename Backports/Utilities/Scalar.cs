@@ -644,6 +644,7 @@ internal static class Scalar<T> {
   public static T FusedMultiplyAdd(T x, T y, T z) => TypeCodeCache<T>.Code switch {
     CachedTypeCode.Single => Promote(MathF.FusedMultiplyAdd(As<float>(x), As<float>(y), As<float>(z))),
     CachedTypeCode.Double => Promote(Math.FusedMultiplyAdd(As<double>(x), As<double>(y), As<double>(z))),
+    CachedTypeCode.Half => Promote((Half)MathF.FusedMultiplyAdd((float)As<Half>(x), (float)As<Half>(y), (float)As<Half>(z))),
     _ => Add(Multiply(x, y), z)
   };
 

@@ -1060,7 +1060,7 @@ public static partial class Vector512AdvancedPolyfills {
       unsafe {
         float* ptr = stackalloc float[16];
         for (var i = 0; i < 16; ++i)
-          ptr[i] = a.GetElement(i) * b.GetElement(i) + c.GetElement(i);
+          ptr[i] = MathF.FusedMultiplyAdd(a.GetElement(i), b.GetElement(i), c.GetElement(i));
         return Unsafe.ReadUnaligned<Vector512<float>>(ptr);
       }
     }
@@ -1071,7 +1071,7 @@ public static partial class Vector512AdvancedPolyfills {
       unsafe {
         double* ptr = stackalloc double[8];
         for (var i = 0; i < 8; ++i)
-          ptr[i] = a.GetElement(i) * b.GetElement(i) + c.GetElement(i);
+          ptr[i] = Math.FusedMultiplyAdd(a.GetElement(i), b.GetElement(i), c.GetElement(i));
         return Unsafe.ReadUnaligned<Vector512<double>>(ptr);
       }
     }

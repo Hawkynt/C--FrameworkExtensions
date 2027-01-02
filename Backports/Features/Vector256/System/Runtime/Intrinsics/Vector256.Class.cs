@@ -1515,7 +1515,7 @@ public static partial class Vector256AdvancedPolyfills {
       unsafe {
         float* ptr = stackalloc float[8];
         for (var i = 0; i < 8; ++i)
-          ptr[i] = Vector256.GetElement(a, i) * Vector256.GetElement(b, i) + Vector256.GetElement(c, i);
+          ptr[i] = MathF.FusedMultiplyAdd(Vector256.GetElement(a, i), Vector256.GetElement(b, i), Vector256.GetElement(c, i));
         return Unsafe.ReadUnaligned<Vector256<float>>(ptr);
       }
     }
@@ -1526,7 +1526,7 @@ public static partial class Vector256AdvancedPolyfills {
       unsafe {
         double* ptr = stackalloc double[4];
         for (var i = 0; i < 4; ++i)
-          ptr[i] = Vector256.GetElement(a, i) * Vector256.GetElement(b, i) + Vector256.GetElement(c, i);
+          ptr[i] = Math.FusedMultiplyAdd(Vector256.GetElement(a, i), Vector256.GetElement(b, i), Vector256.GetElement(c, i));
         return Unsafe.ReadUnaligned<Vector256<double>>(ptr);
       }
     }

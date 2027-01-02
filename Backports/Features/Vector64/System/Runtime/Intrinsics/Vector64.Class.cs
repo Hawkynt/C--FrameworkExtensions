@@ -3014,7 +3014,7 @@ public static partial class Vector64Polyfills {
       Unsafe.WriteUnaligned(ref Unsafe.As<float, byte>(ref bufferC[0]), c);
 
       for (var i = 0; i < count; ++i)
-        result[i] = bufferA[i] * bufferB[i] + bufferC[i];
+        result[i] = MathF.FusedMultiplyAdd(bufferA[i], bufferB[i], bufferC[i]);
 
       return Unsafe.ReadUnaligned<Vector64<float>>(ref Unsafe.As<float, byte>(ref result[0]));
     }
@@ -3376,6 +3376,20 @@ public static partial class Vector64Polyfills {
 #else
 }
 #endif
+
+// The polyfilled class had no such member from the start; there it would be lost where the framework has the class.
+public static partial class Vector64Polyfills {
+  extension(Vector64) {
+
+    /// <summary>
+    /// Computes (a * b) + c using fused multiply-add for each element.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector64<double> FusedMultiplyAdd(Vector64<double> a, Vector64<double> b, Vector64<double> c)
+      => Vector64.CreateScalar(Math.FusedMultiplyAdd(Vector64.ToScalar(a), Vector64.ToScalar(b), Vector64.ToScalar(c)));
+
+  }
+}
 
 }
 #endif
