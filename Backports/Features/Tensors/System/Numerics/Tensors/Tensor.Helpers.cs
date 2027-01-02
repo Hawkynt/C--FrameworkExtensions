@@ -300,7 +300,7 @@ public static partial class Tensor {
     }
     if (typeof(T) == typeof(Half)) {
       var h = *(Half*)Unsafe.AsPointer(ref value);
-      return _ILogBHalf(h);
+      return MathF.ILogB((float)h);
     }
 
     // For integer types, compute floor(log2(value))
@@ -314,15 +314,6 @@ public static partial class Tensor {
       8 => _ILogBULong(*(ulong*)pValue),
       _ => throw new NotSupportedException($"ILogB not supported for size {size}")
     };
-  }
-
-  private static int _ILogBHalf(Half value) {
-    // For Half, extract exponent from IEEE 754 half-precision format
-    var bits = BitConverter.HalfToUInt16Bits(value);
-    var biasedExp = (int)((bits >> 10) & 0x1F);
-    if (biasedExp == 0) return int.MinValue; // Zero or subnormal
-    if (biasedExp == 31) return int.MaxValue; // Inf or NaN
-    return biasedExp - 15; // Unbias the exponent (bias is 15 for half)
   }
 
   private static int _ILogByte(byte value) => value == 0 ? int.MinValue : 7 - _LeadingZeroByte(value);

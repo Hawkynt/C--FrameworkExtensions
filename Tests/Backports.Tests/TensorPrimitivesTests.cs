@@ -572,6 +572,17 @@ public class TensorPrimitivesTests {
 
   [Test]
   [Category("HappyPath")]
+  public void Log2_DoubleSpan_PowersOfTwo_AreExact() {
+    var x = new[] { 8d, 1 << 29, 1L << 59, 0.125 };
+    var destination = new double[4];
+
+    TensorPrimitives.Log2<double>(x, destination);
+
+    Assert.That(destination, Is.EqualTo(new[] { 3d, 29d, 59d, -3d }));
+  }
+
+  [Test]
+  [Category("HappyPath")]
   public void Floor_FloatSpan_ComputesFloorValues() {
     var x = new float[] { 1.7f, 2.3f, -1.5f, 3.0f };
     var destination = new float[4];

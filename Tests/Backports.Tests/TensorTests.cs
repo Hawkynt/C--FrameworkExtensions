@@ -3460,6 +3460,35 @@ public class TensorTests {
     Assert.That(result[I(3)], Is.EqualTo(3));
   }
 
+  [Test]
+  [Category("EdgeCase")]
+  public void Tensor_ILogB_Half_KnowsZeroAndNotFiniteNumbers() {
+    var tensor = Tensor.Create(new[] { Half.NaN, Half.NegativeInfinity, (Half)0f, (Half)(-8f) });
+
+    var result = Tensor.ILogB<Half>(tensor);
+
+    Assert.That(result[I(0)], Is.EqualTo(int.MaxValue));
+    Assert.That(result[I(1)], Is.EqualTo(int.MaxValue));
+    Assert.That(result[I(2)], Is.EqualTo(int.MinValue));
+    Assert.That(result[I(3)], Is.EqualTo(3));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Tensor_ILogB_Half_KnowsSubnormalNumbers() {
+#if NET7_0_OR_GREATER
+    if (Half.ILogB(Half.Epsilon) != -24)
+      Assert.Ignore("The framework's own Half.ILogB is wrong for subnormal numbers up to .NET 10");
+#endif
+
+    var tensor = Tensor.Create(new[] { Half.Epsilon, (Half)0.00005f });
+
+    var result = Tensor.ILogB<Half>(tensor);
+
+    Assert.That(result[I(0)], Is.EqualTo(-24));
+    Assert.That(result[I(1)], Is.EqualTo(-15));
+  }
+
   #endregion
 
   #region Tensor Exp Special Functions Tests

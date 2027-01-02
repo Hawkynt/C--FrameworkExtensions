@@ -304,11 +304,21 @@ public class MathTests {
 
   [Test]
   [Category("EdgeCase")]
-  public void ILogB_NaN_ReturnsExtremeValue() {
-    var result = Math.ILogB(double.NaN);
-    // Native .NET 7+ returns int.MaxValue, older versions and polyfill return int.MinValue
-    Assert.That(result == int.MinValue || result == int.MaxValue, Is.True);
-  }
+  [TestCase(double.NaN)]
+  [TestCase(double.NegativeInfinity)]
+  public void ILogB_NotFinite_ReturnsMaxValue(double value)
+    => Assert.That(Math.ILogB(value), Is.EqualTo(int.MaxValue))
+    ;
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(double.Epsilon, -1074)]
+  [TestCase(-double.Epsilon, -1074)]
+  [TestCase(2.2250738585072009e-308, -1023)]
+  [TestCase(double.MaxValue, 1023)]
+  public void ILogB_Extremes_ReturnTheirExponent(double value, int expected)
+    => Assert.That(Math.ILogB(value), Is.EqualTo(expected))
+    ;
 
   #endregion
 
@@ -668,6 +678,81 @@ public class MathTests {
         Assert.Fail($"The cube root of {root}^3 is {result:R}");
     }
   }
+
+  #endregion
+
+  #region Math.Log2
+
+  /// <summary>.NET asks the C library, whose logarithm may be a step beside ours.</summary>
+  private const int _LOG2_TOLERANCE = 1;
+
+  [Test]
+  [Category("HappyPath")]
+  public void Log2_PowersOfTwo_AreExact() {
+    var value = double.Epsilon;
+    for (var exponent = -1074; exponent <= 1023; ++exponent, value *= 2)
+      if (Math.Log2(value) != exponent)
+        Assert.Fail($"2^{exponent}: {Math.Log2(value):R}");
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void Log2_Single_PowersOfTwo_AreExact() {
+    var value = float.Epsilon;
+    for (var exponent = -149; exponent <= 127; ++exponent, value *= 2)
+      if (MathF.Log2(value) != exponent)
+        Assert.Fail($"2^{exponent}: {MathF.Log2(value):R}");
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(3d, 1.584962500721156)]
+  [TestCase(10d, 3.321928094887362)]
+  [TestCase(0.1, -3.321928094887362)]
+  [TestCase(1.4142135623730951, 0.5000000000000001)]
+  [TestCase(1.414213562373095, 0.4999999999999999)]
+  [TestCase(0.7071067811865476, -0.4999999999999999)]
+  [TestCase(1.0000000000000002, 3.203426503814917e-16)]
+  [TestCase(0.9999999999999999, -1.6017132519074588e-16)]
+  [TestCase(1e300, 996.5784284662087)]
+  [TestCase(1.7976931348623157E+308, 1024.0)]
+  [TestCase(2.2250738585072009e-308, -1022.0)]
+  [TestCase(536870913d, 29.00000000268723)]
+  public void Log2_IsNearestOrBesideIt(double value, double expected)
+    => Assert.That(Math.Log2(value), Is.EqualTo(expected).Within(_LOG2_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(3f, 1.5849625f)]
+  [TestCase(10f, 3.32192809f)]
+  [TestCase(0.1f, -3.32192807f)]
+  [TestCase(1.0000001f, 1.71982641e-07f)]
+  [TestCase(0.99999994f, -8.5991328e-08f)]
+  [TestCase(3.4028235E+38f, 128f)]
+  public void Log2_Single_IsNearestOrBesideIt(float value, float expected)
+    => Assert.That(MathF.Log2(value), Is.EqualTo(expected).Within(_LOG2_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(0d, double.NegativeInfinity)]
+  [TestCase(-0d, double.NegativeInfinity)]
+  [TestCase(double.PositiveInfinity, double.PositiveInfinity)]
+  [TestCase(double.NegativeInfinity, double.NaN)]
+  [TestCase(double.NaN, double.NaN)]
+  [TestCase(-1d, double.NaN)]
+  [TestCase(-double.Epsilon, double.NaN)]
+  public void Log2_SpecialValues(double value, double expected) {
+    Assert.That(Math.Log2(value), Is.EqualTo(expected));
+    Assert.That(MathF.Log2((float)value), Is.EqualTo(value == -double.Epsilon ? float.NegativeInfinity : (float)expected));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void Log2_One_ReturnsPositiveZero()
+    => Assert.That(BitConverter.DoubleToInt64Bits(Math.Log2(1d)), Is.EqualTo(0L))
+    ;
 
   #endregion
 
