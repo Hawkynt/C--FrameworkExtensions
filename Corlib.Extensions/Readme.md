@@ -620,6 +620,7 @@ Console.WriteLine($"WSTF: {de.ReadabilityScore.Wstf:F1}");  // German-specific m
 | `Average(other)`                                    | Precise average calculation avoiding overflow |
 | `FusedMultiplyAdd` / `FusedMultiplySubtract`        | Hardware-accelerated fused operations         |
 | `Clamp(min, max)`                                   | Clamp to range                                |
+| `Lerp(b, t)` / `LerpUnclamped(b, t)`                | Interpolate; unclamped integer results wrap   |
 | `IsBetween` / `IsNotBetween`                        | Range checks                                  |
 | `Abs` / `Sign`                                      | Absolute value and sign                       |
 | `Min` / `Max`                                       | Two-value min/max                             |
