@@ -141,6 +141,8 @@ internal static class Scalar<T> {
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static T Multiply(T left, T right) => TypeCodeCache<T>.Code switch {
+    CachedTypeCode.Pointer => Promote(As<nint>(left) * As<nint>(right)),
+    CachedTypeCode.UPointer => Promote(As<nuint>(left) * As<nuint>(right)),
     CachedTypeCode.Byte => Promote((byte)(As<byte>(left) * As<byte>(right))),
     CachedTypeCode.SByte => Promote((sbyte)(As<sbyte>(left) * As<sbyte>(right))),
     CachedTypeCode.Int16 => Promote((short)(As<short>(left) * As<short>(right))),
@@ -160,6 +162,8 @@ internal static class Scalar<T> {
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static T Divide(T left, T right) => TypeCodeCache<T>.Code switch {
+    CachedTypeCode.Pointer => Promote(As<nint>(left) / As<nint>(right)),
+    CachedTypeCode.UPointer => Promote(As<nuint>(left) / As<nuint>(right)),
     CachedTypeCode.Byte => Promote((byte)(As<byte>(left) / As<byte>(right))),
     CachedTypeCode.SByte => Promote((sbyte)(As<sbyte>(left) / As<sbyte>(right))),
     CachedTypeCode.Int16 => Promote((short)(As<short>(left) / As<short>(right))),
