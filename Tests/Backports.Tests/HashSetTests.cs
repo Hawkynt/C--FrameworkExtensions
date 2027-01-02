@@ -464,4 +464,182 @@ public class HashSetTests {
 
   #endregion
 
+  #region Same results as .NET
+
+  /// <summary>Puts everything into one bucket, so that the chains inside the set get long.</summary>
+  private sealed class CollidingComparer : IEqualityComparer<string> {
+    public bool Equals(string x, string y) => string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
+    public int GetHashCode(string obj) => obj == null ? throw new ArgumentNullException(nameof(obj)) : -1;
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void HashSet_SymmetricExceptWith_RepeatedNewItem_IsAdded() {
+    var set = new HashSet<int> { 1, 2 };
+
+    set.SymmetricExceptWith(new[] { 3, 3, 2, 2 });
+
+    Assert.That(set.OrderBy(i => i).ToArray(), Is.EqualTo(new[] { 1, 3 }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  public void HashSet_SymmetricExceptWith_UsesTheComparerOfTheSet() {
+    var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "a", "b" };
+
+    set.SymmetricExceptWith(new[] { "B", "b", "C", "c" });
+
+    Assert.That(set.OrderBy(i => i, StringComparer.Ordinal).ToArray(), Is.EqualTo(new[] { "C", "a" }));
+  }
+
+  [Test]
+  [Category("Regression")]
+  [TestCase(0, new[] { 0, 0, 0 })]
+  [TestCase(1, new[] { 0, 1, 0 })]
+  [TestCase(2, new[] { 0, 1, 2 })]
+  public void HashSet_CopyTo_WithCount_CopiesThatMany(int count, int[] expected) {
+    var set = new HashSet<int> { 1, 2, 3 };
+    var array = new int[3];
+
+    set.CopyTo(array, 1, count);
+
+    Assert.That(array, Is.EqualTo(expected));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void HashSet_CopyTo_WrongArguments_Throw() {
+    var set = new HashSet<int> { 1, 2, 3 };
+
+    Assert.Throws<ArgumentNullException>(() => set.CopyTo(null!));
+    Assert.Throws<ArgumentOutOfRangeException>(() => set.CopyTo(new int[3], -1));
+    Assert.Throws<ArgumentOutOfRangeException>(() => set.CopyTo(new int[3], 0, -1));
+    Assert.Throws<ArgumentException>(() => set.CopyTo(new int[3], 1));
+    Assert.Throws<ArgumentException>(() => set.CopyTo(new int[3], 4, 0));
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void HashSet_FromNull_NamesTheArgument()
+    => Assert.That(Assert.Throws<ArgumentNullException>(() => _ = new HashSet<int>((IEnumerable<int>)null!)).ParamName, Is.EqualTo("collection"))
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashSet_GetEnumerator_ReturnsTheStruct() {
+    var set = new HashSet<int> { 7 };
+
+    using HashSet<int>.Enumerator enumerator = set.GetEnumerator();
+
+    Assert.That(enumerator.MoveNext(), Is.True);
+    Assert.That(enumerator.Current, Is.EqualTo(7));
+    Assert.That(enumerator.MoveNext(), Is.False);
+  }
+
+  [Test]
+  [Category("Exception")]
+  public void HashSet_AddWhileEnumerating_Throws() {
+    var set = new HashSet<int> { 1, 2, 3 };
+
+    Assert.Throws<InvalidOperationException>(() => {
+      foreach (var item in set)
+        set.Add(item + 10);
+    });
+  }
+
+#if NET20 || NET5_0_OR_GREATER
+
+  // .NET Framework from 3.5 on and .NET Core 3.1 throw here
+  [Test]
+  [Category("EdgeCase")]
+  public void HashSet_RemoveWhileEnumerating_IsAllowed() {
+    var set = new HashSet<int> { 1, 2, 3, 4 };
+
+    foreach (var item in set)
+      if (item % 2 == 0)
+        set.Remove(item);
+
+    Assert.That(set.OrderBy(i => i).ToArray(), Is.EqualTo(new[] { 1, 3 }));
+  }
+
+#endif
+
+  [Test]
+  [Category("EdgeCase")]
+  public void HashSet_CollidingHashCodes_BehaveLikeAList() {
+    var random = new Random(4711);
+    var set = new HashSet<string>(new CollidingComparer());
+    var model = new List<string>();
+    for (var i = 0; i < 2000; ++i) {
+      var number = random.Next(40);
+      var item = number == 0 ? null : (random.Next(2) == 0 ? "x" : "X") + number;
+      var index = model.FindIndex(m => string.Equals(m, item, StringComparison.OrdinalIgnoreCase));
+      if (random.Next(2) == 0) {
+        Assert.That(set.Add(item!), Is.EqualTo(index < 0));
+        if (index < 0)
+          model.Add(item!);
+      } else {
+        Assert.That(set.Remove(item!), Is.EqualTo(index >= 0));
+        if (index >= 0)
+          model.RemoveAt(index);
+      }
+
+      if (i % 100 == 0)
+        set.TrimExcess();
+
+      Assert.That(set.Count, Is.EqualTo(model.Count));
+    }
+
+    Assert.That(set.OrderBy(i => i, StringComparer.Ordinal).ToArray(), Is.EqualTo(model.OrderBy(i => i, StringComparer.Ordinal).ToArray()));
+  }
+
+  [Test]
+  [Category("HappyPath")]
+  public void HashSet_CreateSetComparer_ComparesTheItems() {
+    var comparer = HashSet<int>.CreateSetComparer();
+    var set = new HashSet<int> { 1, 2, 3 };
+    var same = new HashSet<int> { 3, 2, 1 };
+
+    Assert.That(comparer.Equals(set, same), Is.True);
+    Assert.That(comparer.GetHashCode(set), Is.EqualTo(comparer.GetHashCode(same)));
+    Assert.That(comparer.Equals(set, new HashSet<int> { 1, 2 }), Is.False);
+    Assert.That(comparer.Equals(set, null!), Is.False);
+    Assert.That(comparer.Equals(null!, null!), Is.True);
+    Assert.That(comparer.Equals(HashSet<int>.CreateSetComparer()), Is.True);
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  public void HashSet_ComparedWithASequence_IgnoresRepeats() {
+    var set = new HashSet<int> { 1, 2 };
+
+    Assert.That(set.SetEquals(new[] { 2, 1, 2, 1 }), Is.True);
+    Assert.That(set.IsProperSubsetOf(new[] { 1, 2, 1, 2 }), Is.False);
+    Assert.That(set.IsProperSubsetOf(new[] { 1, 2, 3 }), Is.True);
+    Assert.That(set.IsProperSupersetOf(new[] { 1, 1, 1 }), Is.True);
+    Assert.That(set.IsProperSupersetOf(new int[0]), Is.True);
+  }
+
+#if NETFRAMEWORK
+
+  [Test]
+  [Category("EdgeCase")]
+  public void HashSet_Serialization_KeepsItemsAndComparer() {
+    var formatter = new System.Runtime.Serialization.Formatters.Binary.BinaryFormatter();
+    using var stream = new System.IO.MemoryStream();
+    formatter.Serialize(stream, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "a", null!, "b" });
+    stream.Position = 0;
+    var copy = (HashSet<string>)formatter.Deserialize(stream);
+
+    Assert.That(copy.Count, Is.EqualTo(3));
+    Assert.That(copy.Contains("A"), Is.True);
+    Assert.That(copy.Contains(null!), Is.True);
+    Assert.That(copy.Add("B"), Is.False);
+    Assert.That(copy.Add("c"), Is.True);
+  }
+
+#endif
+
+  #endregion
+
 }

@@ -260,7 +260,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [ImmutableStack](https://learn.microsoft.com/dotnet/api/system.collections.immutable.immutablestack-1)&lt;T&gt;
 
 - System.Collections.Generic
-  - [HashSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.hashset-1)&lt;T&gt;
+  - [HashSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.hashset-1)&lt;T&gt; (.NET Framework 2.0; a port of the one of .NET 10 with the members .NET Framework 3.5 has, so no `ISet<T>`)
   - [OrderedDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2)&lt;TKey, TValue&gt;
   - [SortedSet](https://learn.microsoft.com/dotnet/api/system.collections.generic.sortedset-1)&lt;T&gt;
   - [PriorityQueue](https://learn.microsoft.com/dotnet/api/system.collections.generic.priorityqueue-2)&lt;TElement, TPriority&gt;
