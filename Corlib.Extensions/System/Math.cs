@@ -53,6 +53,7 @@ public static partial class MathEx {
   private const decimal DEFAULT_EPSILON = 1E-28m;
   private const double LN2 = 0.693147180559945309417;
   private const double TINY = 1d / (1L << 28); // below this number the square root of one plus or minus its square is one
+  private const double HYPERBOLIC_LARGE = 709; // soon after this number e^x is infinite, but its reciprocal is not yet zero
 
   /// <param name="this">The byte from which to extract the lower half.</param>
   extension(byte @this)
@@ -3053,11 +3054,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Coth() {
-      var ex = MathF.Exp(@this);
-      var em = 1f / ex;
-      return (ex + em) / (ex - em);
-    }
+    public float Coth() => (float)((double)@this).Coth();
 
     /// <summary>
     ///   Calculates the cosecant.
@@ -3071,10 +3068,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Csch() {
-      var ex = MathF.Exp(@this);
-      return 2f / (ex - 1f / ex);
-    }
+    public float Csch() => (float)((double)@this).Csch();
 
     /// <summary>
     ///   Calculates the secant.
@@ -3088,10 +3082,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Sech() {
-      var ex = MathF.Exp(@this);
-      return 2f / (ex + 1f / ex);
-    }
+    public float Sech() => (float)((double)@this).Sech();
 
     /// <summary>
     ///   Calculates the area hyperbolic sine.
@@ -3286,11 +3277,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Coth() {
-      var ex = MathF.Exp((float)@this);
-      var em = 1f / ex;
-      return (Half)((ex + em) / (ex - em));
-    }
+    public Half Coth() => (Half)((float)@this).Coth();
 
     /// <summary>
     ///   Calculates the cosecant.
@@ -3304,10 +3291,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Csch() {
-      var ex = MathF.Exp((float)@this);
-      return (Half)(2f / (ex - 1f / ex));
-    }
+    public Half Csch() => (Half)((float)@this).Csch();
 
     /// <summary>
     ///   Calculates the secant.
@@ -3321,10 +3305,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Sech() {
-      var ex = MathF.Exp((float)@this);
-      return (Half)(2f / (ex + 1f / ex));
-    }
+    public Half Sech() => (Half)((float)@this).Sech();
 
     /// <summary>
     ///   Calculates the area hyperbolic sine.
@@ -3816,6 +3797,13 @@ public static partial class MathEx {
     }
   }
 
+  /// <summary>Calculates 2 * e^-x, to which the hyperbolic secant and cosecant of large numbers are equal.</summary>
+  /// <remarks>Rounded only once where the result is subnormal: the halves are normal numbers.</remarks>
+  private static double _TwiceExpOfNegative(double x) {
+    var root = Math.Exp(-0.5 * x);
+    return 2 * root * root;
+  }
+
   /// <param name="this">This value.</param>
   extension(double @this)
   {
@@ -3831,11 +3819,7 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Coth() {
-      var ex = Math.Exp(@this);
-      var em = 1 / ex;
-      return (ex + em) / (ex - em);
-    }
+    public double Coth() => 1 / Math.Tanh(@this);
 
     /// <summary>
     ///   Calculates the cosecant.
@@ -3848,10 +3832,13 @@ public static partial class MathEx {
     ///   Calculates the hyperbolic cosecant.
     /// </summary>
     /// <returns>Calculation result</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double Csch() {
-      var ex = Math.Exp(@this);
-      return 2 / (ex - 1 / ex);
+      var magnitude = Math.Abs(@this);
+      if (!(magnitude >= HYPERBOLIC_LARGE))
+        return 1 / Math.Sinh(@this);
+
+      var result = _TwiceExpOfNegative(magnitude);
+      return @this < 0 ? -result : result;
     }
 
     /// <summary>
@@ -3865,10 +3852,9 @@ public static partial class MathEx {
     ///   Calculates the hyperbolic secant.
     /// </summary>
     /// <returns>Calculation result</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double Sech() {
-      var ex = Math.Exp(@this);
-      return 2 / (ex + 1 / ex);
+      var magnitude = Math.Abs(@this);
+      return magnitude >= HYPERBOLIC_LARGE ? _TwiceExpOfNegative(magnitude) : 1 / Math.Cosh(@this);
     }
 
     /// <summary>

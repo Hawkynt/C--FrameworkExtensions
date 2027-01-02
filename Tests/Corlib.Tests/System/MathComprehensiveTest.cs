@@ -1118,6 +1118,87 @@ public class MathComprehensiveTest {
   [TestCase(0.0, 1.0)] // sech(0) = 1
   public void Sech_Double_ReturnsCorrectHyperbolicSecant(double value, double expected) => Assert.AreEqual(expected, value.Sech(), _DOUBLE_ACCURACY);
 
+  private const int _HYPERBOLIC_TOLERANCE = 5;
+
+  [Test]
+  [TestCase(1e-300, 9.999999999999999e+299)]
+  [TestCase(1e-08, 100000000d)]
+  [TestCase(-1e-05, -100000.00000333332)]
+  [TestCase(0.1, 10.033311132253989)]
+  [TestCase(-0.5, -2.163953413738653)]
+  [TestCase(1d, 1.3130352854993312)]
+  [TestCase(3d, 1.0049698233136892)]
+  [TestCase(-20d, -1d)]
+  [TestCase(710d, 1d)]
+  [TestCase(-1000d, -1d)]
+  [TestCase(1.7976931348623157e+308, 1d)]
+  public void Coth_KeepsItsDigits(double value, double expected) => Assert.That(value.Coth(), Is.EqualTo(expected).Within(_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1e-300, 9.999999999999999e+299)]
+  [TestCase(1e-08, 100000000d)]
+  [TestCase(-1e-05, -99999.99999833333)]
+  [TestCase(0.1, 9.983352757296108)]
+  [TestCase(-0.5, -1.9190347513349437)]
+  [TestCase(1d, 0.8509181282393216)]
+  [TestCase(3d, 0.09982156966882273)]
+  [TestCase(-20d, -4.122307244877116e-09)]
+  [TestCase(700d, 1.971935308751954e-304)]
+  [TestCase(-709d, -2.4335615012468463e-308)]
+  [TestCase(710d, 8.95257245135026e-309)]
+  [TestCase(-720d, -4.06446160484e-313)]
+  [TestCase(745d, 5e-324)]
+  public void Csch_KeepsItsDigits(double value, double expected) => Assert.That(value.Csch(), Is.EqualTo(expected).Within(_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1e-08, 1d)]
+  [TestCase(-0.1, 0.9950207489532265)]
+  [TestCase(0.5, 0.8868188839700739)]
+  [TestCase(1d, 0.6480542736638853)]
+  [TestCase(-3d, 0.0993279274194332)]
+  [TestCase(20d, 4.122307244877116e-09)]
+  [TestCase(-700d, 1.971935308751954e-304)]
+  [TestCase(709d, 2.4335615012468463e-308)]
+  [TestCase(-710d, 8.95257245135026e-309)]
+  [TestCase(720d, 4.06446160484e-313)]
+  [TestCase(-745d, 5e-324)]
+  public void Sech_KeepsItsDigits(double value, double expected) => Assert.That(value.Sech(), Is.EqualTo(expected).Within(_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  public void HyperbolicReciprocals_Single_KeepTheirDigits() {
+    Assert.That(1e-5f.Coth(), Is.EqualTo(100000f).Within(2).Ulps);
+    Assert.That((-100f).Coth(), Is.EqualTo(-1f));
+    Assert.That((-1e-5f).Csch(), Is.EqualTo(-100000f).Within(2).Ulps);
+    Assert.That(90f.Csch(), Is.EqualTo(1.63880314e-39f).Within(2).Ulps);
+    Assert.That((-90f).Sech(), Is.EqualTo(1.63880314e-39f).Within(2).Ulps);
+    Assert.That(2f.Sech(), Is.EqualTo(0.265802234f).Within(2).Ulps);
+  }
+
+  [Test]
+  public void HyperbolicReciprocals_Half_KeepTheirDigits() {
+    Assert.That((float)((Half)0.001f).Coth(), Is.EqualTo(1000f).Within(1f));
+    Assert.That((float)((Half)(-1000f)).Coth(), Is.EqualTo(-1f));
+    Assert.That((float)((Half)(-0.001f)).Csch(), Is.EqualTo(-1000f).Within(1f));
+    Assert.That((float)((Half)2f).Sech(), Is.EqualTo(0.2658f).Within(0.0002f));
+  }
+
+  [Test]
+  public void HyperbolicReciprocals_SpecialValues() {
+    Assert.That(0d.Coth(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That((-0d).Coth(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(double.PositiveInfinity.Coth(), Is.EqualTo(1d));
+    Assert.That(double.NegativeInfinity.Coth(), Is.EqualTo(-1d));
+    Assert.That(double.NaN.Coth(), Is.NaN);
+    Assert.That(0d.Csch(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That((-0d).Csch(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(double.PositiveInfinity.Csch(), Is.EqualTo(0d));
+    Assert.That(1 / double.NegativeInfinity.Csch(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(double.NaN.Csch(), Is.NaN);
+    Assert.That((-0d).Sech(), Is.EqualTo(1d));
+    Assert.That(double.NegativeInfinity.Sech(), Is.EqualTo(0d));
+    Assert.That(double.NaN.Sech(), Is.NaN);
+  }
+
   #endregion
 
   #region Fused Operations Tests
