@@ -40,7 +40,7 @@ public readonly struct Index : IEquatable<Index> {
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public Index(int value, bool fromEnd) {
+  public Index(int value, bool fromEnd = false) {
     if (value < 0)
       _ThrowValueNegative();
 
