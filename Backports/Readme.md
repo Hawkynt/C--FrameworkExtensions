@@ -743,6 +743,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - double [Acosh](https://learn.microsoft.com/dotnet/api/system.math.acosh)(double x)
   - double [Atanh](https://learn.microsoft.com/dotnet/api/system.math.atanh)(double x)
   - double [Cbrt](https://learn.microsoft.com/dotnet/api/system.math.cbrt)(double x)
+  - double [Log2](https://learn.microsoft.com/dotnet/api/system.math.log2)(double x)
   - Int128 [BigMul](https://learn.microsoft.com/dotnet/api/system.math.bigmul#system-math-bigmul%28system-int64-system-int64%29)(long a, long b)
   - UInt128 [BigMul](https://learn.microsoft.com/dotnet/api/system.math.bigmul#system-math-bigmul%28system-uint64-system-uint64%29)(ulong a, ulong b)
 
@@ -761,6 +762,7 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - float [Acosh](https://learn.microsoft.com/dotnet/api/system.mathf.acosh)(float x)
   - float [Atanh](https://learn.microsoft.com/dotnet/api/system.mathf.atanh)(float x)
   - float [Cbrt](https://learn.microsoft.com/dotnet/api/system.mathf.cbrt)(float x)
+  - float [Log2](https://learn.microsoft.com/dotnet/api/system.mathf.log2)(float x)
 
 - System.DateTime
   - DateTime [UnixEpoch](https://learn.microsoft.com/dotnet/api/system.datetime.unixepoch)

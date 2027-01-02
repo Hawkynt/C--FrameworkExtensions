@@ -34,9 +34,8 @@ public static partial class MathPolyfills {
     /// <param name="x">The number whose logarithm is to be found.</param>
     /// <returns>
     /// The base 2 integer logarithm of <paramref name="x"/>.
-    /// Returns <see cref="int.MaxValue"/> if <paramref name="x"/> is positive infinity.
-    /// Returns <see cref="int.MinValue"/> if <paramref name="x"/> is zero or negative infinity.
-    /// Returns <see cref="int.MinValue"/> if <paramref name="x"/> is NaN.
+    /// Returns <see cref="int.MaxValue"/> if <paramref name="x"/> is infinite or NaN.
+    /// Returns <see cref="int.MinValue"/> if <paramref name="x"/> is zero.
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int ILogB(double x) {
@@ -60,12 +59,8 @@ public static partial class MathPolyfills {
         return -1022 - shift;
       }
 
-      if (exponent == 0x7FF) {
-        // Infinity or NaN
-        if ((bits & 0xFFFFFFFFFFFFF) == 0)
-          return (bits & unchecked((long)0x8000000000000000)) != 0 ? int.MinValue : int.MaxValue; // Infinity
-        return int.MinValue; // NaN
-      }
+      if (exponent == 0x7FF)
+        return int.MaxValue; // Infinity or NaN
 
       // Normal number
       return exponent - 1023;

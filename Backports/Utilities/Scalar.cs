@@ -402,15 +402,15 @@ internal static class Scalar<T> {
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static T Log2(T value) => TypeCodeCache<T>.Code switch {
-    CachedTypeCode.Single => Promote(MathF.Log(As<float>(value), 2f)),
-    CachedTypeCode.Double => Promote(Math.Log(As<double>(value), 2)),
-    CachedTypeCode.Decimal => Promote((decimal)Math.Log((double)As<decimal>(value), 2)),
-    CachedTypeCode.Half => Promote((Half)MathF.Log((float)As<Half>(value), 2f)),
+    CachedTypeCode.Single => Promote(MathF.Log2(As<float>(value))),
+    CachedTypeCode.Double => Promote(Math.Log2(As<double>(value))),
+    CachedTypeCode.Decimal => Promote((decimal)Math.Log2((double)As<decimal>(value))),
+    CachedTypeCode.Half => Promote((Half)MathF.Log2((float)As<Half>(value))),
     // For integer types, convert to double, calculate, and convert back
     CachedTypeCode.Byte or CachedTypeCode.SByte or CachedTypeCode.UInt16 or CachedTypeCode.Int16 or
     CachedTypeCode.UInt32 or CachedTypeCode.Int32 or CachedTypeCode.UInt64 or CachedTypeCode.Int64 or
     CachedTypeCode.UInt128 or CachedTypeCode.Int128 =>
-      From(Math.Log(To<double>(value), 2)),
+      From(Math.Log2(To<double>(value))),
     _ => ThrowNotSupported<T>()
   };
 
