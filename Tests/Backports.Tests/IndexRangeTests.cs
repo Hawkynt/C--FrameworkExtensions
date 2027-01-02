@@ -63,6 +63,15 @@ public class IndexRangeTests {
   }
 
   [Test]
+  [Category("Regression")]
+  public void Index_Constructor_WithoutDirection_CountsFromStart() {
+    var index = new Index(1);
+    Assert.That(index.Value, Is.EqualTo(1));
+    Assert.That(index.IsFromEnd, Is.False);
+    Assert.Throws<ArgumentOutOfRangeException>(() => _ = new Index(-1));
+  }
+
+  [Test]
   [Category("HappyPath")]
   public void Index_ImplicitConversion_FromInt() {
     Index index = 5;
