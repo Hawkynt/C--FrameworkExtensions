@@ -51,6 +51,8 @@ public static partial class MathEx {
   private const int MAX_LOG_ITERATIONS = 100;
   private const int MAX_EXP_ITERATIONS = 1000;
   private const decimal DEFAULT_EPSILON = 1E-28m;
+  private const double LN2 = 0.693147180559945309417;
+  private const double TINY = 1d / (1L << 28); // below this number the square root of one plus or minus its square is one
 
   /// <param name="this">The byte from which to extract the lower half.</param>
   extension(byte @this)
@@ -3096,42 +3098,42 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Arsinh() => MathF.Log(@this + MathF.Sqrt(@this * @this + 1f));
+    public float Arsinh() => MathF.Asinh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cosine.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Arcosh() => MathF.Log(@this + MathF.Sqrt(@this * @this - 1f));
+    public float Arcosh() => MathF.Acosh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic tangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Artanh() => 0.5f * MathF.Log((1f + @this) / (1f - @this));
+    public float Artanh() => MathF.Atanh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cotangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Arcoth() => 0.5f * MathF.Log((@this + 1f) / (@this - 1f));
+    public float Arcoth() => (float)((double)@this).Arcoth();
 
     /// <summary>
     ///   Calculates the area hyperbolic secant.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Arsech() => MathF.Log((1f + MathF.Sqrt(1f - @this * @this)) / @this);
+    public float Arsech() => (float)((double)@this).Arsech();
 
     /// <summary>
     ///   Calculates the area hyperbolic cosecant.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public float Arcsch() => MathF.Log((1f + MathF.Sqrt(1f + @this * @this)) / @this);
+    public float Arcsch() => (float)((double)@this).Arcsch();
 
     /// <summary>
     ///   Calculates the arcus sine.
@@ -3329,60 +3331,42 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Arsinh() {
-      var f = (float)@this;
-      return (Half)MathF.Log(f + MathF.Sqrt(f * f + 1f));
-    }
+    public Half Arsinh() => (Half)MathF.Asinh((float)@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cosine.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Arcosh() {
-      var f = (float)@this;
-      return (Half)MathF.Log(f + MathF.Sqrt(f * f - 1f));
-    }
+    public Half Arcosh() => (Half)MathF.Acosh((float)@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic tangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Artanh() {
-      var f = (float)@this;
-      return (Half)(0.5f * MathF.Log((1f + f) / (1f - f)));
-    }
+    public Half Artanh() => (Half)MathF.Atanh((float)@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cotangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Arcoth() {
-      var f = (float)@this;
-      return (Half)(0.5f * MathF.Log((f + 1f) / (f - 1f)));
-    }
+    public Half Arcoth() => (Half)((float)@this).Arcoth();
 
     /// <summary>
     ///   Calculates the area hyperbolic secant.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Arsech() {
-      var f = (float)@this;
-      return (Half)MathF.Log((1f + MathF.Sqrt(1f - f * f)) / f);
-    }
+    public Half Arsech() => (Half)((float)@this).Arsech();
 
     /// <summary>
     ///   Calculates the area hyperbolic cosecant.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Half Arcsch() {
-      var f = (float)@this;
-      return (Half)MathF.Log((1f + MathF.Sqrt(1f + f * f)) / f);
-    }
+    public Half Arcsch() => (Half)((float)@this).Arcsch();
 
     /// <summary>
     ///   Calculates the arcus sine.
@@ -3892,42 +3876,53 @@ public static partial class MathEx {
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Arsinh() => Math.Log(@this + Math.Sqrt(@this * @this + 1));
+    public double Arsinh() => Math.Asinh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cosine.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Arcosh() => Math.Log(@this + Math.Sqrt(@this * @this - 1));
+    public double Arcosh() => Math.Acosh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic tangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Artanh() => 0.5d * Math.Log((1 + @this) / (1 - @this));
+    public double Artanh() => Math.Atanh(@this);
 
     /// <summary>
     ///   Calculates the area hyperbolic cotangent.
     /// </summary>
     /// <returns>Calculation result</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Arcoth() => 0.5d * Math.Log((@this + 1) / (@this - 1));
+    public double Arcoth() => Math.Abs(@this) < 2
+      ? 0.5d * Math.Log((@this + 1) / (@this - 1)) // the reciprocal would lose the distance to one
+      : Math.Atanh(1 / @this)
+      ;
 
     /// <summary>
     ///   Calculates the area hyperbolic secant.
     /// </summary>
     /// <returns>Calculation result</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Arsech() => Math.Log((1 + Math.Sqrt(1 - @this * @this)) / @this);
+    public double Arsech() => @this < TINY
+      ? LN2 - Math.Log(@this) // the reciprocal of the smallest numbers is infinite
+      : Math.Asinh(Math.Sqrt((1 - @this) * (1 + @this)) / @this)
+      ;
 
     /// <summary>
     ///   Calculates the area hyperbolic cosecant.
     /// </summary>
     /// <returns>Calculation result</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Arcsch() => Math.Log((1 + Math.Sqrt(1 + @this * @this)) / @this);
+    public double Arcsch() {
+      if (!(Math.Abs(@this) < TINY))
+        return Math.Asinh(1 / @this);
+
+      // the reciprocal of the smallest numbers is infinite
+      var result = LN2 - Math.Log(Math.Abs(@this));
+      return 1 / @this < 0 ? -result : result;
+    }
 
     /// <summary>
     ///   Calculates the arcus sine.

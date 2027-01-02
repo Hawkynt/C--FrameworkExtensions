@@ -967,6 +967,127 @@ public class MathComprehensiveTest {
 
   #endregion
 
+  #region Area Hyperbolic Function Tests
+
+  private const int _AREA_HYPERBOLIC_TOLERANCE = 5;
+
+  [Test]
+  [TestCase(1e-08, 1e-08)]
+  [TestCase(1e-05, 9.999999999833334e-06)]
+  [TestCase(-1e-05, -9.999999999833334e-06)]
+  [TestCase(0.1, 0.09983407889920756)]
+  [TestCase(0.41421356237309503, 0.4031997191615115)]
+  [TestCase(1d, 0.881373587019543)]
+  [TestCase(-1d, -0.881373587019543)]
+  [TestCase(2d, 1.4436354751788103)]
+  [TestCase(3d, 1.8184464592320668)]
+  [TestCase(-1000000.0, -14.50865773852447)]
+  [TestCase(1000000000.0, 21.416413017506358)]
+  [TestCase(-1000000000.0, -21.416413017506358)]
+  [TestCase(1e+200, 461.2101657793691)]
+  [TestCase(-1e+200, -461.2101657793691)]
+  [TestCase(1.7976931348623157e+308, 710.475860073944)]
+  public void Arsinh_KeepsItsDigits(double value, double expected) => Assert.That(value.Arsinh(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1.0000000000000002, 2.1073424255447014e-08)]
+  [TestCase(1.0000000001, 1.4142136208675862e-05)]
+  [TestCase(1.1, 0.4435682543851154)]
+  [TestCase(1.5, 0.9624236501192069)]
+  [TestCase(2d, 1.3169578969248168)]
+  [TestCase(3d, 1.762747174039086)]
+  [TestCase(1000000.0, 14.508657738523969)]
+  [TestCase(1000000000.0, 21.416413017506358)]
+  [TestCase(1e+200, 461.2101657793691)]
+  [TestCase(1.7976931348623157e+308, 710.475860073944)]
+  public void Arcosh_KeepsItsDigits(double value, double expected) => Assert.That(value.Arcosh(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1e-08, 1e-08)]
+  [TestCase(1e-05, 1.0000000000333334e-05)]
+  [TestCase(-1e-05, -1.0000000000333334e-05)]
+  [TestCase(0.1, 0.10033534773107558)]
+  [TestCase(0.25, 0.25541281188299536)]
+  [TestCase(0.5, 0.5493061443340549)]
+  [TestCase(-0.5, -0.5493061443340549)]
+  [TestCase(0.9, 1.4722194895832204)]
+  [TestCase(0.9999999999999999, 18.714973875118524)]
+  [TestCase(-0.9999999999999999, -18.714973875118524)]
+  public void Artanh_KeepsItsDigits(double value, double expected) => Assert.That(value.Artanh(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1.0000000000000002, 18.36840028483855)]
+  [TestCase(-1.5, -0.8047189562170501)]
+  [TestCase(1.5, 0.8047189562170501)]
+  [TestCase(2d, 0.5493061443340549)]
+  [TestCase(-1000000000.0, -1e-09)]
+  [TestCase(100000.0, 1.0000000000333334e-05)]
+  [TestCase(1e+200, 1e-200)]
+  public void Arcoth_KeepsItsDigits(double value, double expected) => Assert.That(value.Arcoth(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(0.9999999999999999, 1.4901161193847656e-08)]
+  [TestCase(0.75, 0.7953654612239056)]
+  [TestCase(0.5, 1.3169578969248168)]
+  [TestCase(0.1, 2.993222846126381)]
+  [TestCase(1e-09, 21.416413017506358)]
+  [TestCase(1e-200, 461.2101657793691)]
+  [TestCase(5e-324, 745.1332191019412)]
+  public void Arsech_KeepsItsDigits(double value, double expected) => Assert.That(value.Arsech(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  [TestCase(1d, 0.881373587019543)]
+  [TestCase(-1d, -0.881373587019543)]
+  [TestCase(0.1, 2.99822295029797)]
+  [TestCase(-1e-09, -21.416413017506358)]
+  [TestCase(1e-200, 461.2101657793691)]
+  [TestCase(5e-324, 745.1332191019412)]
+  [TestCase(-5e-324, -745.1332191019412)]
+  [TestCase(100000.0, 9.999999999833334e-06)]
+  [TestCase(-1e+200, -1e-200)]
+  public void Arcsch_KeepsItsDigits(double value, double expected) => Assert.That(value.Arcsch(), Is.EqualTo(expected).Within(_AREA_HYPERBOLIC_TOLERANCE).Ulps);
+
+  [Test]
+  public void AreaHyperbolic_Single_KeepTheirDigits() {
+    Assert.That((-5000f).Arsinh(), Is.EqualTo(-9.2103405f).Within(2).Ulps);
+    Assert.That(1e30f.Arcosh(), Is.EqualTo(69.7707f).Within(2).Ulps);
+    Assert.That(1e-5f.Artanh(), Is.EqualTo(1e-5f).Within(2).Ulps);
+    Assert.That(1e10f.Arcoth(), Is.EqualTo(1e-10f).Within(2).Ulps);
+    Assert.That(1e-30f.Arsech(), Is.EqualTo(69.7707f).Within(2).Ulps);
+    Assert.That((-1f).Arcsch(), Is.EqualTo(-0.8813736f).Within(2).Ulps);
+  }
+
+  [Test]
+  public void AreaHyperbolic_Half_KeepTheirDigits() {
+    Assert.That((float)((Half)(-60000f)).Arsinh(), Is.EqualTo(-11.695f).Within(0.01f));
+    Assert.That((float)((Half)60000f).Arcosh(), Is.EqualTo(11.695f).Within(0.01f));
+    Assert.That((float)((Half)0.001f).Artanh(), Is.EqualTo(0.001f).Within(0.000001f));
+    Assert.That((float)((Half)1000f).Arcoth(), Is.EqualTo(0.001f).Within(0.000001f));
+    Assert.That((float)((Half)0.5f).Arsech(), Is.EqualTo(1.317f).Within(0.001f));
+    Assert.That((float)((Half)(-1f)).Arcsch(), Is.EqualTo(-0.8814f).Within(0.001f));
+  }
+
+  [Test]
+  public void AreaHyperbolic_SpecialValues() {
+    Assert.That(double.NegativeInfinity.Arsinh(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(0.5.Arcosh(), Is.NaN);
+    Assert.That((-1d).Artanh(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(1d.Arcoth(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That((-1d).Arcoth(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(0.5.Arcoth(), Is.NaN);
+    Assert.That(double.PositiveInfinity.Arcoth(), Is.EqualTo(0d));
+    Assert.That(0d.Arsech(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That(1d.Arsech(), Is.EqualTo(0d));
+    Assert.That(1.5.Arsech(), Is.NaN);
+    Assert.That((-0.5).Arsech(), Is.NaN);
+    Assert.That(0d.Arcsch(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That((-0d).Arcsch(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(double.PositiveInfinity.Arcsch(), Is.EqualTo(0d));
+    Assert.That(double.NaN.Arcsch(), Is.NaN);
+  }
+
+  #endregion
+
   #region Trigonometric Function Tests
 
   [Test]
