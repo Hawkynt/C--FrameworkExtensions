@@ -179,7 +179,7 @@ public static partial class MathFPolyfillsWave2 {
     /// <param name="x">The number whose inverse hyperbolic sine is to be found.</param>
     /// <returns>The inverse hyperbolic sine of <paramref name="x"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Asinh(float x) => MathF.Log(x + MathF.Sqrt(x * x + 1));
+    public static float Asinh(float x) => (float)Math.Asinh((double)x);
 
     /// <summary>
     /// Returns the inverse hyperbolic cosine of the specified number.
@@ -187,15 +187,15 @@ public static partial class MathFPolyfillsWave2 {
     /// <param name="x">The number whose inverse hyperbolic cosine is to be found. Must be >= 1.</param>
     /// <returns>The inverse hyperbolic cosine of <paramref name="x"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Acosh(float x) => MathF.Log(x + MathF.Sqrt(x * x - 1));
+    public static float Acosh(float x) => (float)Math.Acosh((double)x);
 
     /// <summary>
     /// Returns the inverse hyperbolic tangent of the specified number.
     /// </summary>
-    /// <param name="x">The number whose inverse hyperbolic tangent is to be found. Must be in (-1, 1).</param>
+    /// <param name="x">The number whose inverse hyperbolic tangent is to be found. Must be in [-1, 1].</param>
     /// <returns>The inverse hyperbolic tangent of <paramref name="x"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Atanh(float x) => 0.5f * MathF.Log((1 + x) / (1 - x));
+    public static float Atanh(float x) => (float)Math.Atanh((double)x);
 
   }
 

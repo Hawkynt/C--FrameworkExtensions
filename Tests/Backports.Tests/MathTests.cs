@@ -608,6 +608,134 @@ public class MathTests {
 
   #endregion
 
+  #region Math.Asinh, Acosh and Atanh over their whole range
+
+  /// <summary>.NET asks the C library, whose result may be some steps beside ours; expected is the nearest number.</summary>
+  private const int _INVERSE_HYPERBOLIC_TOLERANCE = 4;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1e-08, 1e-08)]
+  [TestCase(1e-05, 9.999999999833334e-06)]
+  [TestCase(-1e-05, -9.999999999833334e-06)]
+  [TestCase(0.1, 0.09983407889920756)]
+  [TestCase(0.41421356237309503, 0.4031997191615115)]
+  [TestCase(1d, 0.881373587019543)]
+  [TestCase(-1d, -0.881373587019543)]
+  [TestCase(2d, 1.4436354751788103)]
+  [TestCase(3d, 1.8184464592320668)]
+  [TestCase(-1000000.0, -14.50865773852447)]
+  [TestCase(1000000000.0, 21.416413017506358)]
+  [TestCase(-1000000000.0, -21.416413017506358)]
+  [TestCase(1e+200, 461.2101657793691)]
+  [TestCase(-1e+200, -461.2101657793691)]
+  [TestCase(1.7976931348623157e+308, 710.475860073944)]
+  public void Asinh_KeepsItsDigits(double value, double expected)
+    => Assert.That(Math.Asinh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1e-05f, 1e-05f)]
+  [TestCase(-1e-05f, -1e-05f)]
+  [TestCase(0.1f, 0.09983408f)]
+  [TestCase(1f, 0.8813736f)]
+  [TestCase(-1e+03f, -7.6009026f)]
+  [TestCase(-5e+03f, -9.2103405f)]
+  [TestCase(1e+30f, 69.7707f)]
+  [TestCase(-3.40282347e+38f, -89.415985f)]
+  public void Asinh_Single_KeepsItsDigits(float value, float expected)
+    => Assert.That(MathF.Asinh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1.0000000000000002, 2.1073424255447014e-08)]
+  [TestCase(1.0000000001, 1.4142136208675862e-05)]
+  [TestCase(1.1, 0.4435682543851154)]
+  [TestCase(1.5, 0.9624236501192069)]
+  [TestCase(2d, 1.3169578969248168)]
+  [TestCase(3d, 1.762747174039086)]
+  [TestCase(1000000.0, 14.508657738523969)]
+  [TestCase(1000000000.0, 21.416413017506358)]
+  [TestCase(1e+200, 461.2101657793691)]
+  [TestCase(1.7976931348623157e+308, 710.475860073944)]
+  public void Acosh_KeepsItsDigits(double value, double expected)
+    => Assert.That(Math.Acosh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1.0000001f, 0.00048828125f)]
+  [TestCase(1.5f, 0.9624236f)]
+  [TestCase(1e+03f, 7.600902f)]
+  [TestCase(1e+30f, 69.7707f)]
+  [TestCase(3.40282347e+38f, 89.415985f)]
+  public void Acosh_Single_KeepsItsDigits(float value, float expected)
+    => Assert.That(MathF.Acosh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1e-08, 1e-08)]
+  [TestCase(1e-05, 1.0000000000333334e-05)]
+  [TestCase(-1e-05, -1.0000000000333334e-05)]
+  [TestCase(0.1, 0.10033534773107558)]
+  [TestCase(0.25, 0.25541281188299536)]
+  [TestCase(0.5, 0.5493061443340549)]
+  [TestCase(-0.5, -0.5493061443340549)]
+  [TestCase(0.9, 1.4722194895832204)]
+  [TestCase(0.9999999999999999, 18.714973875118524)]
+  [TestCase(-0.9999999999999999, -18.714973875118524)]
+  public void Atanh_KeepsItsDigits(double value, double expected)
+    => Assert.That(Math.Atanh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("HappyPath")]
+  [TestCase(1e-05f, 1e-05f)]
+  [TestCase(-1e-05f, -1e-05f)]
+  [TestCase(0.1f, 0.10033535f)]
+  [TestCase(-0.5f, -0.54930615f)]
+  [TestCase(0.99999994f, 8.66434f)]
+  public void Atanh_Single_KeepsItsDigits(float value, float expected)
+    => Assert.That(MathF.Atanh(value), Is.EqualTo(expected).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps)
+    ;
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(double.NaN, double.NaN, double.NaN, double.NaN)]
+  [TestCase(double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.NaN)]
+  [TestCase(double.NegativeInfinity, double.NegativeInfinity, double.NaN, double.NaN)]
+  [TestCase(1d, 0.881373587019543, 0d, double.PositiveInfinity)]
+  [TestCase(-1d, -0.881373587019543, double.NaN, double.NegativeInfinity)]
+  public void InverseHyperbolic_SpecialValues(double value, double asinh, double acosh, double atanh) {
+    Assert.That(Math.Asinh(value), Is.EqualTo(asinh).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps);
+    Assert.That(Math.Acosh(value), Is.EqualTo(acosh));
+    Assert.That(Math.Atanh(value), Is.EqualTo(atanh));
+    Assert.That(MathF.Asinh((float)value), Is.EqualTo((float)asinh).Within(_INVERSE_HYPERBOLIC_TOLERANCE).Ulps);
+    Assert.That(MathF.Acosh((float)value), Is.EqualTo((float)acosh));
+    Assert.That(MathF.Atanh((float)value), Is.EqualTo((float)atanh));
+  }
+
+  [Test]
+  [Category("EdgeCase")]
+  [TestCase(0d)]
+  [TestCase(-0d)]
+  [TestCase(double.Epsilon)]
+  [TestCase(-double.Epsilon)]
+  public void AsinhAndAtanh_TinyNumbers_AreReturnedWithTheirSign(double value) {
+    var bits = BitConverter.DoubleToInt64Bits(value);
+    Assert.That(BitConverter.DoubleToInt64Bits(Math.Asinh(value)), Is.EqualTo(bits));
+    Assert.That(BitConverter.DoubleToInt64Bits(Math.Atanh(value)), Is.EqualTo(bits));
+
+    bits = BitConverter.DoubleToInt64Bits((float)value);
+    Assert.That(BitConverter.DoubleToInt64Bits(MathF.Asinh((float)value)), Is.EqualTo(bits));
+    Assert.That(BitConverter.DoubleToInt64Bits(MathF.Atanh((float)value)), Is.EqualTo(bits));
+  }
+
+  #endregion
+
   #region Math.Cbrt
 
   /// <summary>The steps between neighbouring numbers a result may be off; only the C library behind .NET needs any.</summary>
