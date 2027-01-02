@@ -689,7 +689,6 @@ M:System.Numerics.Tensors.Tensor`1::op_UnsignedRightShift(System.Numerics.Tensor
 M:System.Numerics.Vector::As`2(System.Numerics.Vector`1<!!0>):System.Numerics.Vector`1<!!1>
 M:System.Numerics.Vector::Sum`1(System.Numerics.Vector`1<!!0>):!!0
 M:System.Numerics.VectorPolyfills::As`2(System.Numerics.Vector`1<!!0>):System.Numerics.Vector`1<!!1>	twin
-M:System.Numerics.VectorPolyfills::CopyTo`1(System.Numerics.Vector`1<!!0>,System.Span`1<!!0>):Void	twin
 M:System.Numerics.VectorPolyfills::Sum`1(System.Numerics.Vector`1<!!0>):!!0	twin
 M:System.Numerics.VectorPolyfills::get_AllBitsSet`1():System.Numerics.Vector`1<!!0>	twin
 M:System.Numerics.Vector`1::.ctor(System.ReadOnlySpan`1<!0>):Void

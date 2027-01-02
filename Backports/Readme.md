@@ -330,8 +330,8 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - [Matrix4x4](https://learn.microsoft.com/dotnet/api/system.numerics.matrix4x4)
   - [Plane](https://learn.microsoft.com/dotnet/api/system.numerics.plane)
   - [Quaternion](https://learn.microsoft.com/dotnet/api/system.numerics.quaternion)
-  - [Vector](https://learn.microsoft.com/dotnet/api/system.numerics.vector)
-  - [Vector](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1)&lt;T&gt;
+  - [Vector](https://learn.microsoft.com/dotnet/api/system.numerics.vector) (.NET Framework 2.0 to 4.0; the members of .NET Core 3.1, the results of .NET 10)
+  - [Vector](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1)&lt;T&gt; (.NET Framework 2.0 to 4.0; 128 bits, without the constructors taking a `Span<T>` or `ReadOnlySpan<byte>`, which the official package lacks, too)
   - [Vector2](https://learn.microsoft.com/dotnet/api/system.numerics.vector2)
   - [Vector3](https://learn.microsoft.com/dotnet/api/system.numerics.vector3)
   - [Vector4](https://learn.microsoft.com/dotnet/api/system.numerics.vector4)
@@ -1484,6 +1484,12 @@ Each feature directory follows the pattern `Features/<FeatureName>/System/<Names
   - Quaternion [WithElement](https://learn.microsoft.com/dotnet/api/system.numerics.quaternion.item)(this Quaternion @this, int index, float value)
   - Quaternion [Create](https://learn.microsoft.com/dotnet/api/system.numerics.quaternion.create)(Vector3 vectorPart, float scalarPart)
   - Quaternion [Create](https://learn.microsoft.com/dotnet/api/system.numerics.quaternion.create)(float x, float y, float z, float w)
+
+- System.Numerics.Vector&lt;T&gt; (.NET Framework and .NET Standard)
+  - void [CopyTo](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1.copyto)(this Vector&lt;T&gt; @this, Span&lt;T&gt; destination)
+  - void [CopyTo](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1.copyto)(this Vector&lt;T&gt; @this, Span&lt;byte&gt; destination)
+  - bool [TryCopyTo](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1.trycopyto)(this Vector&lt;T&gt; @this, Span&lt;T&gt; destination)
+  - bool [TryCopyTo](https://learn.microsoft.com/dotnet/api/system.numerics.vector-1.trycopyto)(this Vector&lt;T&gt; @this, Span&lt;byte&gt; destination)
 
 - System.Runtime.Intrinsics.Vector64 / Vector128 / Vector256 / Vector512 (the members of .NET 10; shown for Vector128)
   - Vector128&lt;T&gt; [AddSaturate](https://learn.microsoft.com/dotnet/api/system.runtime.intrinsics.vector128.addsaturate)&lt;T&gt;(Vector128&lt;T&gt; left, Vector128&lt;T&gt; right)
