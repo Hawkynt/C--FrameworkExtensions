@@ -757,6 +757,25 @@ public class MathComprehensiveTest {
   [TestCase(8.0, 3.0)]
   public void Log2_Double_ReturnsCorrectLog2(double value, double expected) => Assert.AreEqual(expected, value.Log2(), _DOUBLE_ACCURACY);
 
+  [Test]
+  public void Log2_PowersOfTwo_AreExact() {
+    for (var exponent = -1022; exponent <= 1023; ++exponent)
+      Assert.That(Math.Pow(2, exponent).Log2(), Is.EqualTo((double)exponent));
+
+    for (var exponent = -126; exponent <= 127; ++exponent)
+      Assert.That(((float)Math.Pow(2, exponent)).Log2(), Is.EqualTo((float)exponent));
+  }
+
+  [Test]
+  public void Log2_SpecialValues() {
+    Assert.That(0d.Log2(), Is.EqualTo(double.NegativeInfinity));
+    Assert.That(0f.Log2(), Is.EqualTo(float.NegativeInfinity));
+    Assert.That((-1d).Log2(), Is.NaN);
+    Assert.That((-1f).Log2(), Is.NaN);
+    Assert.That(double.PositiveInfinity.Log2(), Is.EqualTo(double.PositiveInfinity));
+    Assert.That(float.PositiveInfinity.Log2(), Is.EqualTo(float.PositiveInfinity));
+  }
+
   #endregion
 
   #region IsPowerOfTwo Tests

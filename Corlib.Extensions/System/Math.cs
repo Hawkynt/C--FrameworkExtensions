@@ -3704,28 +3704,31 @@ public static partial class MathEx {
   /// <param name="this">The value to compute the logarithm for.</param>
   /// <returns>The base-2 logarithm of the value.</returns>
   /// <remarks>
-  /// Uses <see cref="MathF.Log(float, float)"/> if supported; otherwise falls back to <see cref="Math.Log(double, double)"/>.
+  /// Exact for powers of two.
   /// </remarks>
   /// <example>
   /// <code>
-  /// float result = 32f.Log2(); // result ≈ 5.0f
+  /// float result = 32f.Log2(); // result = 5.0f
   /// </code>
   /// </example>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static float Log2(this float @this) => MathF.Log(@this, 2);
+  public static float Log2(this float @this) => MathF.Log2(@this);
 
   /// <summary>
   /// Calculates the logarithm base 2 of the specified <see langword="double"/> value.
   /// </summary>
   /// <param name="this">The value to compute the logarithm for.</param>
   /// <returns>The base-2 logarithm of the value.</returns>
+  /// <remarks>
+  /// Exact for powers of two.
+  /// </remarks>
   /// <example>
   /// <code>
   /// double result = 64.0.Log2(); // result = 6.0
   /// </code>
   /// </example>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static double Log2(this double @this) => Math.Log(@this, 2);
+  public static double Log2(this double @this) => Math.Log2(@this);
 
   /// <summary>
   /// Computes the base-2 logarithm using the change of base formula.
